@@ -23,6 +23,7 @@ function T.go(p: Player, from: string?): boolean -- from = "demo": the first scr
 		return false
 	end
 	T.going = true
+	if from == "demo" then Net.fire(p, "Demo", { sub = "Opening the test hall. This takes a few seconds" }) end
 	Gate.cover("The Guild Hall (test)", "Nothing you do there is kept.", { p })
 	local Save = if from == "demo" then {} else require("./Save") :: any
 	if Save.key ~= nil and Save.key == "shop_" .. Players.uid(p) then Save.write() end -- as at the hall's own door (server/HallDoor)
@@ -238,6 +239,7 @@ function T.start(Saves, Room)
 	workspace:SetAttribute("HallFrom", note and note.from) -- what the card calls the way back (client/HallCard)
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
 	if Desk then (require(Desk) :: any).tour = true end
+	-- the Board: Tilda's seats and Oswin's asking (T.seats) go through the real server/Hall: what he tries here is what everybody gets
 	task.delay(6, function() -- the first time, by itself: what this place is, and where to begin
 		for _, p in Players.list() do if T.is(p) then require("./Cast").toast("hall_say", {}, "This is the hall to try things in. TEST on the left has everything; begin with Show me the next.", "info", "bell", { p }) end end
 	end)

@@ -208,7 +208,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.glade = {
-	goals = { draw = "Hold: she comes to light", ride = "Through the rings! Hold: road. Let go: dive", moon = "", leave = "" },
+	goals = { draw = "Call the unicorn", ride = "Ride through the rings", moon = "", leave = "" },
 	given = "There's a hair across your palm. It's still warm.",
 	given_two = "Two hairs across your palm. She must like you.",
 	ask = "She stands and lets you comb it out. A hair or two comes away by itself, and they're the best there are. There's also a knife in your bag, and a whole mane.",

@@ -441,6 +441,20 @@ function Mock.world(o)
 		table.insert(W.listeners, function(q, name, ...) if q == p then for _, fn in cl.net[name] or {} do fn(...) end end end)
 		cl.combat = cl.load("src/client/Combat.luau")
 		cl.mission = cl.load("src/client/MissionClient.luau")
+		if o.talk then -- what stands at the bottom, with its button
+			task.spawn(function()
+				local last
+				while true do
+					task.wait(0.1)
+					local live = cl.mission.live
+					if live and not rawget(live, "_told") then
+						rawset(live, "_told", true)
+						local h = live.hint
+						live.hint = function(self, a, t) if t ~= last then last = t print(string.format("  %5.1f  [%s] %s", W.t, tostring(a or "-"), tostring(t or "gone"))) end return h(self, a, t) end
+					end
+				end
+			end)
+		end
 		for _, m in { cl.combat, cl.mission } do if m.init then m.init() end end
 		for _, m in { cl.combat, cl.mission } do if m.start then m.start() end end
 		function cl.press(a, hold)
@@ -722,7 +736,7 @@ function Mock.world(o)
 		function c.players() return table.clone(W.players) end
 		function c.marker(n) return W.markers[n] end
 		function c.give(m, n) assert(type(m) == "string") W.given[m] = (W.given[m] or 0) + (n or 1) end
-		function c.toast(t, tone) assert(type(t) == "string" and not string.find(t, "^%.+$") and not string.find(t, "[{}]"), "toast " .. tostring(t)) table.insert(W.toasts, t) end
+		function c.toast(t, tone) assert(type(t) == "string" and not string.find(t, "^%.+$") and not string.find(t, "[{}]"), "toast " .. tostring(t)) if o.talk then print(string.format("  %5.1f  . %s", W.t, t)) end table.insert(W.toasts, t) end
 		function c.setObjective(t) assert(type(t) == "string" and not string.find(t, "^%.+$") and not string.find(t, "[{}]"), "objective " .. tostring(t)) if o.talk then print(string.format("  %5.1f  » %s", W.t, t)) end table.insert(W.goals, t) end
 		function c.setBars(b) for _, x in b do assert(type(x.label) == "string" and x.value == x.value and x.max, "bar") end end
 		function c.fx(n, cf, params) assert(type(n) == "string" and (typeof(cf) == "CFrame" or typeof(cf) == "Vector3" or typeof(cf) == "table"), "fx " .. tostring(n)) W.fxCount += 1 W.fxNames = W.fxNames or {} W.fxNames[n] = true end

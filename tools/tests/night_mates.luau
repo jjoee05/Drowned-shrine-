@@ -3,6 +3,7 @@
 local process = require("@lune/process")
 local Mock = require("./mock")
 local bad, n = 0, 0
+local CF = require("@lune/roblox").CFrame.new
 local function ok(c, what) n += 1 if not c then bad += 1 print("FAIL " .. what) end end
 local function copy(v) if type(v) ~= "table" then return v end local r = {} for k, x in v do r[k] = copy(x) end return r end
 local function same(a, b) if type(a) ~= "table" or type(b) ~= "table" then return a == b end for k, v in a do if not same(v, b[k]) then return false end end for k in b do if a[k] == nil then return false end end return true end
@@ -87,10 +88,17 @@ Duel.step(me) w.run(4.5)
 ok(duel and duel.b and duel.state == "fight", "and it begins: " .. tostring(duel and duel.state))
 blows = 0
 local C = req("Combat")
-local hp = 100
+local hp, seq = 100, 0
 for i = 1, 140 do
 	w.run(0.5)
-	if duel and duel.state == "fight" and i % 3 == 0 then C.struck(oswin, 9, me, {}) end
+	if duel and duel.state == "fight" and i % 2 == 0 then -- with the very presses the phone sends: a cast, and what it hit
+		seq += 1
+		local from = P.root(me).Position
+		local at = oswin.part.Position + w.env.Vector3.new(0, 3.2, 0)
+		w.send(me, "Cast", { origin = from, dir = (at - from).Unit, charge = 0, seq = seq, beat = 1, perfect = false })
+		w.run(0.15)
+		w.send(me, "MissionInput", "hit", { seq = seq, id = oswin.part:GetAttribute("EnemyId"), at = oswin.part.Position + w.env.Vector3.new(0, 3.2, 0) })
+	end
 	if duel and duel.a then hp = math.min(hp, duel.a.hp) end
 	if not duel or duel.state == "over" then break end
 end
@@ -98,6 +106,27 @@ ok(blows > 2, "he fights back: " .. blows .. " blows")
 ok(hp < 70, "and what hits him counts")
 w.run(14)
 ok(duel and duel.state == "wait" and duel.a.name == "Oswin", "afterwards he waits for the next one: " .. tostring(duel and duel.state))
+-- a quarter of an hour of idling about: nobody tires of it, nobody is lost, nobody talks without end
+do
+	local said, stuck, lastAt, where = 0, 0, nil, {}
+	local was = Net.fire
+	Net.fire = function(p, name, x, ...) if p.UserId == 1 and (name == "Say" or name == "Dialogue") then said += 1 end return was(p, name, x, ...) end
+	local spots = { "Hearth", "View3", "Board", "Trade2A", "Ring", "Clerk", "View10", "Arrive1" }
+	for i = 1, 90 do
+		local m = Maps.marker(spots[i % #spots + 1], "Area_hall")
+		if i % 3 == 0 then put(CF(m.Position.X + 3, 0, m.Position.Z)) end
+		w.run(10)
+		local at = tilda.part.Position
+		where[`{math.round(at.X)},{math.round(at.Z)}`] = true
+		if at.Y > 3 or at.Y < -1 then stuck += 1 end
+	end
+	local n = 0 for _ in where do n += 1 end
+	ok(n >= 6, "Tilda gets about: " .. n .. " places")
+	ok(stuck == 0, "with her feet on the floor")
+	ok(T.seated("-901") == 2 and duel and duel.state == "wait", "the others are where they were")
+	ok(#P.list() == 1, "and still one player")
+	print("   said in fifteen minutes: " .. said)
+end
 -- they go
 Mates.stop()
 Saves.unlend("1")

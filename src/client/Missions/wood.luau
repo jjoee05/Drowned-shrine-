@@ -247,6 +247,19 @@ return function(C)
 		pieces, taken = d.n, true
 		showPieces()
 	end)
+	do -- the first time: what it is one has come for, and that one walks up to it. Its own button shows itself there
+		local told, from = nil, C:now() + 1.5
+		C:frame(function(_, now)
+			if taken or C.late or not stone or now < from or told == "done" then
+				if told == "far" and taken then told = "done" C:hint(nil) end
+				return
+			end
+			if (((((ClientState.data.flags or {}).missions or {}).wood or {}).n) or 0) > 0 then told = "done" return end
+			local r = C:me()
+			local d = r and ((r.Position - stone.Position) * FLAT).Magnitude or 0
+			if d > 11 and told ~= "far" then told = "far" C:hint("Move", "Walk up to the burning heart") elseif d < 9 and told == "far" then told = "near" C:hint(nil) end
+		end)
+	end
 	C:on("wd_take", function(d)
 		taken, carrier = true, d.by
 		phase = "home"
@@ -676,6 +689,7 @@ return function(C)
 	C:frame(function()
 		if taken and not C.slowed and phase ~= "run" then
 			C.slowed = true
+			if (((((ClientState.data.flags or {}).missions or {}).wood or {}).n) or 0) == 0 then C:hint("Look", "They only walk when you look away") C:after(4.6, function() if not C.toldTurn then C:hint(nil) end end) end
 			if Controls and Controls.speed then
 				Controls.speed("wood", 0.84)
 				C:keep(function() Controls.speed("wood", nil) end)

@@ -14,12 +14,12 @@ local Actor = Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 -- how a material looks lying about, and what you do about it
 local LIES = {
-	twig = { "bush_a", 0.5, "Gather twigs", "A thicket" }, ash = { "log", 0.45, "Take a length", "Fallen ash" }, oak = { "log", 0.6, "Take a length", "Windfall oak" }, birch = { "log", 0.42, "Take a length", "Peeling birch" },
-	willow = { "reeds", 0.7, "Cut a bundle", "Willow shoots" }, yew = { "log", 0.4, "Take a length", "A yew limb" }, stormpine = { "log", 0.55, "Take a length", "Struck pine" }, emberwood = { "log", 0.5, "Take a length", "Charred, and not sorry" },
-	ghostwood = { "log", 0.4, "Feel for it", "Something pale" }, heartwood = { "stump", 0.6, "Take a warm piece", "A stump, still warm" }, feather = { "nest", 0.32, "Pick up a feather", "Under a roost" }, resin = { "stump", 0.7, "Scrape some resin", "A weeping stump" },
+	twig = { "branch_real", 0.6, "Gather twigs", "A thicket" }, ash = { "log_real", 0.45, "Take a length", "Fallen ash" }, oak = { "log_real", 0.6, "Take a length", "Windfall oak" }, birch = { "log_real", 0.42, "Take a length", "Peeling birch" },
+	willow = { "reeds_real", 0.7, "Cut a bundle", "Willow shoots" }, yew = { "log_real", 0.4, "Take a length", "A yew limb" }, stormpine = { "log_real", 0.55, "Take a length", "Struck pine" }, emberwood = { "log_real", 0.5, "Take a length", "Charred, and not sorry" },
+	ghostwood = { "log_real", 0.4, "Feel for it", "Something pale" }, heartwood = { "stump_real", 0.6, "Take a warm piece", "A stump, still warm" }, feather = { "still_feather", 0.9, "Pick up a feather", "Under a roost" }, resin = { "stump_real", 0.7, "Scrape some resin", "A weeping stump" },
 	whisker = { "nest", 0.32, "Look in the nest", "Something bristly" }, serpent = { "nest", 0.32, "Look in the nest", "Something that never dries" }, unicorn_taken = { "nest", 0.32, "Look in the nest", "A long pale hair" },
 	dragon_cinder = { "nest", 0.32, "Look in the nest", "Something hot" }, dragon_tempest = { "nest", 0.32, "Look in the nest", "Something that crackles" }, dragon_pale = { "nest", 0.32, "Look in the nest", "Something colourless" },
-	moonwater = { "lily_pads", 0.8, "Dip the bottle", "The moon, in a puddle" }, brass = { "bucket", 0.9, "Sort through it", "Somebody's old bucket" }, rope = { "rope_coil", 1.4, "Coil it up", "A good length of rope" },
+	moonwater = { "lily_pads", 0.8, "Dip the bottle", "The moon, in a puddle" }, brass = { "real_bucket", 0.9, "Sort through it", "Somebody's old bucket" }, rope = { "real_rope", 1.4, "Coil it up", "A good length of rope" },
 }
 Kit.Lines.text.forage = W.lines
 
@@ -42,6 +42,16 @@ local function play(M)
 		table.insert(low, CFrame.new(M:ground(a:Lerp(b, M:rand(0.15, 0.7)) + V3(M:rand(-9, 9), 5, M:rand(-9, 9)))))
 	end
 	local spots = M:shuffle(low)
+	do -- the first thing lies where one cannot miss it: a few steps in, on the way one is looking (2 Jan: one came out into an empty wood)
+		local door = M:marker("Arrive1")
+		local v = (door.LookVector * FLAT).Unit
+		local side = if M:rand() < 0.5 then 4 else -4
+		if M:has("Cart") then side = if ((M:marker("Cart").Position - door.Position) * FLAT):Dot(V3(-v.Z, 0, v.X)) > 0 then -4 else 4 end -- beside the cart, not behind it
+		for _, far in { 17, 11, 7 } do -- (not over an edge, and not in the water)
+			local g = M:ground(door.Position + v * far + V3(-v.Z, 0, v.X) * side + V3(0, 6, 0), 20, 40)
+			if math.abs(g.Y - door.Position.Y) < 3 then spots[1] = CFrame.new(g) break end
+		end
+	end
 	local list = Balance.forage[area] or Balance.forage.Area_oak
 	local S = require("../State").data
 	local function roll() return Road.pick(list, S.flags.road, S.stage, M:rand()) end -- what our road grows, more often
@@ -77,7 +87,7 @@ local function play(M)
 				h.destroy()
 				open -= 1
 				M:wait(0.5)
-				if look[1] ~= "stump" then a:Destroy() end
+				if look[1] ~= "stump_real" then a:Destroy() end
 			end
 			if d.n == 5 then M:goal("more") end
 		end)
@@ -235,7 +245,7 @@ local function play(M)
 				M:step(thing, to, 3, dt)
 			end
 		elseif o.id == "stool" and wrong and not extra and d.looked and not Eyes.anyone(M, thing.Position, 2.5, 2, 90) then
-			extra = M:actor("stool", face * CFrame.new(3.4, 0, 0.6), { Look = { scale = o.scale } }) -- there are two stools. You have one stool
+			extra = M:actor("real_stool", face * CFrame.new(3.4, 0, 0.6), { Look = { scale = o.scale } }) -- there are two stools. You have one stool
 			d.extra = extra
 		elseif o.id == "cat" and wrong then
 			thing:SetAttribute("LookAt", M:pos(p) + V3(0, 1.5, 0)) -- and does not once look away
