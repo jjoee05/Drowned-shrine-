@@ -984,8 +984,8 @@ function F.build(H)
 		end
 		T.hrz -= 0.05 * dig
 		T.crx -= 0.12 * out * (1 - fling)
-		T.nrx -= 0.20 * dig + 0.16 * out * (1 - fling) - 0.26 * fling
-		if t < 0.95 and fling < 0.2 then T.glanceY, T.glanceP = 0.28, -0.6 elseif fling > 0.2 then T.glanceY, T.glanceP = 0.1, 0.35 end -- he watches what he pays; or watches it fly
+		T.nrx -= 0.16 * dig + 0.05 * out * (1 - fling) - 0.26 * fling
+		if t < 0.70 and fling < 0.2 then T.glanceY, T.glanceP = 0.22, -0.5 elseif fling > 0.2 then T.glanceY, T.glanceP = 0.1, 0.35 end -- he finds it in his pocket with his eyes, and looks at YOU while he pays; or watches it fly
 		T.smR += 0.3 + 0.8 * fling
 		T.smL += 0.3 + 0.8 * fling
 		T.brR += 0.5 * fling
