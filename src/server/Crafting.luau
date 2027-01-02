@@ -106,6 +106,7 @@ local function finish(j)
 	end
 	local names = {}
 	for _, p in j.crew do table.insert(names, p.DisplayName) end
+	for _, p in j.helped or {} do if p.Parent and not table.find(j.crew, p) then table.insert(names, p.DisplayName) end end -- he did a part of it before somebody took the rest: his name is on it too
 	-- what it becomes: luck (Shared/Luck). The bench, the cupboard, the lucky tenth, and how well it was made
 	local f = State.data.flags
 	local mine = Luck.of(State.data)
@@ -124,7 +125,7 @@ local function finish(j)
 	local new = f.found[key] == nil
 	f.found[key] = (f.found[key] or 0) + 1
 	State.patch({ flags = f })
-	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
+	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = math.max(1, #names), roll = Cast.rng() })
 	wand.rarity = r
 	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, left = Luck.of(State.data).left, new = new } -- left = how many more before the next lucky tenth; 0 = the next one is it
 	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
@@ -159,7 +160,7 @@ local function finish(j)
 		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker, no = wand.no } end
 		Net.all("FX", if wand.grade >= 78 then "levelup" else "sparkle", at, { color = Items.materials[d.core].color })
 	end
-	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #j.crew > 1, roll = roll, made = j.design })
+	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #names > 1, roll = roll, made = j.design })
 	publish()
 	Patterns.check()
 	Crafting.made:Fire(if exploded then nil else wand, lead, exploded)
@@ -327,6 +328,10 @@ local function left(p, only)
 			local uid = Players.uid(p)
 			local mine = j.roles[uid] or {}
 			j.roles[uid] = nil
+			for _, s in mine do if j.done[s] then
+				j.helped = j.helped or {}
+				if not table.find(j.helped, p) then table.insert(j.helped, p) end
+			end end
 			if #j.crew == 0 then
 				drop(j, true)
 			elseif not j.lobby then

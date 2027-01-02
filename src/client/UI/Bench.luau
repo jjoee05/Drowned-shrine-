@@ -442,6 +442,9 @@ return function(ui, job)
 		end
 		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, slips))
 		busy = os.clock()
+		if job.coop and steps[p.at + 1] then -- each part is handed in as it is done: the friends see it ticked off, and if he has to go only what is left goes to somebody else
+			ui.send("CraftDone", { jobId = job.jobId, [id] = p.scores[id], marks = Chain.finish(work).marks })
+		end
 		if walking and walking.live and V.game then -- straight on: the walk is the breath between two games
 			passing(sc)
 			local beat = Link.after[id]
