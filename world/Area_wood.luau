@@ -162,8 +162,8 @@ return function(Kit)
 			if clear(x, z, 5, 3.6) then kit:prop(if i % 9 == 0 then "night_bonnet" elseif i % 9 == 4 then "night_fungus" else "fern", lean(x, z, r(0, 360)), if i % 9 == 0 or i % 9 == 4 then nil else { colors = { leaf = kit.pick({ "#577055", "#667a57", "#5a7257" }) } }, r(0.8, 1.5)) end
 		end
 		-- what comes down of the moon, on the two banks that no lantern reaches
-		kit:light(land.at(HEART[1] + 15, HEART[2] - 3) * CF(0, 8, 0), { color = "#8fb2d6", brightness = 1.9, range = 30 })
-		kit:light(land.at(HEART[1] - 12, HEART[2] - 2) * CF(0, 9, 0), { color = "#8fb2d6", brightness = 1.2, range = 28 })
+		kit:light(land.at(HEART[1] + 15, HEART[2] - 3) * CF(0, 8, 0), { color = "#9dbbe0", brightness = 4.2, range = 38 })
+		kit:light(land.at(HEART[1] - 12, HEART[2] - 2) * CF(0, 9, 0), { color = "#9dbbe0", brightness = 2.8, range = 36 })
 	end
 	for i = 1, 5 do kit:prop("candle_cluster", land.at(HEART[1] + 13 * math.cos(i * 1.6 + 0.4), HEART[2] + 13 * math.sin(i * 1.6 + 0.4), i * 60), nil, 1) end
 	kit:light(land.at(HEART[1] + 12, HEART[2] + 5) * CF(0, 1.4, 0), { color = "#ffb566", brightness = 0.8, range = 14 })
