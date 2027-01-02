@@ -80,6 +80,7 @@ function Certificate.pickAwards(rng: any, stats: { [string]: { [string]: number 
 	local out = {}
 	for _, a in Util.shuffle(rng, Certificate.awards) do
 		if #out >= (max or 4) then break end
+		if a.id == "there" and (next(stats) == nil or next(stats, (next(stats))) == nil) then continue end -- "somebody had to be" is no joke for one who is alone
 		local who, best = nil, nil
 		for name, st in stats do
 			local v = st[a.stat]
