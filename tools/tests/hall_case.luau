@@ -12,6 +12,13 @@ local Mark = w.require("src/shared/GuildMark.luau")
 ok(Mark.of({ maker = "Jimponio", no = 14 }) == "No. 14 by Jimponio" and Mark.of({ maker = "Jo" }) == "by Jo" and Mark.of({}) == "maker unknown" and Mark.of(nil) == "maker unknown", "the words")
 local f = {}
 ok(Mark.next(f, "Jo", { a = { maker = "Jo" }, b = { maker = "Ann" } }) == 2 and Mark.next(f, "Jo") == 3 and Mark.next(f, "Ann") == 1, "each maker counts for himself, old wands are counted in")
+-- ── its story ──
+local x = { maker = "Jo", no = 3, day = 5 }
+ok(#Mark.story(x) == 2 and Mark.story(x)[1][1] == "Made by Jo" and Mark.story(x)[2][1] == "Never left the shop it was made in", "a wand that stayed at home")
+Mark.pass(x, "Jo", "Ann", 1.7989e9) ok(#x.owned == 2 and #Mark.story(x) == 2 and string.find(Mark.story(x)[2][1], "Now with Ann") and string.find(Mark.story(x)[2][2], "2027"), "given on once")
+for i = 1, 30 do Mark.pass(x, "A" .. i, "B" .. i, 1.7989e9 + i * 86400) end
+ok(#x.owned == Mark.KEEP and x.owned[1].n == "Jo" and x.owned[Mark.KEEP].n == "B30" and x.passed == 31, "it never grows for ever, the first and the last ones stay") ok(#Mark.story(x) <= 12, "and the card has room")
+ok(#Mark.story({}) == 2 and #Mark.story({ maker = "?", won = 1 }) == 3, "an old wand nobody knows")
 -- ── the server ──
 local Net, Players, Cases = w.require("src/shared/Net.luau"), w.require("src/server/Players.luau"), w.require("src/server/WallCases.luau")
 local p, q = w.join("Jo", 1), w.join("Marlow", 2)

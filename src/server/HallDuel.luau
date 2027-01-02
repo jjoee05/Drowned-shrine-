@@ -47,6 +47,7 @@ local function finish(winner: number?, why: string?)
 	d.why = why
 	d.last = winner or 0
 	if d[2] and winner then
+		if Duel.won and why ~= "left" then task.spawn(Duel.won, d[winner].p) end -- his wand remembers it (HallRoom)
 		say(Players.list(), `{d[winner].p.DisplayName} has won against {d[3 - winner].p.DisplayName}, {d[winner].wins} to {d[3 - winner].wins}.`, "good")
 		put("over", 5)
 		task.delay(5, function() if now == d then now = nil tell() end end)
