@@ -65,11 +65,12 @@ return function(ui, d)
 		end
 		Theme.rule(c, 70, 530, W - 140, C.gilt)
 		if o.won then
-			text(c, `{o.won} brought the first and took the purse.`, 40, 542, W - 80, 46, { font = F.hand, size = 29, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 21 })
-			text(c, `Yours still earns its worth and {o.rank} rank.`, 40, 588, W - 80, 42, { font = F.head, size = 30, color = INK, align = "c", v = "m", scaled = true, min = 22 })
+			text(c, `{o.won} brought the first and took the purse.`, 40, 536, W - 80, 48, { font = F.hand, size = 36, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 21 })
+			text(c, `Yours still earns its worth and {o.rank} rank.`, 40, 586, W - 80, 48, { font = F.head, size = 36, color = INK, align = "c", v = "m", scaled = true, min = 27 })
 		else
-			Draw.coins(c, o.purse, W / 2 - 58, 566, 48, { color = INK, name = "Purse" .. i })
-			text(c, `purse for the first, on top of its worth, and {o.rank + 1} rank`, 40, 592, W - 80, 38, { font = F.hand, size = 27, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 20 })
+			Draw.coins(c, o.purse, 112, 560, 50, { color = INK, name = "Purse" .. i })
+			text(c, "for the first one in", 276, 536, W - 306, 48, { font = F.head, size = 38, color = INK, v = "m", scaled = true, min = 28 })
+			text(c, `on top of its worth, with {o.rank + 1} rank`, 40, 586, W - 80, 48, { font = F.hand, size = 40, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 30 })
 		end
 		if o.done then
 			Theme.waxSeal(c, W / 2, 724, 130, { color = C.wax, letter = "G", seed = i })

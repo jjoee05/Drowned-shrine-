@@ -160,7 +160,7 @@ return function(ui, d)
 				local size = if touch then 38 else 33
 				local w = 320
 				-- its name, with a breath of bare paper behind it so that trees do not grow through the letters
-				local side = (q.side or 0) * 1.3
+				local side = (if q.id == "lane" then -14 elseif q.id == "hall" then 52 else q.side or 0) * 1.3 -- the Lane and the Hall are neighbours: their names stand apart
 				box(b, 80 + side, 76 + q.below * 1.3 + 4, math.min(w, #name * size * 0.44 + 14), size + 4, { anchor = { 0.5, 0 }, color = Theme.hex("#d6c194"), trans = 0.28, corner = 10, z = 5 })
 				text(b, name, 80 + side - w / 2, 76 + q.below * 1.3, w, size + 12, { font = F.handBold, size = size, color = if how == "been" then INK else PENCIL, align = "c", v = "m", scaled = true, min = 22, z = 6, name = "Name" })
 			end

@@ -36,6 +36,7 @@ local open, cases = 0, 0
 for i = 1, 12 do if Saves.saveOf(tostring(i)) then open += 1 end end
 for i = 1, 12 do if wall and wall[tostring(i)] and wall[tostring(i)].wand then cases += 1 end end
 ok(open == 11 and cases == 11, `eleven saves are open, eleven cases filled: {open}, {cases}`)
+ok(type(ps[1]:GetAttribute("Rank")) == "number" and ps[1]:GetAttribute("Makers") ~= nil and ps[12]:GetAttribute("Rank") == nil, "rank and shields are known as soon as a save is open")
 ok(wall["101"] and wall["101"].wand.grade == 51 and wall["103"].wand.grade == 49, "the three best on the plinths")
 ok(w.trigger(ps[12], "Trading table") and tell["12"] == nil, "no shop, no bag: he cannot sit")
 Players.root(ps[1]).CFrame = w.require("src/server/Maps.luau").marker("Trade1A", "Area_hall") w.trigger(ps[1], "Trading table") w.run(0.5)
