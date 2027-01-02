@@ -245,7 +245,18 @@ local function night(p: Player, id: string)
 		if not ok or done ~= true then Net.fire(p, "Demo", { sub = "That one would not start. Try another" }) end
 	end)
 end
+-- THE OWNER'S TEST HALL from the first screen (server/HallTest): a server of its own, and "My game (go home)" on its card brings him back here
+local function hall(p: Player)
+	local Test = require("./HallTest")
+	if not Test.may(p) or p:GetAttribute("Away") ~= nil or Test.going then return end
+	Net.fire(p, "Demo", { sub = "Opening the Guild Hall. This takes a few seconds" })
+	task.spawn(function()
+		-- "demo": he came from the first screen, and "My game (go home)" brings him back to it (old PM: the join of Craft's and Hands' halves had lost the word)
+		if not Test.go(p, "demo") and p.Parent then Net.fire(p, "Demo", { sub = "The Guild Hall would not open. Try again in a moment" }) end
+	end)
+end
 function Demo.press(what: any, p: Player?)
+	if what == "hall" then return if p then hall(p) else nil end
 	if what == "play" and p then return play(p) end
 	if p and type(what) == "string" and Players.info(p) then
 		local away = p:GetAttribute("Away")

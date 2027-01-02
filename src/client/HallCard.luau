@@ -55,7 +55,7 @@ function Card.start()
 		end
 		for i, row in Card.ROWS do
 			local a = Card.at(i)
-			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], text = if row[1] == "home" and workspace:GetAttribute("HallFrom") == "demo" then "Back to the first screen" else row[2], size = 34, color = row[6], z = 6, on = function()
+			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], hold = row[1] == "home", text = if row[1] == "home" and workspace:GetAttribute("HallFrom") == "demo" then "Back to the first screen" else row[2], size = 34, color = row[6], z = 6, on = function()
 				local what = row[1]
 				local UI = require(script.Parent.UI)
 				if what == "next" and UI.current and UI.current ~= "Trade" then UI.close() end -- a page that is up would hide where he is led (from the table the server lets him rise)

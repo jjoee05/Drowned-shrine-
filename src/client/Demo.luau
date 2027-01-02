@@ -8,6 +8,7 @@ local Shared = RS:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Set = require(Shared.DemoMode)
 local ClientState = require("./ClientState")
+local Theme = require("./UI/Theme")
 local Demo = {}
 local INK, DIM, WOOD, BRASS = Color3.fromRGB(246, 233, 208), Color3.fromRGB(208, 188, 150), Color3.fromRGB(30, 21, 14), Color3.fromRGB(217, 154, 60)
 local gui, name, sub, line, buttons, hint = nil, nil, nil, nil, {}, nil
@@ -80,6 +81,13 @@ local function draw()
 		end end
 	end
 end
+-- what takes him out of where he stands is held for a third of a second (Jamie, 2 Jan 16:29: "harder to accidentally click stuff"); looking at the next shop is not
+local STARTS = { make = true, play = true, hall = true }
+local down = nil
+local function held(b, fn)
+	local began, ended, activated = Theme.holding(b, fn)
+	b.InputBegan:Connect(began) b.InputEnded:Connect(ended) b.Activated:Connect(activated)
+end
 local pressed = -10
 local function press(id)
 	local d = ClientState.data.demo
@@ -135,7 +143,7 @@ local function build()
 		local b = make("TextButton", { Name = id, LayoutOrder = i, Size = UDim2.fromOffset(150, 54), BackgroundColor3 = main and BRASS or WOOD, BackgroundTransparency = main and 0 or 0.12, TextColor3 = main and WOOD or INK,
 			Font = Enum.Font.SourceSansBold, TextSize = 24, Text = "", Selectable = false }, row)
 		make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
-		b.Activated:Connect(function() press(id) end)
+		if STARTS[id] then held(b, function() press(id) end) else b.Activated:Connect(function() press(id) end) end
 		buttons[id] = b
 	end
 	hint = make("TextButton", { Position = UDim2.fromOffset(30, 99), Size = UDim2.fromOffset(460, 34), BackgroundTransparency = 1, TextColor3 = DIM, TextStrokeTransparency = 0.6, Font = Enum.Font.SourceSansSemibold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Selectable = false }, gui)
@@ -154,7 +162,7 @@ local function build()
 	local function leave()
 		Net.send("Demo", if Players.LocalPlayer:GetAttribute("Away") == "night" then "home" else "skip")
 	end
-	quit.Activated:Connect(leave)
+	held(quit, leave)
 	-- the seven night jobs
 	list = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(640, 459), BackgroundTransparency = 1, Visible = false }, gui)
 	make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, list)
@@ -162,7 +170,7 @@ local function build()
 		local b = make("TextButton", { Name = n[1], LayoutOrder = i, Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = WOOD, BackgroundTransparency = 0.08, TextColor3 = INK, Font = Enum.Font.SourceSansSemibold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, Text = `{n[2]}.  {n[3]}`, Selectable = false }, list)
 		make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 20) }, b)
-		b.Activated:Connect(function() go(i) end)
+		held(b, function() go(i) end)
 	end
 	local shut = make("TextButton", { Name = "shut", LayoutOrder = 99, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = WOOD, BackgroundTransparency = 0.08, TextColor3 = DIM, Font = Enum.Font.SourceSansSemibold, TextSize = 22, Text = "Close", Selectable = false }, list)
 	make("UICorner", { CornerRadius = UDim.new(0, 8) }, shut)
@@ -199,7 +207,11 @@ local function build()
 			if not free() then return Ctx.Pass end -- at the bench or out at night the keys are the game's own
 			if list.Visible then return Ctx.Sink end
 			if id == "hall" and not buttons.hall.Visible then return Ctx.Pass end
-			if state == Enum.UserInputState.Begin then press(if id == "prev" and (ClientState.data.demo or {}).mode ~= "people" then "night" else id) end
+			local what = if id == "prev" and (ClientState.data.demo or {}).mode ~= "people" then "night" else id
+			if not STARTS[what] then if state == Enum.UserInputState.Begin then press(what) end return Enum.ContextActionResult.Sink end
+			down = if state == Enum.UserInputState.Begin then {} else nil -- held here too
+			local mine = down
+			if mine then task.delay(Theme.HOLD, function() if down == mine then down = nil if free() and not list.Visible then press(what) end end end) end
 			return Enum.ContextActionResult.Sink
 		end, false, 9000, table.unpack(keys))
 	end

@@ -36,6 +36,7 @@ local looks = {} -- [InputObject] = {last = Vector2, action = string?, slack = n
 local SLACK = 9 -- a thumb rolls as it lands on a button: that much of its travel is the press, and does not turn the head
 local accX, accY = 0, 0
 local hinted = 0
+local looked = -9 -- when a finger last turned the view
 
 local function round(parent, d, color, trans)
 	return Theme.box(parent, 0, 0, d, d, { color = color, trans = trans, corner = 0.5 })
@@ -182,6 +183,7 @@ local function changed(input)
 		l.last += v.Unit * l.slack
 		l.slack = nil
 	end
+	if (p - l.last).Magnitude > 1 then looked = os.clock() end
 	accX += p.X - l.last.X
 	accY += p.Y - l.last.Y
 	l.last = p
@@ -195,6 +197,8 @@ local function ended(input)
 	looks[input] = nil
 	if l and l.action then press(l.action, false) end
 end
+-- standing still and not looking round: only then does a thing in the world take a tap (client/Hud; Jamie, 2 Jan: "accidentally click stuff"). A thumb that only rests on the stick is no matter
+function Touch.calm(): boolean return Touch.move.Magnitude < 0.12 and os.clock() - looked > 0.5 end
 -- look travel since the last call in screen heights, with flicks carried a little further (not while a charge is being aimed: steady)
 function Touch.takeLook(dt, steady)
 	local h = math.max(1, layer and layer.AbsoluteSize.Y or 1)

@@ -61,7 +61,7 @@ return function(ui, job)
 	local medals = {}
 	local walking = Walk.open(ui, root, job, design)
 	for i, id in order do
-		local x = 1352 + (i - 1) * 104 -- to the right of the title. They stood on the left, and there lie Roblox's own three buttons, on a phone and on a computer: nobody has ever seen them (Jamie's pictures, 2 Jan)
+		local x = 1500 + (i - 1) * 104 -- to the right of the title: on the left lie Roblox's own buttons, on a phone and on a computer, and Leave
 		local m = box(stage, x, 50, 84, 84, { grad = { C.glass, C.glassLow }, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 2.5, strokeColor = C.gilt, z = 5 })
 		local face = box(m, 9, 9, 66, 66, { color = C.gilt, trans = 0.9, corner = 0.5 })
 		stepIcon(face, id, 33, 33, 46, C.honey)
@@ -211,6 +211,7 @@ return function(ui, job)
 		if down ~= nil then pointer.down = down end
 	end
 	ui.bin:add(UserInputService.InputBegan:Connect(function(i)
+		if p.asking or p.onLeave and p.onLeave(i.Position) then return end -- that press is for the button, not for the knife
 		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
 			if i.UserInputType == Enum.UserInputType.Touch and pointer.down and pointer.touch and pointer.touch ~= i then return end -- the second finger is for buttons
 			pointer.touch = i
@@ -526,7 +527,7 @@ return function(ui, job)
 			ui.send("CraftStart", { at = job.jobId })
 		end
 		if V then
-			if running then
+			if running and not p.asking then
 				local inp = gather()
 				if V.feed then V.feed(inp) end
 				-- fixed small steps, so a slow frame plays the same game
@@ -589,8 +590,50 @@ return function(ui, job)
 			startStep(i)
 		end
 	end
+	-- LEAVE: top left on every screen, from the first moment to the last; B on a pad, Esc on keys. Nothing cut yet: gone at once. Otherwise it is asked once, and the work stands still meanwhile (Jamie, 2 Jan 16:29)
+	do
+		local touch = Theme.device() == "touch"
+		local free = touch and (function() local okB, r = pcall(function() return (game:GetService("GuiService") :: any).TopbarInset end) return okB and typeof(r) == "Rect" and r.Height or 58 end)() or 0
+		local k = ui.canvas.AbsoluteSize.Y / math.max(1, chh)
+		local lv = Theme.brassButton(root, 24, if touch then free / math.max(k, 0.01) + 10 else 116, 230, if touch then 100 else 80, { name = "Leave", text = "Leave", size = if touch then 46 else 38, z = 60, sound = "back", on = function() p.leave() end })
+		lv.Selectable = false
+		if not touch then Theme.glyph(lv, "Back", 226, 76, 40, { z = 12 }) end
+		function p.onLeave(at)
+			if not touch and Theme.device() ~= "keyboard" then return false end
+			local a, s = lv.AbsolutePosition, lv.AbsoluteSize
+			return at.X > a.X - 8 and at.X < a.X + s.X + 8 and at.Y > a.Y - 8 and at.Y < a.Y + s.Y + 8
+		end
+		local function go()
+			if over then return end
+			over, running, p.sent, p.asking = true, false, true, nil
+			ui.send("CraftStart", { leave = job.jobId })
+			ui.close()
+		end
+		local function stay()
+			local q = p.asking
+			p.asking = nil
+			pointer.down, pointer.touch = false, nil
+			if q then Theme.close(q, "pop", function() q:Destroy() end, true) end
+			if Theme.device() == "gamepad" then game:GetService("GuiService").SelectedObject = nil end
+		end
+		function p.leave()
+			if over then return end
+			if p.asking then return stay() end
+			if next(p.scores) == nil and not (V and running and V.progress() > 0.02) then return go() end
+			local q = box(root, cw / 2, chh / 2, 1000, 430, { anchor = { 0.5, 0.5 }, z = 70, name = "AskLeave" })
+			p.asking = q
+			local sl = Theme.slate(q, 0, 0, 1000, 430, { seed = 4, z = 1 })
+			text(sl, "Leave this wand?", 50, 34, 900, 90, { font = F.title, size = 64, color = C.brassLight, align = "c", v = "m", z = 5 })
+			text(sl, if job.coop then "Your part goes to the others at the bench." else "What you have cut so far is lost. The wood goes back on the shelf.", 70, 130, 860, 110, { font = F.body, size = 38, color = C.cream, align = "c", v = "m", scaled = true, min = 28, z = 5 })
+			local keep = Theme.brassButton(sl, 60, 274, 420, 110, { name = "Keep", text = "Keep going", color = "green", size = 44, z = 6, on = stay })
+			Theme.brassButton(sl, 520, 274, 420, 110, { name = "LeaveIt", text = "Leave it", color = "red", size = 44, z = 6, on = go })
+			Theme.open(q, "pop")
+			Theme.focus(keep)
+		end
+	end
 	function p.action(a)
 		p.acted = os.clock()
+		if p.asking then return end
 		if a == "Extra" then return p.toggleAssist() end
 		if a == "Alt" and brace then return brace.hit() end
 		if not running then
@@ -604,9 +647,7 @@ return function(ui, job)
 	end
 	function p.back()
 		if not over then
-			Theme.shake(slip, 10, 0.3)
-			slipT.Text = "Half a wand is worse than none. Finish it."
-			Theme.sound("bad", { vol = 0.5 })
+			p.leave()
 			return true
 		end
 		return p.waiting ~= nil and os.clock() - p.waiting < 6

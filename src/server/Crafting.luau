@@ -20,7 +20,7 @@ local Crafting = {}
 Crafting.made = Signal.new() -- (wand|nil, player, exploded)
 local STEPS = { "carve", "core", "bind", "flick" }
 Crafting.quit = Signal.new() -- (player) has left the bench of his own will
-Crafting.REST = 1 -- seconds after a wand, or after leaving one, in which a press starts nothing
+Crafting.REST = 0.4 -- seconds after a wand, or after leaving one, in which a press starts nothing
 Crafting.ALONE = 60 -- seconds in which somebody who has just left is not called to a friend's wand. He can go himself
 local stopped = setmetatable({}, { __mode = "k" }) :: any
 local again = setmetatable({}, { __mode = "k" }) :: any -- what lay on the bench when he left it
