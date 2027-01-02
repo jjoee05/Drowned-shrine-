@@ -41,6 +41,8 @@ return function(ui, job)
 	local cs = ui.canvas.Size
 	local cw, chh = cs.X.Offset, cs.Y.Offset
 	local root = box(ui.canvas, 0, 0, 0, 0, { name = "Bench" })
+	-- how much is shown: 2 = the very first wand, words and a hand of light; 1 = the other wands of the first day, only the ring, and the words if he is stuck; 0 = he knows
+	local led = if job.tutorial then 2 elseif ui.data.day == 1 and ui.data.phase ~= "Demo" and not ui.data.demo then 1 else 0
 	root.Size = UDim2.fromOffset(cw, chh)
 	Theme.desk(root, -40, -40, cw + 80, chh + 80, { z = 1, planks = 6 })
 	local stage = Theme.stage(root, 1880, 1050, { z = 3, pad = 0 })
@@ -235,7 +237,7 @@ return function(ui, job)
 	local startStep, finishAll
 	-- over the long bench nothing ever waits for a card: what comes next is said along the bottom while the eye walks there, and it is gone soon after the hands can begin
 	local function teachWalking(first, go)
-		if job.tutorial then return go() end -- the very first wand: no card, the hand of light shows it (UI/Lesson)
+		if led > 0 then return go() end -- the very first wand: no card, the hand of light shows it (UI/Lesson)
 		local t, mine = V.teach, V
 		local f = box(area, AW / 2, AH - 128, 1240, 128, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
 		local c = Theme.slate(f, 0, 0, 1240, 128, {})
@@ -370,7 +372,7 @@ return function(ui, job)
 			Theme.tween(m.m, 0.3, { Size = UDim2.fromOffset(if k == id then 98 else 84, if k == id then 98 else 84) }, Enum.EasingStyle.Back)
 		end
 		dimF.BackgroundTransparency = 1
-		V = (if walking then Walk[id] else views[id])(area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = if job.tutorial then 1 else ui.assist(), lesson = job.tutorial == true, skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
+		V = (if walking then Walk[id] else views[id])(area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = if led == 2 then 1 elseif led == 1 then math.max(0.7, ui.assist()) else ui.assist(), lesson = led > 0, quiet = led == 1, skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
 		log = Link.new()
 		head.Text = if V.title then V.title elseif id == "carve" then "Shaping the wood" elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
@@ -551,11 +553,11 @@ return function(ui, job)
 	local al = text(ac, "", 64, 0, 270, 72, { font = F.hand, size = 31, v = "m", scaled = true })
 	Theme.glyph(assistB, "Extra", 36, 37, 46)
 	assistB.Selectable = false
-	if job.tutorial then assistB.Visible, slip.Visible = false, false end -- one thing at a time: the line under the hands
+	if led > 0 then assistB.Visible, slip.Visible = false, false end -- one thing at a time: the line under the hands
 	local function assistText() al.Text = if ui.assist() > 0 then "Steady hands: on" else "Steady hands: off" end
 	assistText()
 	function p.toggleAssist()
-		if job.tutorial then return end
+		if led > 0 then return end
 		ui.UI.setAssist(ui.assist() == 0)
 		assistText()
 		Theme.pop(assistB, 1.08)
