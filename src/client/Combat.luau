@@ -39,11 +39,13 @@ local tells = {}
 local wards = {} -- [Player] = ring
 local foes = {} -- [Instance] = {id, r, y, zones, bar…}
 local hum: any = nil
+local shiver = 0 -- when the gathering wand trembles next
 
 local function root(p)
 	local c = (p or me).Character
 	return c and c:FindFirstChild("HumanoidRootPart")
 end
+local Feel = require(Shared.WandFeel)
 local function arts()
 	local i = Me.info()
 	return Arts.of(i and i.wandId and ClientState.data.wands[i.wandId] or nil)
@@ -131,6 +133,11 @@ local function send(origin, dir, charge, beat, perfect)
 	Net.send("Cast", { origin = origin, dir = dir, charge = charge, seq = seq, beat = beat, perfect = perfect })
 	return seq
 end
+local function stabs(list) -- what the motors of the pad do, one after the other (Shared/WandFeel)
+	for _, p in list do
+		if p[4] > 0 then task.delay(p[4], Controls.rumble, p[1], p[2], p[3]) else Controls.rumble(p[1], p[2], p[3]) end
+	end
+end
 local BEAT_PITCH = { 1, 1.12, 1.34 }
 local function fire(charge, pressedAt, perfect)
 	local art = arts()
@@ -151,16 +158,17 @@ local function fire(charge, pressedAt, perfect)
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
 	local size = (0.75 + charge * 1.5 + (if beat == 3 then 0.6 else 0)) * how.size
 	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, far = wall and wall.Distance or RANGE, wall = wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif beat == 3 then 2 else 1 })
-	local w = if heavy then charge else (beat - 1) * 0.22
 	nextCast, castAt = now + 1 / st.rate, now
 	R.readyAt = nextCast
-	Viewmodel.play(if heavy or beat == 3 then "castbig" else "cast")
+	local feel = Feel.cast(art.element, { charge = charge, beat = beat, perfect = perfect, rate = st.rate, grade = art.grade })
+	Viewmodel.play(if heavy or beat == 3 then "castbig" else "cast", { speed = feel.arm })
 	Viewmodel.glow(1 + charge + (beat - 1) * 0.3 + (if perfect then 1.2 else 0), if perfect then 0.32 else 0.18, col)
 	Me.fx("artCast", CFrame.lookAt(tip, tip + dir), { color = st.color, element = art.element, power = if heavy then charge else 0 })
 	Voice.cast(art.element, if heavy then charge else 0, BEAT_PITCH[beat], perfect)
-	Camera.kick(0.9 + w * 2.6, (math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.2)
-	Camera.punchFov(0.6 + w * 2.6)
-	Controls.rumble(0.15 + w * 0.6, 0.35 + w * 0.5, 0.07 + w * 0.14)
+	Camera.kick(feel.pitch, feel.yaw, feel.roll)
+	if feel.back > 0 then Camera.push(Vector3.new(0, 0, math.min(12, feel.back * 20))) end
+	Camera.punchFov(feel.fov)
+	stabs(feel.pulses)
 	Combat.fired:Fire(charge, beat, perfect)
 	me:SetAttribute("WandOut", true)
 end
@@ -273,20 +281,20 @@ local function stepShots(dt)
 			R.hitT = os.clock()
 			if hitZone then R.critT = R.hitT end
 			Me.sound(if hitZone then "hit_weak" else "hit_tick", nil, { vol = 0.6 })
-			Controls.rumble(0, 0.3 + s.charge * 0.3, 0.05)
 			Combat.hit:Fire(f.part, hitZone, s.charge, s.beat, s.perfect)
 			s.pierced = (s.pierced or 0) + 1
 			done = s.pierced >= s.left
 			-- weight: it stops for a hair, and so does your arm
 			local big = if s.perfect then 1 elseif s.charge > 0 then 0.55 + 0.25 * s.charge elseif s.beat == 3 then 0.5 else 0.16
+			local feel = Feel.hit(s.element, big)
 			if Renderer.struck and not f.part:GetAttribute("Thing") then
 				local body = f.part:GetAttribute("HitR") or 2
-				Renderer.struck(f.part, 0.03 + 0.07 * big, (s.dir * FLAT) * math.min(1.1, 0.25 + 0.9 * big) * math.min(1, 2.2 / body))
+				Renderer.struck(f.part, 0.03 + 0.07 * big, (s.dir * FLAT) * math.min(1.1, 0.25 + 0.9 * big) * math.min(1, 2.2 / body) * feel.push)
 			end
+			stabs(feel.pulses)
 			if big > 0.4 then
-				Camera.shake(0.1 + 0.16 * big, 0.16)
-				Camera.punchFov(-1.5 * big)
-				Controls.rumble(0.55 * big, 0.6 * big, 0.12)
+				Camera.shake(feel.shake, feel.secs)
+				Camera.punchFov(feel.fov)
 			end
 		elseif b >= s.far then
 			if s.wall then impact(s.wall.Position, s.wall.Normal, s.color, s.charge, true) end
@@ -683,6 +691,12 @@ local function step(dt)
 			end
 			if hum.set then hum:set({ vol = 0.15 + k * 0.6, pitch = 0.8 + k * 0.7 }) end
 			Viewmodel.charge(k)
+			if clock >= shiver then -- it trembles in the hand, each in its own way
+				shiver = clock + 0.1
+				local h = Feel.hold(arts().element, k, clock)
+				Camera.kick(h.pitch, h.yaw, h.roll)
+				if Controls.device == "gamepad" then Controls.rumble(h.low, h.high, 0.14) end
+			end
 			Camera.setFov("charge", -5 * k)
 			Controls.speed("charge", 0.72)
 			if k >= 1 and R.charge < 1 then
