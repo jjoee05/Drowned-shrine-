@@ -53,8 +53,11 @@ def room(b,name,over,gap=.02,most=.10): # what hangs over it (apron, scarf) keep
     from folk_lean import u8
     S=b.M[name]['POSITION'].astype(float);N=b.M[name]['NORMAL'][:,:3].astype(float)/u8(b.M[name]['NORMAL'])
     for n in [n for n in b.M if n.startswith(over)]:
-        P=b.M[n]['POSITION'].astype(float);i,d=near(P,S,4);h=((P-S[i].mean(1))*N[i].mean(1)).sum(1);push=np.where(d[:,0]<.22+most,np.clip(gap-h,0,most),0)
-        b.M[n]['POSITION']=(P+N[i].mean(1)*push[:,None]).astype(np.float32)
+        from scipy.spatial import cKDTree
+        P0=b.M[n]['POSITION'].astype(float);u,k=np.unique(P0.round(4),axis=0,return_inverse=True);k=k.ravel();i,d=near(u,S,6);N1=N[i].mean(1);h=((u-S[i].mean(1))*N1).sum(1);v=N1*(np.where(d[:,0]<.22+most,np.clip(gap-h,0,most),0))[:,None]
+        for r in(.16,.10,.10): # the cloth moves as cloth, not thread by thread (that tore it)
+            dd,j=cKDTree(u).query(u,k=40);w=np.exp(-(dd/r)**2);w/=w.sum(1,keepdims=True);v=(v[j]*w[...,None]).sum(1)
+        b.M[n]['POSITION']=(u+v*1.5)[k].astype(np.float32)
 def dress(who):
     import tailor
     b=have(who)
@@ -66,6 +69,7 @@ def dress(who):
         b.paint('suit',c,.8);top='suit_Tweed'
     else:
         k=SLEEVES[who];b.drop('waist','shirt','cuff');lay(b,have('ben'),'tunic');L=sleeve(b);tailor.outfit(b,**k);garters(b,L,k['edge']);top='waist_Tweed'
+        if any(n.startswith('scarf') for n in b.M): b.drop('tie') # not a neckcloth and a scarf: the knot came through the wool
         from folk_cloth import cover
         for n in [n for n in b.M if n.endswith('_Skin') and not n.startswith('fine')]: cover(b,b.M[n],b.M['tunic_Linen'],.14,.05,lambda P:P[:,1]<b.B['Neck'][1]-.05) # no skin through the linen
     room(b,top,'scarf',.035);room(b,top,'apron',.02,.06);g=b.bytes()
