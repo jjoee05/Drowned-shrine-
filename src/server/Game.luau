@@ -320,6 +320,7 @@ local function newCart()
 	task.wait(DayUnveil.DARK - 1.4)
 	seen(came)
 	Save.write()
+	Cast.toast("bench_better", {}, "A better bench: something new to put in a wand, and more luck.", "good", "wand")
 end
 local function cartDue(): boolean return os.clock() >= tipped and D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
 local function moveHouse()
