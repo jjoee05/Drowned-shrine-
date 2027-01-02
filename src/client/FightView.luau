@@ -53,15 +53,16 @@ local LESSONS = {
 	{ id = "parry", action = "Ward", text = "Raise it as the glint turns white, and it goes back at them.", secs = 12 },
 	{ id = "step", action = "Dodge", text = "Pale blue cannot be blocked. Step.", secs = 9 },
 }
+local FIRST = { { id = "first", action = "Cast", text = "Look at a lantern, and press.", secs = 40 } } -- the first spell of all: four lanterns, nobody to fight
 local lesson, line, lineK, lastDone, learnt = nil, nil, 0, 0, {}
 function View.learnt(id) learnt[id] = true end
 local function teach(dt, t)
-	if lesson and (learnt[lesson.id] or lesson.t > lesson.secs) then
+	if lesson and (learnt[lesson.id] or lesson.t > lesson.secs or lesson == FIRST[1] and require("./ClientState").data.tut ~= "spell") then
 		learnt[lesson.id] = true
 		lesson, lastDone = nil, t
 	end
 	if not lesson and t - lastDone > 1.6 then
-		for _, l in LESSONS do if not learnt[l.id] then
+		for _, l in (if require("./ClientState").data.tut == "spell" then FIRST else LESSONS) do if not learnt[l.id] then
 			lesson = l
 			lesson.t = 0
 			if line then line:Destroy() end
