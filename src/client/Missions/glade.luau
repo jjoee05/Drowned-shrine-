@@ -866,7 +866,7 @@ return function(C)
 				C:sound("hushed_reveal", nil, { vol = 0.8, pitch = 0.7 })
 				C:sound("unicorn_neigh", nil, { vol = 0.7 })
 				C:shake(0.4, 0.9)
-				hold_(3, "Move", "The dark is behind you!")
+				hold_(3, "Move", "The dark is behind you: take the rings!")
 			elseif what == "caught" then
 				C:sound("slam", nil, { pitch = 0.5, vol = 0.9 })
 				C:sound("unicorn_neigh", nil, { vol = 0.8, pitch = 0.9 })

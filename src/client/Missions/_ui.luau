@@ -37,12 +37,34 @@ local function holder(w, h, up, style)
 		Theme.close(f, style or "rise", function() f:Destroy() end, true)
 	end
 end
+-- a ring in the world round the thing that is meant, the same as on the bench (client/UI/Lesson) → { at(position | nil), destroy }
+function Ui.mark(size)
+	local part, mark = Instance.new("Part"), Instance.new("BillboardGui")
+	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency, part.Size = "Mark", true, false, false, false, 1, Vector3.new(0.1, 0.1, 0.1)
+	mark.Name, mark.LightInfluence, mark.AlwaysOnTop, mark.MaxDistance, mark.Size, mark.Enabled = "Mark", 0, true, 160, UDim2.new(size or 1.7, 16, size or 1.7, 16), false
+	local hoop, edge, round = Instance.new("Frame"), Instance.new("UIStroke"), Instance.new("UICorner")
+	hoop.AnchorPoint, hoop.Position, hoop.Size, hoop.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.8), 1
+	edge.Color, edge.Thickness, round.CornerRadius = Color3.fromHex("#ffe2a8"), 3.5, UDim.new(0.5, 0)
+	edge.Parent, round.Parent, hoop.Parent = hoop, hoop, mark
+	mark.Parent, part.Parent = part, workspace
+	return {
+		at = function(pos)
+			mark.Enabled = pos ~= nil
+			if not pos then return end
+			part.CFrame = CFrame.new(pos)
+			local t = os.clock() * 4.2
+			local k = 0.72 + 0.16 * math.sin(t)
+			hoop.Size, edge.Transparency = UDim2.fromScale(k, k), 0.1 + 0.3 * (0.5 + 0.5 * math.sin(t))
+		end,
+		destroy = function() part:Destroy() end,
+	}
+end
 -- the button that is meant, as it looks on the thing in your hands. A phone had none at all (2 Jan): "Behind you" and no word of which button. Now it is the same disc, the same colour and the same word as under the thumb
 local function button(wood, action, x, y)
 	local dev = Theme.device()
 	if dev ~= "touch" then return Theme.glyph(wood, if action ~= "Move" then action elseif dev == "gamepad" then "L" else "WASD", x, y, 54, { z = 8 }) end
 	local P = require("../Feel/Touch").PLACE[action]
-	if not P and action ~= "Move" then return nil end
+	if not P and action ~= "Move" and action ~= "Look" then return nil end
 	local d = Theme.box(wood, x - 4, y, 78, 78, { anchor = { 0.5, 0.5 }, color = Theme.hex(P and P.tone or "#3a2415"), corner = 0.5, stroke = 3, strokeColor = C.brass, z = 8, name = "Meant" })
 	if P then Theme.text(d, P.text, 4, 0, 70, 78, { font = F.bold, size = 27, color = C.cream, align = "c", v = "m", scaled = true, min = 12, z = 9 })
 	else Theme.box(d, 39, 39, 38, 38, { anchor = { 0.5, 0.5 }, color = C.cream, corner = 0.5, z = 9 }) end

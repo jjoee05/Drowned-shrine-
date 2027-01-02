@@ -234,6 +234,13 @@ function Catch:step(dt, inp)
 	local t = self.t
 	self.shut = max(0, (self.shut or 0) - dt)
 	if self.phase == "catch" then
+		if not inp.u then -- a stick slows as it comes up to it, if it is steered there: a thumb that is a little behind flew past it for ever, seventeen times in twenty-six seconds
+			local to = Vector2.new(self.Q.X - self.H.X, self.Q.Y - self.H.Y)
+			if to.Magnitude < 1.3 and to.X * (inp.sx or 0) + to.Y * (inp.sy or 0) > 0 then
+				local k = 0.3 + 0.7 * to.Magnitude / 1.3
+				inp = { sx = (inp.sx or 0) * k, sy = (inp.sy or 0) * k, press = inp.press }
+			end
+		end
 		self.H = self:lead(dt, inp, 4.6, Vector2.new(-2.9, -1.8), Vector2.new(2.9, 1.7))
 		self:fly(dt, self.H)
 		if inp.press then self:grab() end
@@ -261,7 +268,11 @@ function Catch:step(dt, inp)
 			self:say("feed", {})
 		end
 	elseif self.phase == "feed" then
-		if inp.down and not self.held then self.held = inp.v or 0 elseif not inp.down then self.held = nil end
+		if inp.down and not self.held then
+			local v = inp.v or 0
+			self.held = if self.held0 and v < self.held0 - 0.25 then self.held0 else v -- lifted when it flared and put down again in the same place: it goes on pulling. It had to be dragged further down each time, and a phone has an end
+			self.held0 = self.held
+		elseif not inp.down then self.held = nil end
 		local push = if inp.u then (if self.held then clamp((self.held - inp.v) / 1.0, 0, 1) else 0) else clamp(-(inp.sy or 0) * 1.15, 0, 1)
 		local side = if inp.u then (if self.held then clamp((inp.u - (self.side0 or inp.u)) / 1.0, -1, 1) else 0) else (inp.sx or 0)
 		if inp.u and self.held and not self.side0 then self.side0 = inp.u elseif not self.held then self.side0 = nil end
@@ -270,7 +281,7 @@ function Catch:step(dt, inp)
 		local state = if self.beat < warnAt then "calm" elseif self.beat < flareAt then "warn" else "flare"
 		if state ~= self.state then
 			self.state = state
-			if state == "warn" then self:say("warn", { p = self.H }) elseif state == "flare" then self:say("flare", { p = self.H }) self.grace = 0.15 end
+			if state == "warn" then self:say("warn", { p = self.H }) elseif state == "flare" then self:say("flare", { p = self.H }) self.grace = 0.15 + 0.3 * self.easy end
 		end
 		self.flare = near(self.flare, if state == "flare" then 1 elseif state == "warn" then 0.45 else 0, dt, 14)
 		if state == "flare" and self.beat > flareAt + self.flareFor then self:plan() end
@@ -322,7 +333,7 @@ function Catch:step(dt, inp)
 			local down, wait = 0.75, 0.25
 			local u = self.tp - down - wait
 			self.glow = if self.tp < down then 0.42 - 3.1 * smooth(self.tp / down) elseif u < 0 then -2.68 else -2.68 + 3.1 * min((u / self.rise) ^ 1.25, 1.12)
-			local off = u - self.rise
+			local off = u - self.rise - 0.14 * self.bounce -- each time it gets away it is a little more patient with a late hand
 			local w = 0.075 * (1 + 0.8 * self.easy)
 			if u > 0.12 and (inp.press or inp.tap) then
 				local e = abs(off)
@@ -934,7 +945,10 @@ function Aim:pull(dt, inp, list, r) -- the stick slows down near a thing worth h
 	if inp.u then return end
 	local best, bd = nil, r
 	for _, q in list do local d, p = self:off(q) if d < bd then best, bd = p, d end end
-	if best then self.goal = self.goal:Lerp(best, 1 - exp(-dt * (2.6 + 4 * self.easy))) end
+	if best then
+		self.goal = self.goal:Lerp(best, 1 - exp(-dt * (2.6 + 4 * self.easy)))
+		self.slow = 0.3 + 0.7 * bd / r -- and it really does slow down: a thumb a third of a second behind swung past it for ever (craft, 2 Jan)
+	end
 end
 function Aim:fire()
 	local c = self:charge()
@@ -951,6 +965,9 @@ function Aim:fire()
 end
 function Aim:tick(dt, inp)
 	self.t += dt
+	local s = self.slow
+	self.slow = nil
+	if s and not inp.u then inp = { sx = (inp.sx or 0) * s, sy = (inp.sy or 0) * s } end
 	self:lead(dt, inp, self.pace_ or 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
 	self.kickV += (-self.kick * 210 - self.kickV * 17) * dt
 	self.kick += self.kickV * dt
@@ -1259,6 +1276,11 @@ function Surge.new(c)
 end
 function Surge:orb() local t = self.t return V3(X3 + 1.15 * sin(t * 0.42), 2.35 + 0.35 * sin(t * 0.63 + 1), -1.4) end
 function Surge:step(dt, inp)
+	if self.phase ~= "loose" and abs(inp.sx or 0) + abs(inp.sy or 0) > 0.15 then -- while he fights it toward the orb, the stick keeps hold of it a little; any other way it does not
+		local d, q = self:off(self:orb())
+		local to = q - self.at
+		if d < 1.4 and to.X * (inp.sx or 0) + to.Y * (inp.sy or 0) > 0 then self.slow = 0.7 + 0.3 * d / 1.4 end
+	end
 	self:tick(dt, inp)
 	local t = self.t
 	if self.phase ~= "loose" then

@@ -63,11 +63,17 @@ function M:SetAttribute(k, v)
 		if v then
 			self.seat = v
 			Actor.move(self.part, v, 0)
-			Actor.anim(self.part, "sit")
+			Actor.anim(self.part, "tradesit") -- forearms on the cloth, as client/HallPose has the players sit
 		elseif self.seat then
 			self.seat = nil
 			Actor.anim(self.part, "idle")
 		end
+	end
+	if k == "Hand" and v and self.seat then -- the seal pressed on the cloth, the hand across the table
+		Actor.anim(self.part, if v == "shake" then "tradeshake" else "tradeseal")
+		local n = (self.hands or 0) + 1
+		self.hands = n
+		task.delay(if v == "shake" then 2.5 else 1.1, function() if self.seat and self.hands == n and self.part.Parent then Actor.anim(self.part, "tradesit") end end)
 	end
 	self.part:SetAttribute(k, v)
 end
@@ -119,7 +125,7 @@ local function speak(m, key, text, gap) -- over his head; each thing not again b
 	if (m.said[key] or -99) > t then return end
 	m.said[key] = t + (gap or 20)
 	local p = near(m, 24)
-	if p then Cast.say(m.DisplayName, text, { actor = m.part, mood = "warm", to = { p }, wait = false, anim = if m.seat then "sit" else "talk" }) end
+	if p then Cast.say(m.DisplayName, text, { actor = m.part, mood = "warm", to = { p }, wait = false, anim = if m.seat then "tradesit" else "talk" }) end
 end
 -- ── what any of them does when he is asked ──
 function M:onSlip(a) -- "would you...": a moment, then yes
@@ -183,11 +189,11 @@ end
 local function fight(m, foe) -- one bout, with the blows of the night: a wind-up one can see, a bolt one can ward, parry or step out of
 	local part = m.part
 	local ring = Maps.marker("Ring", MAP).Position
-	local e = Combat.enemy(part, { hp = 1e6, radius = 1.3, height = 3.2, slack = 1 })
+	local e = Combat.enemy(part, { hp = Duel.HP, radius = 1.3, height = 3.2, slack = 1 })
 	e.filter = function(_, n, info) -- what reaches him counts on the floor's own bar, as between two players
 		n = (if info.parry then 14 elseif info.kind == "heavy" then 17 else 9) * rnd(0.9, 1.1)
 		Combat.struck(m, n, info.by, info)
-		return n
+		return math.min(n, e.hp - 0.5) -- the bar over his head goes with the one on the floor; he never dies of it
 	end
 	local turn, way, nextAt, t = rnd(0, 6), 1, os.clock() + 1.4, os.clock()
 	Actor.anim(part, "idle")
@@ -210,7 +216,7 @@ local function fight(m, foe) -- one bout, with the blows of the night: a wind-up
 			turn += 1
 			local heavy = turn % 4 == 0
 			nextAt = t + (if heavy then 2.6 else rnd(1.5, 2.2))
-			Combat.tell(part, { time = if heavy then 0.85 else 0.5, kind = "cast", color = "#9fc4ff" })
+			Combat.tell(part, { time = if heavy then 0.85 else 0.5, kind = "bolt", color = "#9fc4ff" })
 			Actor.anim(part, "cast")
 			task.spawn(function()
 				task.wait(if heavy then 0.85 else 0.5)
@@ -257,7 +263,7 @@ local function tildas(m)
 	local way = {}
 	for _, n in { "View3", "View5", "View12", "View10", "BoardSpot" } do local c = Maps.marker(n, MAP) if c then table.insert(way, { n = n, cf = c }) end end
 	local middle = {}
-	for _, n in { "Arrive12", "Plinth1" } do local c = Maps.marker(n, MAP) if c then table.insert(middle, c.Position) end end
+	for _, n in { "Arrive1" } do local c = Maps.marker(n, MAP) if c then table.insert(middle, c.Position) end end
 	local k = 0
 	while Mates.on do
 		-- a carriage of hers stands at the Board whenever there is none
@@ -296,6 +302,7 @@ local function carriage(m)
 			for _, p in q.members do if p ~= m then table.insert(who, p) end end
 			hall.leave(m)
 			m.rest = os.clock() + 12
+			for _, p in who do board.shut(p) end -- he has left it
 			Gate.cover(`{m.DisplayName}'s shop`, "Mind the step.", who)
 			task.wait(3.5)
 			Gate.lift(who)

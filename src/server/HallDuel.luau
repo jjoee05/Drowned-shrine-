@@ -22,6 +22,7 @@ local function say(list, text, tone) Cast.toast("hall_say", {}, text, tone or "i
 local function side(p) return now and (if now[1].p == p then 1 elseif now[2] and now[2].p == p then 2 else nil) or nil end
 function Duel.on(): boolean return now ~= nil end
 function Duel.busy(p): boolean return side(p) ~= nil end
+function Duel.fighting(p): boolean return side(p) ~= nil and now ~= nil and now.state ~= "wait" end -- not only waiting for somebody to step in
 local function tell()
 	if not now then return Net.all("Duel", false) end
 	local function one(e) return e and { uid = Players.uid(e.p), name = e.p.DisplayName, hp = math.ceil(e.hp), wins = e.wins } or nil end

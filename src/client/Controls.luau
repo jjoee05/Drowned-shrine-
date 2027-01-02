@@ -162,6 +162,7 @@ local function pull(c: Enum.KeyCode, z: number)
 		fire(c, false)
 	end
 end
+local plain: { [Enum.KeyCode]: boolean } = {} -- a trigger that only says on and off
 local function began(input: InputObject, processed: boolean)
 	local dev = deviceOf(input.UserInputType)
 	if dev then setDevice(dev, input.UserInputType) end
@@ -170,6 +171,7 @@ local function began(input: InputObject, processed: boolean)
 		if processed and Controls.context == "play" then return end -- a prompt took it, or a menu is open
 		if trigger[c] then
 			local z = input.Position.Z
+			plain[c] = true -- until it reports a second value
 			pull(c, z)
 			if not triggerDown[c] then -- pads with plain on/off triggers never report a second value
 				task.delay(0.07, function()
@@ -191,6 +193,7 @@ local function changed(input: InputObject, processed: boolean)
 		stickR = Vector2.new(input.Position.X, input.Position.Y)
 		if stickR.Magnitude > 0.3 then setDevice("gamepad", input.UserInputType) end
 	elseif trigger[input.KeyCode] then
+		plain[input.KeyCode] = nil :: any
 		pull(input.KeyCode, input.Position.Z)
 	elseif input.UserInputType == MB.MouseMovement then
 		if input.Delta.Magnitude > 4 and UserInputService.MouseEnabled then setDevice("keyboard", input.UserInputType) end
@@ -201,7 +204,11 @@ local function changed(input: InputObject, processed: boolean)
 end
 local function ended(input: InputObject)
 	local c, pad = code(input)
-	if pad and trigger[c] then pull(c, 0) else fire(c, false) end
+	if pad and trigger[c] then
+		if plain[c] and not triggerDown[c] then pull(c, 1) end -- on and off again inside the seven hundredths: a quick tap, and it was lost
+		plain[c] = nil :: any
+		pull(c, 0)
+	else fire(c, false) end
 end
 local function letGo()
 	stickL, stickR = Vector2.zero, Vector2.zero
@@ -537,6 +544,7 @@ function Controls.start()
 		if action == "Sprint" and (held > 0.3 or not Settings.get("sprintToggle")) then sprintOn = false end
 	end)
 	ClientState.changed:Connect(refreshTouch)
+	Players.LocalPlayer:GetAttributeChangedSignal("Rival"):Connect(refreshTouch) -- a duel begins or is over
 	refreshTouch()
 	player.CharacterAdded:Connect(bindCharacter)
 	if player.Character then task.spawn(bindCharacter, player.Character) end

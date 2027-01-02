@@ -158,7 +158,10 @@ local function writeGoal(str, title)
 end
 function Hud.objective(str)
 	goal.mine = str
-	writeGoal(str or "", nil)
+	if str == nil then -- and the game's own again
+		local d = ClientState.data
+		writeGoal(d.objective or "", d.mission and d.mission.title or nil)
+	else writeGoal(str, nil) end
 end
 -- AWAY FROM HOME (front, 2 Jan; Jamie's own picture of 16:08: he stood at the Falling Oak on the second morning and thought it was his cart. The line had been read, rolled itself up, and nothing on the screen said where he was)
 --   Hud.errand({ text, touch, button, on })   the line says this, stays open, and a thumb has one button under it.    Hud.errand(nil) = home again: what there is to do there
@@ -319,7 +322,7 @@ local function stepTopRight(dt)
 	if g then
 		local full = g.found and coins >= g.cost
 		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
-		local str = if not g.found then `Next: {g.name}` elseif full and d.phase == "Day" then `{g.name}: tonight!` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
+		local str = if not g.found then `Next: {g.name}` elseif full and d.phase ~= "Closing" then `{g.name}: tonight!` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
 		if save.label.Text ~= str then save.label.Text = str end
 		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
 		if full ~= save.full then
@@ -512,12 +515,14 @@ end
 local notes, waiting = {}, {}
 local function notePlace(i) -- below the purse, or beside the sky on a small screen where thumbs own the right edge
 	local fight = small and bars.on -- a phone in a fight: under the bars and to the right of the crosshair
-	local y = if fight then margin.y + 170 elseif small then margin.y + 4 else margin.y + 334
+	local ring = small and ClientState.data.phase == "Hall" and require("./DuelView").isUp() -- the two names and their bars have the top
+	local y = if fight then margin.y + 170 elseif ring then margin.y + 150 elseif small then margin.y + 4 else margin.y + 334
 	for j = 1, i - 1 do y += notes[j].h + 20 end
 	return UDim2.new(1, (if fight then -margin.x - 150 elseif small then -margin.x - 510 else -margin.x) - 470, 0, y)
 end
 function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
 local nextNote
+local inRing, ringUp = false, false
 local function dropNote(n)
 	local i = table.find(notes, n)
 	if not i then return end
@@ -528,6 +533,7 @@ local function dropNote(n)
 	nextNote()
 end
 function nextNote()
+	if inRing then return end -- my own duel: the big words have the middle
 	if DayChapter.soon() then return end -- a chapter's title is up: the notes wait for it (step)
 	if #notes >= (if Theme.device() ~= "touch" then 3 elseif require(script.Parent.UI).current == "Reveal" then 1 else 2) or #waiting == 0 then return end -- on a phone whoever speaks over a new wand stands right under the first note
 	local t = table.remove(waiting, 1)
@@ -554,7 +560,7 @@ function nextNote()
 	task.delay(2.9 + n * 0.055, dropNote, note)
 	nextNote()
 end
-local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
+local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" }, Give = { gamepad = "press X", keyboard = "press E", touch = "tap on them" }, Next = { gamepad = "press RB", keyboard = "press R", touch = "the Next button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
 function Hud.toast(t)
 	if type(t) == "string" then t = { text = t } end
 	if type(t) ~= "table" or type(t.text) ~= "string" or t.text == "" then return end
@@ -925,6 +931,15 @@ local function step(dt)
 	local card = DayChapter.isUp()
 	Controls.title(card)
 	DayChapter.wait = #notes > 0 -- it lets what is being read be read first
+	if phase == "Hall" then
+		local D = require("./DuelView")
+		local mine, up = D.mine(), D.isUp()
+		if mine ~= inRing then
+			inRing = mine
+			if mine then for _, n in table.clone(notes) do dropNote(n) end end
+		end
+		if up ~= ringUp then ringUp = up settleNotes() end
+	end
 	if not DayChapter.soon() and #notes == 0 and #waiting > 0 then nextNote() end
 	stepHarm(dt)
 	stepDot(dt)

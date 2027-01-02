@@ -81,7 +81,7 @@ return function(ui, d)
 			if roll.at > shownAt then
 				shownAt = roll.at
 				title.Text, title.TextColor3 = Luck.RARITY[at].name, col
-				Theme.pop(title, 1.35)
+				Theme.pop(Theme.centre(title), 1.35)
 			end
 			local a, b = if roll.at == 0 then 1 else chance(roll.at), if roll.at < 7 and roll.at < roll.r then chance(roll.at + 1) else chance(roll.r)
 			shownN = math.max(shownN, a * (math.max(1, b) / a) ^ math.clamp(v - roll.at, 0, 1))
@@ -156,9 +156,14 @@ return function(ui, d)
 			if tenth then
 				tell = text(label, tenth, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Tenth", scaled = true, min = 24 })
 			end
+			local made, work = (ui.data.flags or {}).wandsMade or 99, nil
+			local worth = if made > 1 then Luck.workLine(q.skill, made) else nil -- the very first has enough to say
+			if worth then
+				work = text(label, worth, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = if (q.skill or 1) >= 1.2 then C.honey else C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Work", scaled = true, min = 24 })
+			end
 			-- one line at a time in the same place, four and a half seconds each; the last one stays
 			local turn = {}
-			for i, l in { odd or false, tell or false, arts or false } do if l then table.insert(turn, l) end end
+			for i, l in { work or false, odd or false, tell or false, arts or false } do if l then table.insert(turn, l) end end
 			for i, l in turn do
 				l.Visible = i == 1
 				if i > 1 then task.delay(4.5 * (i - 1), function()
@@ -166,6 +171,7 @@ return function(ui, d)
 					turn[i - 1].Visible, l.Visible = false, true
 				end) end
 			end
+			Theme.centre(r) Theme.centre(n)
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)
 			if roll.r >= 3 then -- the number runs up to what it is, and lands

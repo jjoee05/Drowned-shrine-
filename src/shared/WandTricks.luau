@@ -61,7 +61,7 @@ W.EARLY, W.LATE, W.PERFECT = 0.34, 0.3, 0.1 -- seconds before and after the catc
 function W.new(name)
 	local sk = HandPose.skin(name)
 	if not sk then return nil end
-	local shift = H.SHIFT[string.match(name, "^wand_(%a)")] or 0
+	local shift = H.SHIFT[string.match(name, "^wand_(%a%a?)")] or 0
 	return setmetatable({ name = name, sk = sk, shift = shift, hold = HOLD * CF(0, 0, -shift), grip = {}, clock = 0, look = 0, looking = false, tx = 0, ty = 0, gx = 0, gy = 0, gap = 0, chain = 0 }, W)
 end
 function W:prepare()

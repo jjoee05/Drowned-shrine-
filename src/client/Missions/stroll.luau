@@ -8,6 +8,20 @@ local MOON = { -- where she stands over each place: as on the nights themselves
 }
 return function(C)
 	local place = WM.byArea[C.area or ""]
+	-- a small warm light on whatever is worth picking up, as on a forage
+	local lit, map = {}, nil
+	C:every(0.5, function()
+		map = map and map.Parent and map or workspace:FindFirstChild(C.area or "")
+		for _, a in if map then map:GetChildren() else {} do
+			if a.Name == "Find" and not lit[a] then
+				local h = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CFrame.new(a.Position) })
+				local _, im = C.Draw.halo(h, Color3.fromHex("#ffb45e"), 4.6, 0.2)
+				lit[a] = { h = h, im = im, k = math.random() * 6 }
+			end
+		end
+		for a, l in lit do if not a.Parent then l.h:Destroy() lit[a] = nil end end
+	end)
+	C:frame(function(_, t) for _, l in lit do if l.im then l.im.ImageTransparency = 0.24 + 0.2 * math.sin(t * 2.1 + l.k) end end end)
 	local said = pcall(function() -- (the sky of a walk must not depend on words)
 		if not place then return end -- where he is, and the way home, as long as he is away (front, 2 Jan: Jamie stood at the oak on the second morning and took it for his own pitch)
 		local there, Hud = pcall(function() return require("../Hud") end)

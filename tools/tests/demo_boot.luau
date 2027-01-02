@@ -10,7 +10,7 @@ local function signal(W) return W.ev(W.inst("Folder"), "Destroying") end
 local REAL = process.args[6] -- a mission's id: every night is that job, with its real server and client code
 local S = Mock.new({ seed = 3, modules = {}, quiet = true, demo = true })
 -- ── the client ──
-local W = Stub.new({ device = DEVICE, touch = DEVICE == "touch", images = false, w = DEVICE == "touch" and 1180 or 1920, h = DEVICE == "touch" and 820 or 1080 })
+local W = Stub.new({ device = DEVICE, touch = DEVICE == "touch", images = false, w = tonumber(process.env.SHOT_W) or (DEVICE == "touch" and 1180 or 1920), h = tonumber(process.env.SHOT_H) or (DEVICE == "touch" and 820 or 1080) })
 for _, m in { "Audio", "Controls", "Camera", "Hud" } do W.mods["src/client/" .. m] = nil end
 W.mods["src/shared/gen/AssetIds"] = { packs = {}, audio = {}, images = {} }
 for _, e in { "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "PromptTriggered", "Ended", "Loaded", "Stopped", "DidLoop", "Heartbeat", "StateChanged", "Landed", "Jumping", "Died", "HealthChanged", "FreeFalling", "Touched", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "AttributeChanged" } do W.events[e] = true end
@@ -410,7 +410,28 @@ local function try_()
 		if tryT == 100 then error("the night never let go") end
 	end
 end
+-- WAYIN=1: the owner on the first screen and his fourth gold button, drawn (build/shots/day_wayin.json, day_wayguest.json) and pressed (owner: hands)
+local WAYIN, wayT = process.env.WAYIN, 0
+local function wayin()
+	wayT += 1
+	if wayT == 30 or wayT == 60 then fs.writeFile(`build/shots/day_{wayT == 30 and "wayguest" or "wayin"}.json`, require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() })) end
+	local b
+	for _, g in W.playerGui._ch do if g.Name == "Demo" then b = g:FindFirstChild("hall", true) end end
+	if wayT == 30 then
+		if not b or b.Visible then table.insert(W.errors, "a guest is shown the owner's button") end
+		first.player:SetAttribute("TourOK", true) lp:SetAttribute("TourOK", true)
+	elseif wayT == 60 then
+		if not b or not b.Visible then table.insert(W.errors, "the owner has no button to the hall") end
+		if b then W.ev(b, "Activated"):Fire() end
+	elseif wayT == 64 then
+		local sent = false
+		for _, m in W.sent do if m[1] == "Demo" and m[2] == "hall" then sent = true end end
+		if not sent then table.insert(W.errors, "pressed, and nothing was said to the server") end
+		print("way in: " .. tostring(sent))
+	end
+end
 local function presses()
+	if WAYIN then return wayin() end
 	if TRY then
 		try_()
 		if first.player:GetAttribute("Away") then return end

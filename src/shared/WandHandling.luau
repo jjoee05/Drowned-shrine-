@@ -79,7 +79,7 @@ function H.new(name, rest, S)
 	local sk = HandPose.skin(name)
 	if not sk then return nil end
 	local self = setmetatable({ name = name, sk = sk, S = S, rest = rest }, H)
-	self.shift = SHIFT[string.match(name, "^wand_(%a)")] or 0
+	self.shift = SHIFT[string.match(name, "^wand_(%a%a?)")] or 0
 	-- the viewer's frame
 	local tip = rest.LookVector
 	local yaw = math.atan2(-tip.X, -tip.Z)

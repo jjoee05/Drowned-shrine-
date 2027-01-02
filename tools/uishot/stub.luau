@@ -85,6 +85,10 @@ local events = {}
 for _, e in lateral do events[e] = true end
 function Stub.new(opts)
 	local W = { w = opts.w or 1920, h = opts.h or 1080, now = 100, errors = {}, sounds = {}, sent = {}, instances = 0 }
+	-- measured on Jamie's own phone (shots/ref/jamie_at_cart_2jan.jpg, 2 Jan): 852 x 393 points, 59 lost to the notch on each side, 58 under Roblox's bar. A tablet has the bar alone
+	W.inset = opts.inset
+	if opts.inset == nil and opts.device == "touch" and require("@lune/process").env.SHOT_INSET ~= "0" then W.inset = if W.h < 560 and W.w / W.h > 1.9 then { top = 58, left = 59, right = 59, bottom = 0 } else { top = 58, left = 0, right = 0, bottom = 0 } end
+	W.inset = W.inset or nil
 	-- threads -------------------------------------------------------------------------------------------------
 	local queue = {}
 	function W.resume(t, ...)
@@ -416,10 +420,21 @@ function Stub.new(opts)
 		dirty = false
 		for _, g in W.playerGui._ch do
 			if g._c == "ScreenGui" then
-				rawset(g, "_as", V2.new(W.w, W.h))
-				rawset(g, "_ap", V2.new(0, 0))
+				-- a real phone has a notch on both sides, a line to swipe at the bottom and Roblox's own buttons over the top left (W.inset). 0,0 is under Roblox's bar, as in the engine
+				local q, x, y, w, h = W.inset, 0, 0, W.w, W.h
+				if q then
+					local ins = tostring(raw(g, "ScreenInsets"))
+					y = -q.top
+					if not (raw(g, "IgnoreGuiInset") == true or string.find(ins, "None")) then
+						x, w = q.left, W.w - q.left - q.right
+						h = W.h - q.bottom
+						if not string.find(ins, "Device") then y, h = 0, h - q.top end
+					end
+				end
+				rawset(g, "_as", V2.new(w, h))
+				rawset(g, "_ap", V2.new(x, y))
 				rawset(g, "_s", 1)
-				for _, c in g._ch do if gui(c._c) then place(c, 0, 0, W.w, W.h, 1) end end
+				for _, c in g._ch do if gui(c._c) then place(c, x, y, w, h, 1) end end
 			end
 		end
 	end
@@ -487,6 +502,7 @@ function Stub.new(opts)
 	local remotes = {}
 	W.gui = W.inst("GuiService")
 	local gsProxy = W.gui
+	if W.inset then W.gui._p.TopbarInset = R.Rect.new(W.inset.left + 206, 0, W.w - W.inset.right, W.inset.top) end
 	W.gui._p.PreferredTextSize = R.Enum.PreferredTextSize.Medium
 	local modCache = {}
 	local env
@@ -627,7 +643,7 @@ function Stub.new(opts)
 	end
 	W.v2 = V2.new
 	function W.panel() return W.UI and W.UI.panel() end
-	if ctl.title == nil then function ctl.title() end end
+	ctl.title = function() end
 	W.mods["src/client/Controls"] = ctl
 	W.mods["src/client/Camera"] = { setUIMode = function(on) W.uiMode = on end, shake = function(a) W.shaken = (W.shaken or 0) + a end, kick = function() end, punchFov = function() end }
 	W.mods["src/client/Hud"] = { show = function(on) W.hud = on end }
@@ -800,9 +816,12 @@ function Stub.new(opts)
 		local gs = {}
 		for _, g in W.playerGui._ch do if g._c == "ScreenGui" and raw(g, "Enabled") then table.insert(gs, g) end end
 		table.sort(gs, function(a, b) return raw(a, "DisplayOrder") < raw(b, "DisplayOrder") end)
+		if W.inset then -- Roblox's own two pills, over everything
+			for _, q in { { 0, 43 }, { 51, 137 } } do table.insert(out, { c = "Frame", n = "Roblox", x = W.inset.left + 17 + q[1], y = 12, w = q[2], h = 43, r = 0, z = 9000000, clip = false, k = {}, cr = 22, bg = { 0.07, 0.07, 0.08, 1 } }) end
+		end
 		for _, g in gs do
 			for _, c in g._ch do if gui(c._c) then
-				local n = node(c, 0, 0)
+				local n = node(c, 0, if W.inset then -W.inset.top else 0)
 				if n then
 					n.z += raw(g, "DisplayOrder") * 1000
 					table.insert(out, n)

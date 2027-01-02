@@ -14,26 +14,29 @@ local T: any = { owner = if type(note) == "table" and type(note.test) == "string
 local function copy(v) if type(v) ~= "table" then return v end local r = {} for k, x in v do r[k] = copy(x) end return r end
 function T.is(p): boolean return T.owner ~= nil and Players.uid(p) == T.owner end
 
+-- who may: the game's owner (the person, or the head of the group that owns it). A no is written down once, with the two numbers that were compared: Jamie could not find the way in, and nobody could say why
+local asked: { [string]: boolean } = {}
+function T.may(p): boolean return require("./Owner").is(p) end -- one question, asked in one place (server/Owner)
 -- ── there ──
-function T.go(p: Player): boolean
+function T.go(p: Player, from: string?): boolean -- from = "demo": the first screen (server/Demo), where nobody has a shop and others may stand about; home leads back to it
 	if T.owner or T.going then return false end
 	local Gate, Link, Cast = require("./LoadGate"), require("./Link"), require("./Cast")
-	if #Players.list() > 1 then
+	if from ~= "demo" and #Players.list() > 1 then
 		Cast.toast("hall_no", {}, "Somebody else is in your shop. The test hall is for you alone.", "info", "moon", { p })
 		return false
 	end
 	T.going = true
 	Gate.cover("The Guild Hall (test)", "Nothing you do there is kept.", { p })
-	local Save = require("./Save")
-	if Save.key == "shop_" .. Players.uid(p) then Save.write() end -- as at the hall's own door (server/HallDoor)
-	local code, sent, why = Link.test(p), false, "no hall"
+	local Save = if from == "demo" then {} else require("./Save") :: any
+	if Save.key ~= nil and Save.key == "shop_" .. Players.uid(p) then Save.write() end -- as at the hall's own door (server/HallDoor)
+	local code, sent, why = Link.test(p, from), false, "no hall"
 	if code then sent, why = Link.send(code, { p }) end
 	if not sent then
 		T.going = false
 		warn("[HallTest] " .. tostring(why))
 		if p.Parent then
 			Gate.lift({ p })
-			Cast.toast("hall_no", {}, "No carriage came. Try again in a moment.", "bad", "moon", { p })
+			if from == "demo" then Net.fire(p, "Demo", { sub = "The hall would not open. Try again in a moment" }) else Cast.toast("hall_no", {}, "No carriage came. Try again in a moment.", "bad", "moon", { p }) end
 		end
 		return false
 	end
@@ -151,6 +154,9 @@ function T.next(p): string?
 	local Maps, MAP = require("./Maps"), "Area_hall"
 	local Table = require("./TradeTable")
 	if Table.seated(Players.uid(p)) then Table.rise(p) end
+	local Duel = require("./HallDuel")
+	if Duel.busy(p) then Duel.leave(p) end -- or the next round fetched him back from wherever he had gone
+	require("./HallBoard").shut(p)
 	for _ = 1, #T.ROUND do
 		T.nth = T.nth % #T.ROUND + 1
 		local q = T.ROUND[T.nth]
@@ -188,16 +194,20 @@ function T.home(p)
 	if not T.is(p) or T.going then return end
 	T.going = true
 	local Gate, Link, Room = require("./LoadGate"), require("./Link"), require("./HallRoom")
-	Gate.cover("Your shop", "Back to where you were.", { p })
+	local first = note ~= nil and note.from == "demo" -- he came from the first screen: back there, to any server that shows it
+	Gate.cover(if first then "The handcart" else "Your shop", "Back to where you were.", { p })
 	Room.away({ p })
-	local code, sent = Link.shop(p), false
-	if code then sent = Link.send(code, { p }) end
-	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) end
+	local code, sent = nil, false
+	if first then sent = pcall(function() game:GetService("TeleportService"):TeleportAsync(game.PlaceId, { p }) end) else
+		code = Link.shop(p)
+		if code then sent = Link.send(code, { p }) end
+	end
+	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) require("./Cast").toast("hall_say", {}, "The carriage did not come. Open TEST and press Go home again.", "bad", "bell", { p }) end -- the card is shut by now: said in the hall too
 	task.delay(if sent then 25 else 0, function() T.going = false end)
 end
 -- YOUR OWN carriage, when you are alone: Oswin asks for a seat, gets ready, and gets out again as you drive. A stand-in (server/HallMates) is no Player: he can never be sent to another server, whoever invited him
 function T.seats(Hall, Board, mates)
-	local press, asked, got = Hall.press, {}, {}
+	local press, asked, got, no = Hall.press, {}, {}, {}
 	Hall.press = function(p)
 		local q = Hall.party(p)
 		if q and q.leader == p and not q.going and T.is(p) then
@@ -210,7 +220,7 @@ function T.seats(Hall, Board, mates)
 			if T.is(q.leader) and not q.going then
 				local m = mates.oswin
 				asked[q] = (asked[q] or 0) + 1
-				if asked[q] == 4 and m and not Hall.party(m) and not require("./HallDuel").busy(m) then Hall.ask(m, q.leader) end
+				if asked[q] >= 4 and m and not q.asks[m] and not no[q] and not Hall.party(m) and not require("./HallDuel").fighting(m) then no[q] = true Hall.ask(m, q.leader) end -- once; that he waits in the ring is no reason
 				for _, x in mates do
 					if table.find(q.members, x) then
 						got[x] = (got[x] or 0) + 1
@@ -221,25 +231,17 @@ function T.seats(Hall, Board, mates)
 				end
 			end
 		end
-		for q in asked do if Hall.parties[q.leader] ~= q then asked[q] = nil end end
+		for q in asked do if Hall.parties[q.leader] ~= q then asked[q], no[q] = nil, nil end end
 	end
 	T.step = step -- for the test
 	task.spawn(function() while true do task.wait(1) step() end end)
 end
 function T.start(Saves, Room)
 	if not T.owner then return end
+	workspace:SetAttribute("HallFrom", note and note.from) -- what the card calls the way back (client/HallCard)
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
 	if Desk then (require(Desk) :: any).tour = true end
-	require("./HallTestBoard").start(require("./HallBoard"), T.is, function(p) -- a shop on the Board: the carriage comes, and as there is no shop at the other end it goes round the square and back
-		local Gate = require("./LoadGate")
-		Net.fire(p, "Board", false)
-		Gate.cover("Rowan's shop", "Here you would step out at his door.", { p })
-		task.wait(5)
-		if p.Parent then
-			Gate.lift({ p })
-			require("./Cast").toast("hall_say", {}, "That was the ride. Rowan is a stand-in, so the carriage brought you back to the hall.", "info", "bell", { p })
-		end
-	end)
+	-- the Board: Tilda's seats and Oswin's asking (T.seats) go through the real server/Hall: what he tries here is what everybody gets
 	task.delay(6, function() -- the first time, by itself: what this place is, and where to begin
 		for _, p in Players.list() do if T.is(p) then require("./Cast").toast("hall_say", {}, "This is the hall to try things in. TEST on the left has everything; begin with Show me the next.", "info", "bell", { p }) end end
 	end)

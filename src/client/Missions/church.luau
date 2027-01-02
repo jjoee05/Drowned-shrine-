@@ -97,12 +97,17 @@ return function(C)
 			local l = light(lp, BRONZE, 14)
 			C:every(0.12, function() l.Brightness = 1 + 0.18 * sin(C:now() * 9 + i) * sin(C:now() * 5.3 + i * 2) end)
 		end
-		if not C.late then C:after(3, function() C:hint("Cast", "Point at a bell. Ring it") C.taught = false end) end
+		if not C.late then C:after(3, function() if not C.pullTold then C:hint("Cast", "Point at a bell. Ring it") C.taught = false end end) end
 	end)
 	C:on("ch_ring", function(d)
 		local b = bells[d.i]
 		if not b then return end
 		b.till, b.want, b.glow = d.till, 1, 1
+		if not C.pullTold and not C.late then -- the second half of it, which nobody had ever said: while it listens to the bell, pull
+			C.pullTold = true
+			C:after(1, function() C:hint("Cast", "While it listens: pull a green light out of the water") end)
+			C:after(6.5, function() C:hint(nil) end)
+		end
 		local me = C:me()
 		C:shake(0.08, 0.6)
 		if me and (me.Position - b.a.Position).Magnitude < 20 then C:rumble(0.6, 0.3, 0.5) end
@@ -126,6 +131,35 @@ return function(C)
 			if rig then rig.pose.Bell, rig.pose.Clapper = CFrame.Angles(ang, 0, 0), CFrame.Angles(-ang * 0.7 + 0.25 * sin(b.ph - 0.6) * b.amp, 0, 0) end
 			b.glow = math.max(0, b.glow - dt * 0.9)
 			b.light.Brightness = if b.dead then 0.25 else 0.55 + 2.4 * b.glow
+		end
+		-- the first time: a ring round the bell that is meant, and when it rings, round the green light that is meant
+		if C.marked == nil then
+			local log = ((require("../ClientState").data.flags or {}).missions or {}).church
+			C.marked = C.Ui and C.Ui.mark and not C.late and not (log and (log.n or 0) > 0) and C.Ui.mark(2.6) or false
+			if C.marked then C:keep(C.marked.destroy) end
+		end
+		if C.marked then
+			local eye, look = C:eye()
+			local best, bs, rings = nil, 1e9, false
+			for _, b in bells do if t < b.till then rings = true end end
+			local function try(at)
+				local v = at - eye
+				local s = v.Magnitude * (1.6 - math.clamp(v.Unit:Dot(look), -1, 1))
+				if v.Magnitude < 90 and s < bs then best, bs = at, s end
+			end
+			local left = 0
+			for _, q in P.targets do
+				if q.kind == "scale" then
+					left += 1
+					if rings then try(P.at(q)) end
+				end
+			end
+			C.most = math.max(C.most or 0, left)
+			if not rings and not C.pullTold then for _, b in bells do if not b.dead then try(b.a.Position + V3(0, 4.5, 0)) end end end
+			if left < C.most or #P.held > 0 then -- one is out: he knows
+				C.marked.destroy()
+				C.marked = false
+			else C.marked.at(best) end
 		end
 		-- the scales, down in the dark
 		tug = math.max(0, tug - dt * 3)
@@ -332,7 +366,7 @@ return function(C)
 		if d.on and (C.songTold or 0) < 1 then
 			C.songTold = 1
 			C:hint("Cast", "Ring them back to it, in order")
-			C:after(3.5, function() C:hint(nil) end)
+			C:after(8, function() C:hint(nil) end)
 		elseif not d.on then C:hint(nil) end
 	end)
 	C:on("ch_wrong", function()

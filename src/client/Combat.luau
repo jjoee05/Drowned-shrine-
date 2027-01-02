@@ -23,6 +23,7 @@ local Me = require("./Feel/Me")
 local Draw = require("./Missions/_draw")
 local Arts = require(Shared.WandArts)
 local Voice = require("./FightSounds")
+local Kind = require("./KindView") -- what the fifty wands leave in the world (owner: wands)
 local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
 local WHITE, GOLD, RED = Color3.new(1, 1, 1), Color3.fromHex("#ffd58a"), Color3.fromHex("#ff7a4a")
 local me = Players.LocalPlayer
@@ -145,6 +146,41 @@ local function stabs(list) -- what the motors of the pad do, one after the other
 		if p[4] > 0 then task.delay(p[4], Controls.rumble, p[1], p[2], p[3]) else Controls.rumble(p[1], p[2], p[3]) end
 	end
 end
+-- AN ARC (WandArts: lob): how high to aim so that it comes down where one is looking. Too far: as far as it goes
+local function loft(eye: Vector3, dir: Vector3, speed: number, g: number): Vector3
+	local wall = Draw.ray(eye, dir * 90)
+	local p, _, _ = best(eye, dir, 0.14)
+	local to = p or (wall and wall.Position) or eye + dir * 60
+	local v = to - eye
+	local x, y = (v * FLAT).Magnitude, v.Y
+	if x < 1 then return dir end
+	local s2 = speed * speed
+	local under = s2 * s2 - g * (g * x * x + 2 * y * s2)
+	local a = if under > 0 then math.atan((s2 - math.sqrt(under)) / (g * x)) else math.rad(45)
+	local flat = (v * FLAT).Unit
+	return (flat * math.cos(a) + V3(0, math.sin(a), 0)).Unit
+end
+local strike: any = nil -- set below: what happens when a shot of mine reaches somebody
+local function sweep(s)
+	local look = s.dir * FLAT
+	if look.Magnitude < 0.01 then return end
+	local list = {}
+	for part, f in foes do
+		if part.Parent then
+			local c = centre(f)
+			local v = (c - s.from) * FLAT
+			if v.Magnitude < s.how.fan.r + (part:GetAttribute("HitR") or 2) and (v.Magnitude < 3 or v.Unit:Dot(look.Unit) > s.how.fan.cos) then table.insert(list, { v.Magnitude, f, c }) end
+		end
+	end
+	table.sort(list, function(a, b) return a[1] < b[1] end)
+	for i, q in list do if i <= s.left then strike(s, q[2], q[3], nil) end end
+	local other = me:GetAttribute("Rival") and Players:GetPlayerByUserId(me:GetAttribute("Rival"))
+	local r = other and root(other)
+	if r then
+		local v = (r.Position - s.from) * FLAT
+		if v.Magnitude < s.how.fan.r + 1.5 and (v.Magnitude < 3 or v.Unit:Dot(look.Unit) > s.how.fan.cos) then strike(s, nil, r.Position, other) end
+	end
+end
 local BEAT_PITCH = { 1, 1.12, 1.34 }
 local function fire(charge, pressedAt, perfect)
 	local art = arts()
@@ -156,15 +192,29 @@ local function fire(charge, pressedAt, perfect)
 	if not heavy and pressedAt and R.beat < 3 and R.beat > 0 and Arts.inTime(pressedAt - castAt, st.rate) then beat = R.beat + 1 end
 	R.beat, R.beatT = if heavy then 0 else beat, now
 	local eye, look = Camera.ray()
-	local dir = assisted(eye, look)
+	local dir = if how.fan then look else assisted(eye, look)
 	local col = Draw.color(st.color)
-	local id = send(eye, dir, charge, beat, perfect)
-	local speed = st.speed * how.speed * (1 + 0.25 * charge) * (if me:GetAttribute("Rival") then Arts.RING else 1)
+	local ring = if me:GetAttribute("Rival") then Arts.RING else 1
+	local speed = st.speed * how.speed * (1 + 0.25 * charge) * ring
+	local g = (how.lob or 0) * ring * ring
+	if g > 0 then dir = loft(eye, dir, speed, g) end
 	local wall = Draw.ray(eye, dir * RANGE)
+	local id = send(eye, dir, charge, beat, perfect)
 	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
 	local size = (0.75 + charge * 1.5 + (if beat == 3 then 0.6 else 0)) * how.size
-	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, far = wall and wall.Distance or RANGE, wall = wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif beat == 3 then 2 else 1 })
+	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, g = g, how = how, far = if g > 0 then RANGE else math.min(wall and wall.Distance or RANGE, how.reach or RANGE), wall = if how.reach and wall and wall.Distance > how.reach then nil else wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif beat == 3 then 2 else 1 })
+	local mine = shots[#shots]
+	if how.fan then -- no bolt: whoever stands in front of me feels it a moment later
+		mine.bolt.stop()
+		table.remove(shots)
+		Kind.fan(eye, dir, how.fan.r, how.fan.cos, col, heavy)
+		task.delay(0.1, sweep, mine)
+	elseif how.sound then
+		mine.bolt.stop()
+		mine.bolt = { move = function() end, stop = function() end }
+		Kind.sound(tip, dir, col, math.min(mine.far, 60), math.min(mine.far, 60) / speed, heavy)
+	end
 	nextCast, castAt = now + 1 / st.rate, now
 	R.readyAt = nextCast
 	local feel = Feel.cast(art.element, { charge = charge, beat = beat, perfect = perfect, rate = st.rate, grade = art.grade })
@@ -189,11 +239,22 @@ local function pressed(action)
 			queued = os.clock() -- a touch early still counts
 		end
 	elseif action == "Ward" and free() then
-		if R.broken or os.clock() - lastWard < 0.12 then
+		local planted = arts().ward.plant
+		if R.broken or os.clock() - lastWard < (if planted then 0.65 else 0.12) then
 			Me.sound("ward_dead")
 			return
 		end
 		lastWard = os.clock()
+		if planted then -- it goes into the ground and stands there: nothing to hold
+			if R.guard < planted.cost * 0.6 then Me.sound("ward_dead") return end
+			Net.send("Ward", true)
+			chargeFrom = nil
+			Viewmodel.charge(nil)
+			Viewmodel.play("castbig")
+			Camera.kick(-2, 0, 0)
+			Controls.rumble(0.6, 0.2, 0.12)
+			return
+		end
 		R.warding = true
 		Net.send("Ward", true)
 		chargeFrom = nil
@@ -216,7 +277,7 @@ local function released(action)
 	if action == "Cast" then
 		local st = stats()
 		local held = chargeFrom and os.clock() - chargeFrom or 0
-		chargeFrom, queued = nil, 0
+		chargeFrom = nil -- what waits for the wand to be ready goes on waiting: whoever taps a touch early has let go long before
 		Viewmodel.charge(nil)
 		Camera.setFov("charge", nil)
 		Controls.speed("charge", nil)
@@ -236,6 +297,47 @@ local function impact(at, normal, color, charge, soft)
 	Me.fx("castHit", CFrame.lookAt(at, at + normal), { color = "#" .. color:ToHex(), power = charge })
 	Me.sound(if soft then "bolt_wood" else "bolt_hit", at, { pitch = 1.08 - charge * 0.25 })
 end
+-- a shot of mine has reached somebody: tell the server, and make it felt
+function strike(s, hitF, hitAt, friend, hitZone)
+	if friend then
+		Net.send("MissionInput", "hit", { seq = s.seq, at = hitAt, friend = friend.UserId })
+		if friend.UserId == me:GetAttribute("Rival") then
+			local big = if s.perfect then 1 elseif s.charge > 0 then 0.55 + 0.25 * s.charge elseif s.beat == 3 then 0.5 else 0.16
+			local feel = Feel.hit(s.element, big)
+			local k = if s.charge > 0 then 0.35 + 0.65 * s.charge elseif s.beat == 3 then 0.3 else 0
+			Me.fx("artHit", CFrame.lookAt(hitAt, hitAt - s.dir), { color = s.color, element = s.element, power = k, perfect = s.perfect })
+			Voice.hit(s.element, hitAt, k, s.perfect)
+			R.hitT = os.clock()
+			Me.sound("hit_tick", nil, { vol = 0.6 })
+			stabs(feel.pulses)
+			if big > 0.4 then Camera.shake(feel.shake, feel.secs) end
+		else impact(hitAt, -s.dir, s.color, s.charge, true) end
+		return
+	end
+	local f = hitF
+	s.hits[f.part] = true
+	Net.send("MissionInput", "hit", { seq = s.seq, id = f.part:GetAttribute("EnemyId"), at = hitAt, zone = hitZone })
+	local k = if s.charge > 0 then 0.35 + 0.65 * s.charge elseif s.beat == 3 then 0.3 else 0
+	Me.fx("artHit", CFrame.lookAt(hitAt, hitAt - s.dir), { color = s.color, element = s.element, power = k, perfect = s.perfect })
+	Voice.hit(s.element, hitAt, k, s.perfect)
+	R.hitT = os.clock()
+	if hitZone then R.critT = R.hitT end
+	Me.sound(if hitZone then "hit_weak" else "hit_tick", nil, { vol = 0.6 })
+	Combat.hit:Fire(f.part, hitZone, s.charge, s.beat, s.perfect)
+	s.pierced = (s.pierced or 0) + 1
+	-- weight: it stops for a hair, and so does your arm
+	local big = if s.perfect then 1 elseif s.charge > 0 then 0.55 + 0.25 * s.charge elseif s.beat == 3 then 0.5 else 0.16
+	local feel = Feel.hit(s.element, big)
+	if Renderer.struck and not f.part:GetAttribute("Thing") then
+		local body = f.part:GetAttribute("HitR") or 2
+		Renderer.struck(f.part, 0.03 + 0.07 * big, (s.dir * FLAT) * math.min(1.1, 0.25 + 0.9 * big) * math.min(1, 2.2 / body) * feel.push)
+	end
+	stabs(feel.pulses)
+	if big > 0.4 then
+		Camera.shake(feel.shake, feel.secs)
+		Camera.punchFov(feel.fov)
+	end
+end
 local function stepShots(dt)
 	for i = #shots, 1, -1 do
 		local s = shots[i]
@@ -243,6 +345,12 @@ local function stepShots(dt)
 		s.t += dt
 		local b = math.min(s.speed * s.t, s.far)
 		local p0, p1 = s.from + s.dir * a, s.from + s.dir * b
+		if s.g > 0 then
+			local t0, t1 = a / s.speed, b / s.speed
+			p0, p1 = p0 - V3(0, s.g * t0 * t0 / 2, 0), p1 - V3(0, s.g * t1 * t1 / 2, 0)
+			local hit = (p1 - p0).Magnitude > 0.01 and Draw.ray(p0, p1 - p0) or nil
+			if hit then p1, s.wall, s.far = hit.Position, hit, b end
+		end
 		local hitF, hitK, hitZone, hitAt = nil, 2, nil, nil
 		for part, f in foes do
 			if part.Parent and not s.hits[part] then
@@ -277,49 +385,19 @@ local function stepShots(dt)
 		end
 		local k = math.clamp(b / 14, 0, 1)
 		local shown = p1 + (s.tip - s.from) * (1 - k) ^ 2 -- leaves the wand, joins the line of sight
-		s.bolt.move(shown, s.dir)
+		s.bolt.move(shown, if s.g > 0 and (p1 - p0).Magnitude > 0.01 then (p1 - p0).Unit else s.dir)
 		local done = false
 		if friend then
-			Net.send("MissionInput", "hit", { seq = s.seq, at = hitAt, friend = friend.UserId })
-			if friend.UserId == me:GetAttribute("Rival") then
-				local big = if s.perfect then 1 elseif s.charge > 0 then 0.55 + 0.25 * s.charge elseif s.beat == 3 then 0.5 else 0.16
-				local feel = Feel.hit(s.element, big)
-				local k = if s.charge > 0 then 0.35 + 0.65 * s.charge elseif s.beat == 3 then 0.3 else 0
-				Me.fx("artHit", CFrame.lookAt(hitAt, hitAt - s.dir), { color = s.color, element = s.element, power = k, perfect = s.perfect })
-				Voice.hit(s.element, hitAt, k, s.perfect)
-				R.hitT = os.clock()
-				Me.sound("hit_tick", nil, { vol = 0.6 })
-				stabs(feel.pulses)
-				if big > 0.4 then Camera.shake(feel.shake, feel.secs) end
-			else impact(hitAt, -s.dir, s.color, s.charge, true) end
+			strike(s, nil, hitAt, friend)
 			done = true
 		elseif hitF then
-			local f = hitF
-			s.hits[f.part] = true
-			Net.send("MissionInput", "hit", { seq = s.seq, id = f.part:GetAttribute("EnemyId"), at = hitAt, zone = hitZone })
-			local k = if s.charge > 0 then 0.35 + 0.65 * s.charge elseif s.beat == 3 then 0.3 else 0
-			Me.fx("artHit", CFrame.lookAt(hitAt, hitAt - s.dir), { color = s.color, element = s.element, power = k, perfect = s.perfect })
-			Voice.hit(s.element, hitAt, k, s.perfect)
-			R.hitT = os.clock()
-			if hitZone then R.critT = R.hitT end
-			Me.sound(if hitZone then "hit_weak" else "hit_tick", nil, { vol = 0.6 })
-			Combat.hit:Fire(f.part, hitZone, s.charge, s.beat, s.perfect)
-			s.pierced = (s.pierced or 0) + 1
+			strike(s, hitF, hitAt, nil, hitZone)
 			done = s.pierced >= s.left
-			-- weight: it stops for a hair, and so does your arm
-			local big = if s.perfect then 1 elseif s.charge > 0 then 0.55 + 0.25 * s.charge elseif s.beat == 3 then 0.5 else 0.16
-			local feel = Feel.hit(s.element, big)
-			if Renderer.struck and not f.part:GetAttribute("Thing") then
-				local body = f.part:GetAttribute("HitR") or 2
-				Renderer.struck(f.part, 0.03 + 0.07 * big, (s.dir * FLAT) * math.min(1.1, 0.25 + 0.9 * big) * math.min(1, 2.2 / body) * feel.push)
-			end
-			stabs(feel.pulses)
-			if big > 0.4 then
-				Camera.shake(feel.shake, feel.secs)
-				Camera.punchFov(feel.fov)
-			end
 		elseif b >= s.far then
-			if s.wall then impact(s.wall.Position, s.wall.Normal, s.color, s.charge, true) end
+			if s.wall then
+				impact(s.wall.Position, s.wall.Normal, s.color, s.charge, true)
+				if s.how.pool or s.how.lob then Net.send("MissionInput", "hit", { seq = s.seq, at = s.wall.Position, land = true }) end -- what it spills, it spills here
+			end
 			done = true
 		end
 		if done then
@@ -528,6 +606,7 @@ function cues.slam(d)
 end
 function cues.bolt(d)
 	seq += 1
+	if d.sound then return Kind.sound(d.from + d.dir * 2, d.dir, Draw.color(d.color), 50, 50 / d.speed, (d.charge or 0) > 0) end
 	-- it leaves the tip of the wand he is seen to hold, not his eyes (the server only knows his eyes), and it ends at the one he duels with
 	local who = d.who and Players:GetPlayerByUserId(d.who)
 	local rig = who and Renderer.rigOf(who)
@@ -535,7 +614,7 @@ function cues.bolt(d)
 	local tip = grip and (grip * CFrame.new(0, 0, -2)).Position
 	if tip and (tip - d.from).Magnitude > 9 then tip = nil end
 	local rival = who and who:GetAttribute("Rival")
-	others["f" .. seq] = { tip = tip, rival = rival and Players:GetPlayerByUserId(rival) or nil, from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = 1.8, drop = 0, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
+	others["f" .. seq] = { tip = tip, rival = rival and Players:GetPlayerByUserId(rival) or nil, from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = if d.reach then d.reach / d.speed else 1.8, drop = d.drop or 0, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
 end
 function cues.ebolt(d)
 	others[d.id] = { from = d.from, dir = d.dir, speed = d.speed, t0 = d.t0, life = d.life, drop = d.drop or 0, enemy = true, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + d.r * 0.45) }
@@ -569,6 +648,7 @@ function cues.parry(d)
 	end
 end
 function cues.warded(d)
+	if d.plant then return end -- client/KindView
 	local p = Players:GetPlayerByUserId(d.who)
 	if p and wards[p] then wards[p].flash = 0.45 end
 	Me.fx("ward", CFrame.new(d.at), {})

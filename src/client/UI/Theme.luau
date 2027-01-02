@@ -300,6 +300,14 @@ local function scaler(f, name)
 	if not s then s = new("UIScale", { Name = name or "Pop", Parent = f }) end
 	return s
 end
+-- it grows from its middle from now on: a wide line of words grew from its left top corner, and the word on it came in from beyond the edge of the screen
+function Theme.centre(i)
+	local a, s, q = i.AnchorPoint, i.Size, i.Position
+	local kx, ky = 0.5 - a.X, 0.5 - a.Y
+	i.Position = UDim2.new(q.X.Scale + s.X.Scale * kx, q.X.Offset + s.X.Offset * kx, q.Y.Scale + s.Y.Scale * ky, q.Y.Offset + s.Y.Offset * ky)
+	i.AnchorPoint = Vector2.new(0.5, 0.5)
+	return i
+end
 function Theme.pop(i, from, t)
 	local s = scaler(i)
 	s.Scale = from or 1.15
