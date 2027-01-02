@@ -37,6 +37,6 @@ end
 Goal.spot = {
 	first_coins = "Stock3",
 	tut_come = "Till", tut_make = "Bench", tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", sold_out_day = "Till", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
-	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", grow_first = "Bell", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
+	maker = "Maker5", letter = "LetterSpot", grow = "CertSpot", grow_first = "Bell", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
 }
 return Goal

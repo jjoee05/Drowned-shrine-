@@ -14,7 +14,7 @@ while not (D.stage >= 2 and D.phase == "Dawn") and t < 6000 do S.run(1) t += 1 e
 check(D.stage >= 2, "never came to town")
 for _, b in team.bots do b.afk = true end
 local led = 0
-for _ = 1, 60 do S.run(0.5) if D.guide == "Maker6" then led += 0.5 end end
+for _ = 1, 60 do S.run(0.5) if D.guide == "Maker5" then led += 0.5 end end
 print(`the moth stands at the first sign for {led} s of the first half minute`)
 check(led >= 5, "the first morning in town does not point at a sign")
 local me = team.bots[1].player
@@ -54,7 +54,7 @@ for k = 1, 13 do
 	check((D.flags.thirteen == true) == (k == 13), `after {k} lamps the Lane is {tostring(D.flags.thirteen)}`)
 end
 check(Economy.effect("customers") == customers + 1 and Economy.effect("patience") > patience, "all thirteen burn and nothing is different")
-check(D.guide ~= "Maker6", "it still points at a sign that burns")
+check(D.guide ~= "Maker5", "it still points at a sign that burns")
 local Patterns, was = M("server/Patterns"), D.stage
 for stage = D.stage, 6 do -- those who were too early for us come with their own chapter
 	D.stage = stage

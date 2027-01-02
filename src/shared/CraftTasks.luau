@@ -270,7 +270,7 @@ function Weave:step(dt, inp)
 	local sx = if inp.u then (if inp.tap then (if inp.u < 0 then -1 else 1) else 0) else (inp.sx or 0)
 	if abs(sx) > 0.5 and not self.held then push = if sx < 0 then -1 else 1 self.held = true elseif abs(sx) < 0.3 then self.held = false end
 	local when = self.at0 + (self.i - 1) * self.beat
-	local off = self.t - when
+	local off = self.t - when - (self.lag or 0) -- a television and a telephone are behind, and some eyes: whoever is always late by the same is in time
 	local function cross(q)
 		self.side, self.cross = self.turn[self.i], 0
 		self.good += q
@@ -280,6 +280,7 @@ function Weave:step(dt, inp)
 	if push ~= 0 and abs(off) < self.beat * 0.5 then
 		if push == self.turn[self.i] then
 			local w = self:window()
+			self.lag = clamp((self.lag or 0) + off * 0.45, 0, 0.28)
 			local q = if abs(off) < w * 0.6 then 1 elseif abs(off) < w * 1.3 then 0.8 else 0.5
 			self.perfect = if q == 1 then self.perfect + 1 else 0
 			cross(q)
@@ -729,6 +730,7 @@ function Heart:step(dt, inp)
 	end
 	local at = self.beats[self.i]
 	local off = self.t - at
+	local lag = self.lag or 0 -- always late by the same is in time (as in the weave)
 	if off >= 0 and not self.rung then self.rung = true self.thump = 0 self:say("beat", { p = V3(HOLE.X, 4.4, 0.3), n = self.i }) end
 	local w = 0.115 * (1 + 0.7 * self.easy)
 	local function next(q)
@@ -744,7 +746,8 @@ function Heart:step(dt, inp)
 	end
 	if (inp.press or inp.tap) and self.t > 0.9 then
 		if off > -0.3 then
-			local a = abs(off)
+			local a = abs(off - lag)
+			self.lag = clamp(lag + (off - lag) * 0.45, 0, 0.22)
 			local q = if a < w * 0.7 then 1 elseif a < w * 1.4 then 0.8 elseif a < 0.26 then 0.4 else 0.1
 			self.run = if q >= 0.8 then self.run + 1 else 0
 			self:say("match", { p = V3(HOLE.X, 4.4, 0.4), q = q, praise = if self.run > 0 and self.run % 6 == 0 then "Together" else nil })
@@ -758,7 +761,7 @@ function Heart:step(dt, inp)
 			self.good -= 0.4
 			self:say("kick", { p = V3(HOLE.X, 4.4, 0.4) })
 		end
-	elseif off > 0.26 then
+	elseif off > 0.26 + lag then
 		self.miss += 1
 		self.hurt = 0.35
 		self.run = 0
