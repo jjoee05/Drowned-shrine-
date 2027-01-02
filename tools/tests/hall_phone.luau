@@ -24,6 +24,17 @@ for i = 1, 11 do table.insert(list, { i, P(i * 4, 0, 0) }) end
 local on, c = V.pick(list, P(0, 0, 0)), 0
 for i in on do c += 1 check(i <= 6, "the nearest ones") end
 check(c == 6, "six names, not eleven") check(next(V.pick({ { 1, P(90, 0, 0) } }, P(0, 0, 0))) == nil, "far away: none")
+do -- the stand-ins of the test hall (workspace.Actors, mate_<name>) have names over their heads like players
+	local ws = W.env.workspace
+	local find, got = ws.FindFirstChild, nil
+	local f, m, o = W.inst("Folder"), W.inst("Part"), W.inst("Part")
+	m.Name, m.CFrame, m.Parent = "mate_tilda", W.env.CFrame.new(0, 0, -6), f
+	o.Name, o.CFrame, o.Parent = "customer", W.env.CFrame.new(3, 0, -6), f
+	ws.FindFirstChild = function(_, k) return if k == "Actors" then f else find(ws, k) end
+	local l = V.mates()
+	check(#l == 1 and l[1][2] == "Tilda", "one of the two is a stand-in, and her name is Tilda")
+	ws.FindFirstChild = find
+end
 -- a duel next door does not lie over the cloth
 do
 	local w = Stub.new({ device = "touch", touch = true, w = 844, h = 390 })
