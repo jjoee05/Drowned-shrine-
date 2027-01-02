@@ -78,7 +78,6 @@ return function(Kit)
 		S.wallLantern(kit, a * CF(3.2, 11, 9) * A(0, 90, 0), { r = 18 })
 		kit:prop("shop_washing", a * CF(0, 19.5, 6) , nil, 0.42) kit:prop("shop_washing", a * CF(0, 23, 12) * A(0, 0, 0), nil, 0.42)
 		kit:prop("real_crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("real_barrel", a * CF(2, 0, 11), nil, 0.95) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 1.2, 9), nil, 0.56)
-		kit:text(a * CF(-3.3, 9, -0.3), V(0.1, 0.1, 0.1), "", {})
 		S.frame(kit, a * CF(2.6, 9.4, -0.55), "Smothers' Passage", 3, 0.9)
 		-- arch over the mouth
 		S.beam(kit, (a * CF(-3.4, 12.4, 0.2)).Position, (a * CF(3.4, 12.4, 0.2)).Position, 1, 1.1, "Wood", "#4b3324")
