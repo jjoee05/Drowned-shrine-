@@ -7,9 +7,13 @@ local Me = game:GetService("Players").LocalPlayer
 local Net = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Net)
 local Card = {}
 Card.ROWS = {
-	{ "bag", "Fill my bag again" }, { "orders", "New orders for the Clerk" }, { "rank", "Rank up" }, { "apprentice", "Be an Apprentice" }, { "master", "Be a Master" },
-	{ "shields", "Light all thirteen shields" }, { "dark", "Put the shields out" }, { "case", "Empty my case" }, { "home", "My game (go home)" },
+	{ "bag", "Fill my bag" }, { "orders", "New orders" }, { "rank", "Rank up" }, { "case", "Empty my case" }, { "apprentice", "Be an Apprentice" }, { "master", "Be a Master" },
+	{ "shields", "Light the shields" }, { "next", "Show me the next" }, { "home", "My game (go home)" },
 }
+function Card.at(i) -- where the i-th button stands
+	if i == #Card.ROWS then return { x = 8, y = 66 + math.ceil((i - 1) / 2) * 49, w = 354 } end
+	return { x = 8 + (i - 1) % 2 * 180, y = 66 + math.floor((i - 1) / 2) * 49, w = 174 }
+end
 function Card.start()
 	if workspace:GetAttribute("HallTest") ~= true then return end
 	local function build()
@@ -28,13 +32,13 @@ function Card.start()
 		end
 		local tab = button(gui, "T\nE\nS\nT", 0, 0, 34, 120, Color3.fromRGB(38, 28, 20))
 		tab.Name, tab.AnchorPoint, tab.Position = "Tab", Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
-		local list = Instance.new("ScrollingFrame") -- longer than a phone is tall
-		list.Name, list.AnchorPoint, list.Position, list.Size = "List", Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0), UDim2.new(0, 300, 0.92, 0)
-		list.CanvasSize, list.ScrollBarThickness, list.BorderSizePixel, list.ScrollingDirection = UDim2.fromOffset(0, #Card.ROWS * 50 + 84), 6, 0, Enum.ScrollingDirection.Y
+		local list = Instance.new("ScrollingFrame") -- all of it at once on a phone: two columns, the way home across the foot
+		list.Name, list.AnchorPoint, list.Position, list.Size = "List", Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0), UDim2.fromOffset(372, 310)
+		list.CanvasSize, list.ScrollBarThickness, list.BorderSizePixel, list.ScrollingDirection = UDim2.fromOffset(0, Card.at(#Card.ROWS).y + 50), 6, 0, Enum.ScrollingDirection.Y
 		list.BackgroundColor3, list.BackgroundTransparency, list.Visible = Color3.fromRGB(20, 14, 10), 0.2, false
 		round(list, 10)
 		local said = Instance.new("TextLabel")
-		said.Name, said.Position, said.Size, said.BackgroundTransparency = "Said", UDim2.fromOffset(10, 4), UDim2.new(1, -22, 0, 70), 1
+		said.Name, said.Position, said.Size, said.BackgroundTransparency = "Said", UDim2.fromOffset(12, 6), UDim2.new(1, -24, 0, 54), 1
 		said.TextColor3, said.Font, said.TextSize, said.TextWrapped = Color3.fromRGB(220, 190, 130), Enum.Font.GothamBold, 15, true
 		said.TextXAlignment, said.Text = Enum.TextXAlignment.Left, "The test hall. Only you are here, and nothing you do here is kept."
 		said.Parent = list
@@ -47,7 +51,7 @@ function Card.start()
 			if on and pad then GuiService.SelectedObject = first elseif not on and GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then GuiService.SelectedObject = nil end
 		end
 		for i, row in Card.ROWS do
-			local b = button(list, row[2], 6, 30 + i * 50, 280, 44, if row[1] == "home" then Color3.fromRGB(34, 60, 40) else Color3.fromRGB(38, 28, 20))
+			local b = button(list, row[2], Card.at(i).x, Card.at(i).y, Card.at(i).w, 44, if row[1] == "home" then Color3.fromRGB(34, 60, 40) else Color3.fromRGB(38, 28, 20))
 			b.Name = row[1]
 			b.Activated:Connect(function() Net.send("HallTest", row[1]) if row[1] == "home" then show(false) end end)
 			first = first or b

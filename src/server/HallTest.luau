@@ -101,13 +101,15 @@ end
 -- ── the card ──
 T.DO = {} -- word → fn(save) changes it, returns what is said; or nil = it does its work elsewhere
 local function take(save, new) for _, k in { "stage", "flags", "guild" } do save[k] = new[k] end end
-function T.DO.shields(s)
+function T.DO.shields(s) -- on, and off again
+	local lit = 0
+	for i = 1, 13 do if (s.flags.makers or {})["m" .. i] then lit += 1 end end
+	if lit == 13 then s.flags.makers, s.flags.fourteenth = {}, nil return "The thirteen shields are dark." end
 	s.flags.makers = s.flags.makers or {}
 	for i = 1, 13 do s.flags.makers["m" .. i] = s.flags.makers["m" .. i] or i end
 	s.flags.fourteenth = nil -- and the one behind the grey cloth can be seen again
 	return "All thirteen shields burn. Stand by the fire for ten seconds."
 end
-function T.DO.dark(s) s.flags.makers, s.flags.fourteenth = {}, nil return "The thirteen shields are dark." end
 function T.DO.rank(s)
 	local new, name = require(Shared.GuildRank).lift(s)
 	if not new then return "Grand Master already. There is nothing above it." end
@@ -132,14 +134,51 @@ function T.DO.orders(s)
 	end
 	return "Three new orders on the board, and a wand in your bag for each."
 end
+-- "Show me the next thing": round the hall, one place after another, and what to try there. { the mark, where to stand from it (studs), what is said }
+T.ROUND = {
+	{ "Clerk", Vector3.new(-5, 0, 0), "The Clerk. Press Talk: he says something about what you have done." },
+	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, and who needs a hand in his shop. You have a wand for each order in your bag." },
+	{ "Case", Vector3.new(0, 0, 0), "Your own glass case. Look closer, and choose which wand everybody sees." },
+	{ "Table1", Vector3.new(0, 0, -6), "A trading table. Sit down, lay a wand or coins on it, press the seal." },
+	{ "Ring", Vector3.new(0, 0, -7), "The ring. Step in for a friendly duel; nobody loses anything." },
+	{ "Hearth", Vector3.new(0, 0, -7), "The fire. Press Light the shields, then stand here for ten seconds and look up." },
+	{ "Carriage", Vector3.new(3.6, 0, 0), "The carriage to a shop. It takes you home to yours, like My game." },
+}
+T.nth = 0
+function T.next(p): string?
+	local Maps, MAP = require("./Maps"), "Area_hall"
+	local Table = require("./TradeTable")
+	if Table.seated(Players.uid(p)) then Table.rise(p) end
+	for _ = 1, #T.ROUND do
+		T.nth = T.nth % #T.ROUND + 1
+		local q = T.ROUND[T.nth]
+		local name, from = q[1], nil
+		if name == "Case" then
+			local i = require("./WallCases").take(p)
+			local v = i and Maps.marker("View" .. i, MAP)
+			name = "Case" .. tostring(i)
+			from = v and v.Position
+		end
+		local m = Maps.marker(name, MAP)
+		if m then
+			local to = m.Position
+			from = from or to + q[2]
+			from = Vector3.new(from.X, 0, from.Z)
+			Players.teleport(p, CFrame.lookAt(from, Vector3.new(to.X, 0, to.Z)), MAP)
+			return q[3]
+		end
+	end
+	return nil
+end
 function T.press(p, what, Saves, Room): string?
 	if not T.is(p) or type(what) ~= "string" then return nil end
+	if what == "next" then return T.next(p) end
 	local fn = T.DO[what]
 	if not fn then return nil end
 	local said = nil
 	local fine = Saves.change(Players.uid(p), function(s) s.flags, s.wands = s.flags or {}, s.wands or {} said = fn(s) end)
 	if not fine then return "One moment: your bag is being written in. Press again." end
-	if what == "shields" or what == "dark" then p:SetAttribute("Fourteenth", nil) end
+	if what == "shields" then p:SetAttribute("Fourteenth", nil) end
 	if Room.renew then Room.renew(p) end
 	return said
 end

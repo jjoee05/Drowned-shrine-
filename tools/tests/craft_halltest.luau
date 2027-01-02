@@ -32,8 +32,14 @@ do
 	ok(State.data.phase == "Hall" and T.owner == "1" and s ~= nil, "the test hall stands, and his bag is open")
 	ok(s and s.coins >= 500 and s.wands.test6 and s.wands.order1 and s.wands.w1_1, "a purse, wands of every kind, and his own things")
 	ok((p:GetAttribute("Rank") or 0) >= 4 and p:GetAttribute("TourOK") == true, "a Master, with the card")
-	for _, what in { "shields", "apprentice", "master", "rank", "orders", "bag", "case", "dark", "nonsense" } do act.HallTest(p, what) w.run(0.5) end
+	for _, what in { "shields", "apprentice", "master", "rank", "orders", "bag", "case", "shields", "nonsense" } do act.HallTest(p, what) w.run(0.5) end
 	ok(p:GetAttribute("Rank") == 5, "ranks tried on show on his lapel")
+	local root = Players.root(p)
+	for i = 1, #T.ROUND do -- round the hall: he stands on the floor in front of each thing, never in it
+		act.HallTest(p, "next") w.run(0.3)
+		local at = root and root.Position
+		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X) < 60 and at.Z > 0 and at.Z < 100, T.ROUND[i][1] .. ": where does he stand?")
+	end
 	w.run(130) -- two rounds of the hall's own writing
 	Room.away({ p }) w.run(2)
 	ok(flat(S.shop_1.data) == before and S.shop_1.lock == nil, "HIS SAVE IS AS IT WAS")
