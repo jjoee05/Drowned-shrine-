@@ -173,9 +173,9 @@ return function(Kit, NAME, STEP)
 	Set.scatter(kit, land, { n = 18, x0 = -100, x1 = 100, z0 = -100, z1 = 100, gap = 22, keep = keep, region = function(x, z) return (near(x, z)) > 9 end, list = {
 		{ "log", 0.8, 1.1, lean = 1, colors = { moss = "#55704a" } }, { "roots", 0.9, 1.4, lean = 0.9 }, { "stump", 0.7, 1.1, lean = 0.6 }, { "boulder", 0.5, 0.9, lean = 0.5, sink = 0.6, colors = { moss = "#55704a" } },
 	} })
-	Ground.understory(kit, land, { n = 150, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6, region = function(x, z) return (near(x, z)) > 6.5 and pitch(x, z) > 11 and (pitch(x, z) < 62 or (near(x, z)) < 26) end })
+	Ground.understory(kit, land, { n = 126, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6.5, region = function(x, z) return (near(x, z)) > 6.5 and pitch(x, z) > 11 and (pitch(x, z) < 62 or (near(x, z)) < 26) end })
 	-- the ground itself is the ground chat's (world/lib/ground.luau, made from scans). My balls, patches, twigs and leaves are gone: do not add them back
-	Ground.cover(kit, land, { x0 = -40, x1 = 46, z0 = -30, z1 = 44, max = 36, gap = 6.5, focus = { { PX, PZ - 3, 21 }, { PX, PZ - 12, 17 } }, kind = function(x, z)
+	Ground.cover(kit, land, { x0 = -40, x1 = 46, z0 = -30, z1 = 44, max = 44, gap = 6.5, focus = { { PX, PZ - 3, 21 }, { PX, PZ - 12, 17 }, { PX - 24, PZ - 29, 13 } }, kind = function(x, z)
 		if (near(x, z)) < 6.2 then return nil end
 		if ((x - PX) / 9.5) ^ 2 + ((z - PZ + 1) / 6.5) ^ 2 < 1 then return "mud" end
 		return if fbm(x, z, 22, 6) > 0.12 then "leaf" else "moss"
@@ -236,7 +236,7 @@ return function(Kit, NAME, STEP)
 	end
 	for _, p in kit.model:GetDescendants() do
 		if p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "^floor_road.*__Puddle$") then
-			p.Material, p.Color, p.Transparency, p.Reflectance = Kit.roblox.Enum.Material.SmoothPlastic, Kit.hex("#2b3246"), 0.12, 0.2
+			p.Color, p.Reflectance = Kit.hex("#10131b"), 0.3 -- still glass: dark, and the sky and the lamps in it
 		end
 	end
 	Shop.finish(kit, { Fabric = "jute", Wood = "beam" }) -- ropes and wedges
