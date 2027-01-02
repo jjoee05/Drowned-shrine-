@@ -22,10 +22,41 @@ Link.kinds = {
 	bruised = { step = "core", by = "core", text = "The core went in fighting, and remembers." },
 	hasty = { step = "bind", by = "bind", text = "The rune was burnt in a hurry: pale at one end." },
 	scorch = { step = "bind", by = "bind", text = "A scorch where the iron rested too long." },
+	tear = { step = "bind", by = "bind", text = "The coat tore once in the dipping, and was dipped again." },
+	dent = { step = "bind", by = "bind", text = "A dent by the grip, from a hammer that came too soon." },
+	spill = { step = "bind", by = "bind", text = "A drop of silver that went its own way." },
+	rough = { step = "bind", by = "bind", text = "The grip was finished by somebody in a hurry." },
 }
 function Link.new() return { slips = {}, caught = 0 } end
+-- The games of today (Shared/CraftPlay, CraftCarve, CraftTasks) know themselves what went wrong in them: they have a kind, the old ones have none.
+-- Only what the player did wrong: that there IS a knot in the wood is no slip (until 2 Jan every wand with a knot was called gouged, and every wood has one)
+local CORE = { catch = true, tug = true, weave = true, charm = true, rebirth = true, heart = true }
+function Link.slips(log, g, score)
+	local out = {}
+	local k = g.kind
+	if k == "carve" then
+		local rough, smooth = log.rough or 0, log.smooth or 0
+		if rough > 6 and rough > 0.3 * (rough + smooth) then out[1] = { kind = "chatter" } end
+	elseif CORE[k] then
+		if score < 0.5 or (g.kicks or 0) >= 3 then out[1] = { kind = "bruised" } end
+		if k == "catch" and (g.cap or 1) < 0.3 then table.insert(out, { kind = "short" }) end
+	elseif k == "brand" then
+		if g.scorch then out[1] = { kind = "scorch" } elseif (g.lift or 1) < 0.7 then out[1] = { kind = "hasty" } end
+	elseif k == "dip" then
+		if (log.tears or 0) > 0 then out[1] = { kind = "tear" } end
+	elseif k == "collar" then
+		if (g.miss or 0) >= 2 then out[1] = { kind = "dent" } end
+	elseif k == "silver" then
+		if (g.spill or 0) >= 2 then out[1] = { kind = "spill" } end
+	elseif k == "amber" or k == "spiral" then
+		if score < 0.5 then out[1] = { kind = "rough" } end
+	end
+	return out
+end
 function Link.hear(log, id, e, sim)
-	if id == "carve" then
+	if sim and sim.kind then
+		if e.kind == "chatter" then log.rough = (log.rough or 0) + 1 elseif e.kind == "shave" then log.smooth = (log.smooth or 0) + 1 elseif e.kind == "tear" then log.tears = (log.tears or 0) + 1 end
+	elseif id == "carve" then
 		local x = math.max(0, math.min(1, sim and sim.x or 0.5))
 		if e.kind == "crack" then
 			table.insert(log.slips, { x = x, kind = "crack" })
@@ -37,6 +68,7 @@ function Link.hear(log, id, e, sim)
 	end
 end
 function Link.result(log, id, score, sim, extra)
+	if sim and sim.kind then return { score = score, made = Link.slips(log, sim, score) } end
 	if id == "carve" then return { score = score, slips = extra or log.slips } end
 	-- a core that never reached the end sits as deep as it got; one that did sits as well as it was handled
 	if id == "core" then return { score = score, hits = sim and sim.hits or 0, depth = if sim and sim.failed then sim.depth else nil } end
