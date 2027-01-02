@@ -28,6 +28,6 @@ if __name__=='__main__':
         tailor.iron(b,'breeches',9);b.paint('breeches',legs,keep=.5);b.paint('cloak',ink);b.paint('lining','#2b2622')
         if hair:
             for s in('hair','locks','brow'):b.paint(s,hair)
-        tailor.outfit(b,**kit);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)
+        tailor.outfit(b,**kit);tailor.drape(b);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)
         for q in('browhair','placket'):b.drop(q) # seen from twenty studs and more: client/SkinRig:range changes him into this one (people/far.py is craft's)
         tailor.clasp(b,plain=True);f=tempfile.mkdtemp();open(f+'/a.glb','wb').write(b.bytes());far(f+'/a.glb',f+'/b.glb',9000);save(Body(open(f+'/b.glb','rb').read()),who+'_far')

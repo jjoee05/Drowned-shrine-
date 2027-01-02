@@ -97,7 +97,7 @@ def outfit(b,shirt='#d8cbb0',body='#5a3a26',kind='Tweed',edge='#2c1c12',neck='#e
     yy=np.linspace(low+.02,hy+.10,14);q=np.array([[0,y,front(y)-.004] for y in yy]);P,I,_,_=tubes([(q,np.full(14,.010),1)],4);join(b,'placket_Leather',nm,[(P,I,1)],edge)
     # the shirt: what the waistcoat hides of it goes, unless it is worn long
     if not skirt:s.clip(s.P[:,1]-(hy+hem+.16))
-    x,y,z=s.P.T;seen=np.where(z<.05,np.maximum(.34-np.abs(x),0)*((y>low-.15)|(y<hy+.2)),0);s.clip(np.maximum(s.arm()-.10,seen-.02)) # nor what nobody can see under it
+    x,y,z=s.P.T;seen=np.where(z<.05,np.maximum(.34-np.abs(x),0)*((y>low-.15)|(y<hy+.2)),0);s.clip(np.maximum(s.arm()-.015,seen-.02)) # nor what nobody can see under it
     s.put(T,shirt,.30)
     # the neckcloth: wound twice, knotted, two short ends
     n=b.B['Neck'];L=[];wd=abs(b.B['UpperArmL'][0])/.60 # a slighter neck, a closer cloth; and behind it stays inside the collar
@@ -129,5 +129,20 @@ def clasp(b,plain=False): # two brooches on the collar, a star in a raised ring,
     for k in range(0 if plain else N): # links, turned by turns: a chain, not a row of dots
         t=(k+.5)/N;f=lambda t:np.array([(2*t-1)*(c[0]-.09),c[1]-.17*(1-(2*t-1)**2)-.02,c[2]-.045-.035*(1-(2*t-1)**2)]);m=f(t);d=f(t+.01)-f(t-.01);d/=np.linalg.norm(d);u=np.cross(d,[0,0,1.]);u/=np.linalg.norm(u);w=np.cross(d,u);o=u if k%2 else w;g=np.linspace(0,2*np.pi,9);L.append((m+np.outer(np.cos(g)*.032,d)+np.outer(np.sin(g)*.018,o),np.full(9,.0075),1))
     P,I,_,_=tubes(L,4);parts.append((P,I,.9));b.drop('clasp');join(b,n0,next(n for n in b.M if n.startswith('cloak')),parts,np.array([.86,.86,.86]))
+def drape(b,most=.85,reach=.42): # a cloak lies ON the shoulder: where it does, it goes with the arm as the shirt under it does, less and less further off. Before this a raised arm came through it
+    T=Cut(b,next(n for n in b.M if n.startswith('tunic')));a=T.arm();up=[b.names.index('UpperArm'+k) for k in 'RL']
+    for n in [n for n in b.M if n.startswith('cloak')]:
+        s=Cut(b,n);d2=((s.P[:,None]-T.P[None])**2).sum(2);o=np.argsort(d2,1)[:,:12];d=np.sqrt(np.take_along_axis(d2,o,1));w=1/(d+.03);w/=w.sum(1,keepdims=True);side=(s.P[:,0]>0)==(T.P[T.W[:,up[0]].argmax(),0]>0)
+        k=(a[o]*w).sum(1)*ss(reach,.10,d[:,0])*most*ss(b.B['Chest'][1]-.15,b.B['UpperArmR'][1]-.12,s.P[:,1]);have=s.arm();k=np.maximum(k,have)
+        for e in range(2): # soft from corner to corner
+            q=s.weld();t=q[s.I];z=np.zeros(q.max()+1);z[q]=k;N=np.zeros_like(z);C=np.zeros_like(z)
+            for x,y in((0,1),(1,2),(2,0)):np.add.at(N,t[:,x],z[t[:,y]]);np.add.at(C,t[:,x],1)
+            k=((z+N/np.maximum(C,1))/2)[q]
+        rest=s.W.copy();rest[:,up]=0;rest/=np.maximum(rest.sum(1,keepdims=True),1e-9);W=rest*(1-k)[:,None];W[np.arange(len(k)),np.where(side,up[0],up[1])]=k
+        m=b.M[n];m['POSITION']=(s.P+s.normals()*(.045*ss(.40,.12,d[:,0])*ss(b.B['Chest'][1],b.B['UpperArmR'][1]-.1,s.P[:,1]))[:,None]).astype(np.float32);i=np.argsort(-W,1)[:,:4];v=np.take_along_axis(W,i,1);v/=v.sum(1,keepdims=True);m['JOINTS_0']=i.astype(m['JOINTS_0'].dtype);m['WEIGHTS_0']=(v*G(m['WEIGHTS_0'])).astype(m['WEIGHTS_0'].dtype) # and a thumb's breadth of air over the waistcoat
+    C=Cut(b,next(n for n in b.M if n.startswith('cloak')))
+    for n in [n for n in b.M if n.startswith('lining')]: # sewn to the cloth: it goes where the cloth over it goes, and lies a hair further in
+        s=Cut(b,n);d2=((s.P[:,None]-C.P[None])**2).sum(2);o=np.argsort(d2,1)[:,:6];w=1/(np.sqrt(np.take_along_axis(d2,o,1))+.004);w/=w.sum(1,keepdims=True);W=(C.W[o]*w[...,None]).sum(1);N=(C.normals()[o]*w[...,None]).sum(1);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);gap=((s.P-(C.P[o]*w[...,None]).sum(1))*N).sum(1)
+        m=b.M[n];m['POSITION']=(s.P-N*np.clip(gap+.022,0,.05)[:,None]).astype(np.float32);i=np.argsort(-W,1)[:,:4];v=np.take_along_axis(W,i,1);v/=v.sum(1,keepdims=True);m['JOINTS_0']=i.astype(m['JOINTS_0'].dtype);m['WEIGHTS_0']=(v*G(m['WEIGHTS_0'])).astype(m['WEIGHTS_0'].dtype)
 def hem(b,colour,r=.022): # a turned, stitched edge all round the cloak
     s=Cut(b,next(n for n in b.M if n.startswith('cloak')));pipe(s,'hem_Felt',colour,r,.11,1.,.7,4)

@@ -15,10 +15,11 @@ if os.environ.get('MATES'): # the four players as others see them (tools/player_
     L=[(f'mate{i+1}',-3.6+2.4*i,70,-3.6+2.4*i,60 if os.environ['MATES']=='1' else 80,'idle') for i in range(4)]
 if os.environ.get('WHO'): # WHO=rafe,fred,... : anybody, side by side before the hearth
     Q=os.environ['WHO'].split(',');L=[(w,(i-(len(Q)-1)/2)*2.2,66,(i-(len(Q)-1)/2)*2.2,56,'idle') for i,w in enumerate(Q)]
-TR=os.environ.get('TRADE') # sit | seal | shake: two players at the first trading table and one bent to a case, in the poses of client/HallPose
+TR=os.environ.get('TRADE') # sit | seal | shake | arms (the four with an arm up): two players at the first trading table and one bent to a case, in the poses of client/HallPose
 if TR:L=[('mate1',44,45,44,51,'trade'+TR),('mate2',44,51,44,45,'trade'+('sit' if TR=='seal' else TR)),('mate4',-25.6,16.2,-29.4,16.2,'casepeer')]
-TIME=dict(tradesit=3.,tradeseal=.66,tradeshake=1.05,casepeer=2.)
-json.dump([dict(who=w,anim=a,times=[TIME[a]],seed=3+i,look=[0,3.75,-3.8] if a=='casepeer' else [0,4.35,-5.6] if a=='tradeshake' else [0,3.1,-2.5],attrs=dict(SeatHeight=2.08),before=['idle' if a=='casepeer' else 'tradesit',3]) for i,(w,_,_,_,_,a) in enumerate(L)] if TR else [dict(who=w,anim=a,times=[7.0 if not os.environ.get('MATES') else 5.],seed=i*3+2 if not os.environ.get('MATES') else (i+1)*101,look=[.3,4.8,-6]) for i,(w,_,_,_,_,a) in enumerate(L)],open('/tmp/hf_in.json','w'))
+if TR=='arms':L=[(f'mate{i+1}',-3.9+2.6*i,70,-3.9+2.6*i,60,a) for i,a in enumerate(('wave','point','cheer','offer'))]
+TIME=dict(wave=.6,point=.8,cheer=.7,offer=.9,tradesit=3.,tradeseal=.66,tradeshake=1.05,casepeer=2.)
+json.dump([dict(who=w,anim=a,times=[TIME[a]],seed=3+i,look=[0,3.75,-3.8] if a=='casepeer' else [0,4.35,-5.6] if a=='tradeshake' else [0,3.1,-2.5],attrs=dict(SeatHeight=2.08),before=['idle' if a[:5]!='trade' else 'tradesit',3]) for i,(w,_,_,_,_,a) in enumerate(L)] if TR else [dict(who=w,anim=a,times=[7.0 if not os.environ.get('MATES') else 5.],seed=i*3+2 if not os.environ.get('MATES') else (i+1)*101,look=[.3,4.8,-6]) for i,(w,_,_,_,_,a) in enumerate(L)],open('/tmp/hf_in.json','w'))
 subprocess.run(['../bin/lune','run','tools/folk_pose','/tmp/hf_in.json','/tmp/hf_out.json'],check=True)
 P=json.load(open('/tmp/hf_out.json'));base=json.load(open('build/maps/Area_hall.json'));raw=[]
 for (who,x,z,fx,fz,a),fr in zip(L,P):

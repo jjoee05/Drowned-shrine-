@@ -141,7 +141,7 @@ function SkinRig:tint()
 		if self.scale == 1 then Cloth.dress(part, kind) end
 		part.Color = Color3.new(1, 1, 1)
 		part.Reflectance = if kind == "Eyes" then 0.06 else 0 -- wet
-		if kind == "Hair" or string.find(name, "^cloak") or string.find(name, "^apron") or string.find(name, "^shawl") or string.find(name, "^skirt") or string.find(name, "^hat") or string.find(name, "^lining") or string.find(name, "^bib") then pcall(function() part.DoubleSided = true end) end -- cloth and hair have two sides
+		if kind == "Hair" or string.find(name, "^cloak") or string.find(name, "^apron") or string.find(name, "^shawl") or string.find(name, "^skirt") or string.find(name, "^hat") or string.find(name, "^lining") or string.find(name, "^bib") or string.find(name, "^tunic") then pcall(function() part.DoubleSided = true end) end -- cloth and hair have two sides
 	end
 	self:shadow(true)
 end
