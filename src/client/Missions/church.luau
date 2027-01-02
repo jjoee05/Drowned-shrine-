@@ -6,6 +6,7 @@ local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
 local BRONZE, SEA, HOT = Color3.fromHex("#ffb866"), Color3.fromHex("#69e0c8"), Color3.fromHex("#ff8a4a")
 local sin, cos, pi = math.sin, math.cos, math.pi
 return function(C)
+	require("./_nightsky")(C, { moon = Vector3.new(-0.62, 0.52, -1), size = 19, clouds = 6, tint = "#35494f", lit = "#c6dcdc" }) -- over the broken roof, to the left of the tower
 	local Draw = C.Draw
 	local bells, S, level = {}, nil, 0
 	local rings = {}

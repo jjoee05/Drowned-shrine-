@@ -267,6 +267,20 @@ return function(C)
 	-- ───────── the storm, the fall, and what comes after you ─────────
 	local Camera, Atmosphere = sib("Camera") or {}, sib("Atmosphere")
 	local fall, bird, moon = nil, nil, Moon(C)
+	-- the sky, and her road over the sea to wherever you stand
+	local above = require("./_nightsky")(C, { moon = V3(0.3, 0.3, 1), size = 21, clouds = 6, tint = "#4c5d85", lit = "#cdd8ee" })
+	local shine, shore = require("./_moonwater")(C), nil
+	C:frame(function(_, t)
+		above.show(fall == nil)
+		if not shore then
+			local map = workspace:FindFirstChild("Area_cliffs", true)
+			local mk = map and map:FindFirstChild("Markers")
+			local a = mk and mk:FindFirstChild("Arrive1")
+			if not a then return end
+			shore = a.Position * V3(1, 0, 1) + V3(0, 0.9, 19) -- the edge of the water; its swells stand that high
+		end
+		shine(t, fall == nil, above.dir, shore.Y, function(at) return at.Z > shore.Z end, true)
+	end)
 	local handle, release, eyeCF, eyeFov = nil, nil, CF(), 84
 	local flash = Instance.new("ColorCorrectionEffect")
 	flash.Name, flash.Parent = "EmberDawn", game:GetService("Lighting")
