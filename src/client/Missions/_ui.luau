@@ -37,13 +37,36 @@ local function holder(w, h, up, style)
 		Theme.close(f, style or "rise", function() f:Destroy() end, true)
 	end
 end
+-- the button that is meant, as it looks on the thing in your hands. A phone had none at all (2 Jan): "Behind you" and no word of which button. Now it is the same disc, the same colour and the same word as under the thumb
+local function button(wood, action, x, y)
+	local dev = Theme.device()
+	if dev ~= "touch" then return Theme.glyph(wood, if action ~= "Move" then action elseif dev == "gamepad" then "L" else "WASD", x, y, 54, { z = 8 }) end
+	local P = require("../Feel/Touch").PLACE[action]
+	if not P and action ~= "Move" then return nil end
+	local d = Theme.box(wood, x - 4, y, 78, 78, { anchor = { 0.5, 0.5 }, color = Theme.hex(P and P.tone or "#3a2415"), corner = 0.5, stroke = 3, strokeColor = C.brass, z = 8, name = "Meant" })
+	if P then Theme.text(d, P.text, 4, 0, 70, 78, { font = F.bold, size = 27, color = C.cream, align = "c", v = "m", scaled = true, min = 12, z = 9 })
+	else Theme.box(d, 39, 39, 38, 38, { anchor = { 0.5, 0.5 }, color = C.cream, corner = 0.5, z = 9 }) end
+	return d
+end
 function Ui.hint(o)
 	local w = math.clamp(120 + #(o.text or "") * 17, 260, 900)
 	local f, destroy = holder(w, 74, 150, "pop")
 	local wood = Theme.wood(f, 0, 0, w, 74, { tone = "dark", seed = 4, nails = false, corner = 10 })
-	if o.action then Theme.glyph(wood, o.action, 48, 37, 54, { z = 8 }) end
+	if o.action then button(wood, o.action, 48, 37) end
 	local l = Theme.text(wood, o.text or "", 88, 0, w - 104, 72, { font = F.body, size = 31, color = C.paperLight, v = "m", scaled = true, min = 22, z = 8 })
 	return { destroy = destroy, text = function(t) l.Text = t end, pulse = function() Theme.pop(f, 1.08, 0.2) end }
+end
+-- how one leans: a knob that goes from side to side, and the words of the thing in your hands. → { destroy, at(k) } k = -1..1: where your own stick is, once you have moved it
+Ui.LEAN = { touch = "Slide your left thumb to lean", gamepad = "Left stick: lean left and right", keyboard = "A and D: lean left and right" }
+function Ui.lean()
+	local words = Ui.LEAN[Theme.device()] or Ui.LEAN.keyboard
+	local w = 640
+	local f, destroy = holder(w, 112, 240, "pop") -- above the place of Ui.hint: both may be up
+	local wood = Theme.wood(f, 0, 0, w, 112, { tone = "dark", seed = 6, nails = false, corner = 10 })
+	Theme.text(wood, words, 20, 6, w - 40, 50, { font = F.body, size = 31, color = C.paperLight, align = "c", v = "m", scaled = true, min = 22, z = 8 })
+	Theme.box(wood, w / 2 - 150, 78, 300, 8, { color = C.brassDark, corner = 4, z = 8 })
+	local knob = Theme.box(wood, w / 2, 82, 40, 40, { anchor = { 0.5, 0.5 }, color = C.honey, corner = 0.5, stroke = 4, strokeColor = C.dark, z = 9 })
+	return { destroy = destroy, at = function(k) knob.Position = UDim2.fromOffset(w / 2 + 130 * math.clamp(k, -1, 1), 82) end }
 end
 local function chalkLine(p, x1, y1, x2, y2, t, z) return Theme.line(p, x1, y1, x2, y2, t or 5, C.paperLight, { round = true, trans = 0.12, z = z or 5 }) end
 function Ui.swing()

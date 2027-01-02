@@ -47,7 +47,7 @@ Toasts.list = {
 	haul = { text = "Brought home: {list}", tone = "good", icon = "leaf" },
 } :: { [string]: any }
 Toasts.objective = {
-	tut_come = "Walk to your cart",
+	tut_come = "Walk to the light. It's your cart",
 	tut_make = "Make {first} a wand",
 	tut_bench = "Make your first wand",
 	tut_bell = "Ring the bell to open",
