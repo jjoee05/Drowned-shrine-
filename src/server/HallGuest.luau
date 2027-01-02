@@ -55,8 +55,7 @@ function Guest.step(dt: number)
 	local free = yours ~= nil and not yours.going and not Hall.party(W) and yours.asks[W] == nil and clock.no == nil
 	if after("ask", free, dt, Guest.ASK) then
 		clock.no = 0 -- he asks once for each carriage
-		yours.asks[W] = {}
-		say(p, "Wren asks to come to your shop. Let him in at the Board.")
+		yours.asks[W] = {} -- HallPeople hands you the slip, and the Board shows him
 	end
 	if not yours then clock.no = nil end
 	local with = yours ~= nil and table.find(yours.members, W) ~= nil
@@ -75,6 +74,9 @@ function Guest.start(hall, board)
 		end
 		return toast(key, vars, text, tone, icon, to)
 	end
+	local Net = require(game:GetService("ReplicatedStorage").Shared.Net)
+	local fire = Net.fire
+	Net.fire = function(to, ...) if to ~= W then return fire(to, ...) end end -- nor does a slip go to him (server/HallPeople asks every owner of a carriage)
 	Players.byUid = function(uid) if uid == Players.uid(W :: any) then return W :: any end return byUid(uid) end
 	board.saveOf = function(uid) if uid == Players.uid(W :: any) then return { stage = 4, day = 31 } end return saveOf and saveOf(uid) end
 	board.rank = function(uid) if uid == Players.uid(W :: any) then return "Journeyman" end return rank and rank(uid) end
