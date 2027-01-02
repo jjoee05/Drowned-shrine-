@@ -6,6 +6,7 @@
 -- Joining and leaving it hears by itself. Somebody whose save is not open (yet, or because he has no shop) walks about like everybody else; he is told at the table why not.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Prompt = require(Shared.Prompt)
+local Net = require(Shared.Net)
 local Maps = require("./Maps")
 local Players = require("./Players")
 local Cast = require("./Cast")
@@ -124,6 +125,18 @@ function Room.start()
 	if clerk then task.spawn(function() (require(clerk) :: any).start(Saves) end) end
 	local folk = script.Parent:FindFirstChild("HallFolk") -- and the six who live here (front)
 	if folk then task.spawn(function() (require(folk) :: any).start() end) end
+	local purse = {} -- what is in his own purse: only he is told
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, p in Players.list() do
+				local v = Saves.saveOf(Players.uid(p))
+				local c = v and (v.coins or 0) or -1
+				if purse[p] ~= c then purse[p] = c Net.fire(p, "HallMe", if v then { coins = c } else {}) end
+			end
+			for p in purse do if not p.Parent then purse[p] = nil end end
+		end
+	end)
 	Players.joined:Connect(function(p) task.spawn(enter, p) end)
 	Players.left:Connect(function(p) Room.gone[p] = nil task.spawn(leave, p) end)
 	for _, p in Players.list() do task.spawn(enter, p) end

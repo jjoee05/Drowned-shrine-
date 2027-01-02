@@ -428,8 +428,10 @@ local function buttons(): { string }
 	if customButtons then return customButtons end
 	local p = ClientState.data.phase
 	local list = { "Jump", "Journal", "Map", "Pause", "Flick", "Inspect" }
-	if workspace:GetAttribute("Hall") == true then table.insert(list, "Greet") end -- bow, show your wand, wave, beckon (client/PeopleView)
-	if p == "Night" or p == "Finale" then
+	if workspace:GetAttribute("Hall") == true then list = { "Jump", "Pause", "Flick", "Inspect", "Greet" } end -- the book and the map are at home; Greet: bow, show your wand, wave, beckon (client/PeopleView)
+	local duel = Players.LocalPlayer:GetAttribute("Rival") ~= nil -- in the ring of the Guild Hall the thumbs need what they need at night
+	if duel then list = { "Jump", "Pause" } end
+	if p == "Night" or p == "Finale" or duel then
 		local me = Me.info()
 		if me and me.wandId then
 			table.insert(list, "Cast")

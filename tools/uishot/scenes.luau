@@ -451,6 +451,14 @@ end end
 L.person, L.personnew = person(), person("new")
 L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
 L.titlehall = function(W) W.require("src/shared/HallWay").TITLE = true L.title(W) end
+local crowd = {}
+for i, nm in { "Jo", "Marlow", "Sorrel_the_Unready", "Ann", "Hob", "Dora", "Kit", "Bess", "Wren", "Ezra", "Hugh", "Fenella" } do crowd[tostring(i)] = { name = nm, coat = (i - 1) % 4 + 1, ready = false, hp = 100, maxHp = 100, down = false, where = "Area_hall" } end
+L.hallhud = function(W)
+	local list = { W.player }
+	for i = 2, 12 do table.insert(list, { Name = crowd[tostring(i)].name, DisplayName = crowd[tostring(i)].name, UserId = i, Character = nil, GetAttribute = function(_, k) return if k == "Rank" then i % 5 + 1 else nil end, GetAttributeChangedSignal = function() return { Connect = function() return { Disconnect = function() end } end } end }) end
+	W.services.Players.GetPlayers = function() return list end
+	hud({ phase = "Hall", stage = 1, day = 0, parties = { { leader = "2", name = "Marlow", members = { "1", "2", "3" } } }, players = crowd, coins = 0 }, function() W.fire("HallMe", { coins = 412 }) W.step(3) end)(W)
+end
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

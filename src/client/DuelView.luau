@@ -101,6 +101,10 @@ function View.step()
 	local v = View.v
 	if not v or not v.a then return end
 	local on = near(v)
+	if on then -- somebody else's duel never lies over the trading cloth or any other page of mine
+		local UI = opt("UI")
+		if UI and UI.busy and UI.busy() then on = false end
+	end
 	if gui.Enabled ~= on then gui.Enabled = on end
 	if not on then return end
 	local left = math.max(0, v.t - workspace:GetServerTimeNow())
