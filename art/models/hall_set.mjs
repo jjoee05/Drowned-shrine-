@@ -1,0 +1,58 @@
+// THE GUILD HALL'S OWN THINGS (owner: day; world/Hall.luau, talk/11_GUILD_HALL.md). Fronts look to -Z. Our own drawing, every one.
+//   hall_shield_1..13  the thirteen makers of the Lane, in the order of Shared/DayMakers.LIST: a painted shield of planks with a gilt rim, and on it in gilt what that maker left behind. 3.7 wide, 4.5 high, origin in the middle of its back
+//   hall_banner        a long banner with the Guild's crooked wand, hangs down 9.6 from its pole (the origin). Slot cloth
+//   hall_cloth         the trading cloth on a table 5.2 x 3.4: lies on y = 0, hangs .95 down all round in folds, a gilt hem. Slot cloth
+//   hall_papers        what is nailed to the board: eleven sheets, curled, each with its nail. Middle at the origin, 8.4 wide, 5.4 high, back on z = 0
+import {T,V,sin,cos,PI,abs,min,max,exp,sqrt,hypot,lerp,cl,ss,put,tube,lathe,extrude,merge} from '../lib/kit.mjs';import {noise} from './_nature.mjs';import {Bag} from './shop_real.mjs';
+const N=noise;
+const add=(B,g,c=1,s=.35)=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals();const P=g.attributes.position,M=g.attributes.normal,q=[];for(let i=0;i<P.count;i++){const p=V(P.getX(i),P.getY(i),P.getZ(i)),n=V(M.getX(i),M.getY(i),M.getZ(i)),a=[abs(n.x),abs(n.y),abs(n.z)],k=typeof c=='function'?c(p,n):c*lerp(.72,1.1,ss(-.6,.8,n.y*.6-n.z*.5));q.push([p,n,...(a[2]>=a[0]&&a[2]>=a[1]?[p.x*s,p.y*s]:a[0]>=a[1]?[p.z*s,p.y*s]:[p.x*s,p.z*s]),k])}for(let i=0;i<q.length;i+=3)B.tri(q[i],q[i+1],q[i+2]);return B};
+const HW=u=>1.78*(u<.34?1:max(0,1-((u-.34)/.66)**2.1)**.72),H=4.4,TOP=2.15;
+const bow=(x,w=1.78)=>-.16-.36*(1-min(1,(x/w)**2)); // how far the face stands out
+const glove=(s,mir=1,o={})=>{const P=[[-.34,-1],[.3,-1],[.27,-.62],[.34,-.35],[.62,-.18],[.74,.12],[.64,.2],[.46,0],[.36,.02],[.4,.62],[.3,.7],[.2,.64],[.17,.16],[.13,.16],[.14,.84],[.03,.92],[-.07,.84],[-.07,.16],[-.11,.16],[-.14,.74],[-.24,.8],[-.33,.72],[-.31,.12],[-.35,.1],[-.42,.46],[-.52,.5],[-.58,.42],[-.52,-.05],[-.44,-.4],[-.36,-.62]].map(p=>[p[0]*s*mir,p[1]*s]);return extrude(mir<0?P.reverse():P,.1,.035)};
+const CH=[
+ ()=>[tube([[-.42,1.25,0],[-.42,.2,0],[-.3,-.12,0],[0,-.28,0],[.3,-.12,0],[.42,.2,0],[.42,1.25,0]],.1,34,8),tube([[0,-.28,0],[0,-1.05,0]],.095,6,8),put(new T.SphereGeometry(.17,12,9),0,-1.15,0)],
+ ()=>[put(extrude([[-.24,0],[.24,0],[.2,1.25],[-.2,1.5]],.09,.03),.1,-.05,0,0,0,-.5),put(lathe([[0,-1.15],[.2,-1.1],[.24,-.8],[.15,-.35],[.19,-.1],[.17,.02],[0,.02]],14),.1,-.05,0,0,0,-.5)],
+ ()=>{const o=[tube([[-1,.72,0],[-.5,.84,0],[0,.8,0],[.5,.84,0],[1,.72,0]],.065,24,7),tube([[0,1.2,0],[0,-.95,0]],.07,6,8),put(new T.SphereGeometry(.12,10,8),0,1.22,0),put(extrude([[-.5,-1.15],[.5,-1.15],[.2,-.92],[-.2,-.92]],.14,.03),0,0,0)];for(const s of[-1,1]){for(const d of[-.34,.34])o.push(tube([[s*1,.72,0],[s*1+d,-.1,-.04]],.022,4,5));o.push(put(lathe([[0,-.34],[.2,-.3],[.4,-.12],[.42,-.08],[.36,-.1],[0,-.2]],18),s*1,0,-.05))}return o},
+ ()=>[-1,1].map(s=>put(new T.TorusGeometry(.5,.075,8,30),s*.62,0,0)).concat([tube([[-.16,.16,0],[0,.3,0],[.16,.16,0]],.06,10,7),tube([[-1.1,.1,0],[-1.28,.34,.02],[-1.2,.62,.06]],.05,10,6),tube([[1.1,.1,0],[1.28,.34,.02],[1.2,.62,.06]],.05,10,6)]),
+ ()=>{const leaf=[[0,0],[.16,.14],[.2,.34],[.1,.56],[0,.72],[-.1,.56],[-.2,.34],[-.16,.14]];return[tube([[-.5,-1.3,0],[-.3,-.7,0],[.25,-.25,0],[.3,.1,0],[-.2,.42,0],[-.1,.85,0],[.35,1.3,0]],.095,40,7),put(extrude(leaf,.05,.03),.28,-.2,0,0,0,-1.2),put(extrude(leaf,.05,.03),-.2,.45,0,0,0,1.1),put(extrude(leaf,.05,.03),.02,1,0,0,0,-1),tube([[-.28,-.66,0],[-.6,-.4,0]],.05,5,6)]},
+ ()=>[put(glove(.92,1),.38,.12,.02,0,0,-.28),put(glove(.92,-1),-.38,-.02,-.07,0,0,.28)],
+ ()=>[put(new T.BoxGeometry(1.5,.78,.3,1,1,1),0,.62,0,0,0,-.35),put(lathe([[0,-1.9],[.15,-1.85],[.17,-1.5],[.1,-.6],[.12,.2],[0,.2]],12),.1,.5,0,0,0,-.35)],
+ ()=>[lathe([[0,.72],[.28,.66],[.4,.4],[.46,-.2],[.62,-.6],[.86,-.84],[.84,-.92],[0,-.9]],26),put(new T.SphereGeometry(.17,12,9),0,-1.04,0),put(new T.TorusGeometry(.2,.07,7,18),0,.9,0)].map(g=>put(g,0,0,0,0,0,0,1,1,.45)),
+ ()=>[[-.3,1.02],[.3,1.02],[0,1.48]].map(p=>put(new T.TorusGeometry(.27,.075,8,20),p[0],p[1]-.1,0)).concat([tube([[0,.72,0],[0,-1.3,0]],.09,8,8),put(new T.BoxGeometry(.52,.17,.14),.28,-1.18,0),put(new T.BoxGeometry(.36,.17,.14),.22,-.86,0),put(new T.TorusGeometry(.13,.05,6,14),0,.58,0,PI/2)]),
+ ()=>[put(new T.TorusGeometry(.95,.1,8,40),0,.18,0,0,0,0,1,.82,1),put(extrude([[-.2,-.16],[.2,-.16],[.2,.16],[-.2,.16]],.1,.03),0,.98,-.03),put(new T.SphereGeometry(.3,16,12),0,-.88,-.04,0,0,0,1,1,.6),put(new T.TorusGeometry(.1,.04,6,12),0,-.56,-.04),put(new T.BoxGeometry(.34,.05,.1),0,-.95,-.2)],
+ ()=>[0,1,2,3,4,5,6,7,8].map(i=>{const r=i/3|0,c=i%3;return put(lathe([[0,-.05],[.27,-.05],[.3,-.02],[.3,.03],[.25,.05],[.23,.03],[0,.03]],20),(c-1)*(.74-.06*r),.86-r*.78,0,-PI/2+.05*sin(i*2.3),0,0)}).concat([tube([[-.9,1.3,0],[-.74,.86,0],[0,.84,.02],[.74,.86,0]],.03,16,5)]),
+ ()=>[put(glove(1.25,-1),0,.05,0),tube([[-.42,-1.02,-.06],[0,-.96,-.1],[.42,-1.02,-.06]],.06,10,6)],
+ ()=>{const o=[put(lathe([[0,-1.5],[.17,-1.45],[.2,-1.2],[.12,-1.05],[.16,-.9],[.13,-.3],[.12,0],[0,0]],12),0,0,0,0,0,-.55),put(extrude([[-.15,0],[.16,.02],[.12,.5],[.15,.9],[.05,1.5],[-.08,1.42],[-.14,.8],[-.1,.4]],.2,.02),0,0,0,0,0,-.55)];for(let i=0;i<4;i++){const a=i*PI/4;o.push(tube([[.86-cos(a)*.34,1.32-sin(a)*.34,0],[.86+cos(a)*.34,1.32+sin(a)*.34,0]],.03,3,5))}return o}];
+const FIELD=['#8f2f2c','#3c6b50','#2f4a7c','#a8742c','#6a3a68','#2f6a70','#9a4a26','#4a6a34','#3c3f86','#5c4636','#8a2a48','#66702e','#27375f'];
+export default k=>{const out=[];
+ const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'hall'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g.geo?g.geo():g,{shape:'Block',mat:'Wood',color:'#ffffff',...o});out.push(m)};
+ CH.forEach((ch,i)=>{const f=new Bag('board'),r=new Bag(null),c=new Bag(null),sd=i*3.7;
+  const P=(u,q)=>{const v=q*2-1,w=HW(u),x=w*v,pl=abs(((x+1.8)/.9)%1-.5)*2;return[x,TOP-u*H+.1*(u<.02?(abs(v)**2-.4):0),bow(x)+.035*ss(.9,1,pl)+.012*N(x*2+sd,u*9,1)]};
+  f.grid(P,40,36,{uv:(u,q)=>[u*1.6+i*.13,(HW(u)*(q*2-1)+1.8)*.16+i*.21],c:(u,q)=>{const v=q*2-1,x=HW(u)*v,pl=abs(((x+1.8)/.9)%1-.5)*2;return lerp(1.25,.8,ss(.7,1,abs(v)))*(1-.55*ss(.93,1,pl))*(.86+.2*N(x*1.3+sd,u*5,2))*lerp(.8,1.1,ss(-.6,.3,N(x*4+sd,u*17,5)))}});
+  const edge=t=>{ // once round: down the left, up the right, across the top
+   if(t<.4){const u=t/.4;return[HW(u),TOP-u*H]}if(t<.8){const u=1-(t-.4)/.4;return[-HW(u),TOP-u*H]}const q=(t-.8)/.2;return[lerp(-HW(0),HW(0),q),TOP+.1*((2*q-1)**2-.4)]};
+  r.grid((u,v)=>{const p=edge(u%1),q=edge((u+.004)%1),d=hypot(q[0]-p[0],q[1]-p[1])||1,nx=(q[1]-p[1])/d,ny=-(q[0]-p[0])/d,a=v*2*PI;return[p[0]+nx*cos(a)*.11,p[1]+ny*cos(a)*.11,bow(p[0])*.6-.02+sin(a)*.2-.06]},100,8,{uv:(u,v)=>[u*7,v*.3],c:(u,v)=>.9+.25*N(u*60,v*3,sd)});
+  for(let j=0;j<12;j++){const p=edge((j+.4)/12);add(r,put(new T.SphereGeometry(.085,8,5),p[0],p[1],bow(p[0])*.6-.25))}
+  for(const g of ch())add(c,put(g,0,.28,bow(0)-.1,0,0,0,1,1,1),(p,n)=>lerp(.62,1.25,ss(-.7,.8,n.y*.5-n.z*.6))*(.9+.18*N(p.x*5,p.y*5,sd)));
+  mk('hall_shield_'+(i+1),4.5,[['field',f,{color:FIELD[i],slot:'field'}],['rim',r,{mat:'SmoothPlastic',color:'#a87a38',shadow:false}],['charge',c,{mat:'SmoothPlastic',color:'#e0ac50',slot:'charge',shadow:false}]])});
+ { const c=new Bag('room_velvet'),g=new Bag(null),p=new Bag('beam'),W=3.3,L=9.4,fold=(u,v)=>(.05+.17*u)*sin(v*19+1.3*sin(v*5+2)+u*1.6)+.08*u*N(v*3,u*4,1);
+  const at=(u,v)=>{const x=(v-.5)*W*(1-.06*sin(PI*u)),tail=1.5*(1-abs(v*2-1)**.9);return[x,-.1-u*(L-tail),fold(u,v)-.05]};
+  for(const s of[0,1])c.grid((u,v)=>{const q=at(u,v);return s?[q[0],q[1],q[2]+.03]:q},30,44,{flip:!!s,uv:(u,v)=>[v*1.6,u*4.4],c:(u,v)=>lerp(.55,1.1,ss(-.18,.18,-fold(u,v)))*(s?.5:1)*lerp(.9,1,u)});
+  const em=(pts,r)=>g.grid((a,b)=>{const q=a*(pts.length-1),i=min(pts.length-2,q|0),t=q-i,x=lerp(pts[i][0],pts[i+1][0],t),y=lerp(pts[i][1],pts[i+1][1],t),u=cl((-y-.1)/8.4),v=x/W+.5,w=b*2*PI;return[x+cos(w)*r,y+.02*cos(w),fold(u,v)-.085+sin(w)*.03]},(pts.length-1)*6,6,{uv:(a,b)=>[a*3,b*.2]});
+  em([[.5,-6.3],[.3,-5.5],[-.15,-4.9],[-.1,-4.3],[.35,-3.8],[.2,-3.1],[-.35,-2.4]],.12);for(let i=0;i<4;i++){const a=i*PI/4+.2;em([[-.45-cos(a)*.62,-1.75-sin(a)*.62],[-.45+cos(a)*.62,-1.75+sin(a)*.62]],.045)}
+  for(const s of[-1,1])em([[s*1.45,-.2],[s*1.42,-3],[s*1.42,-6],[s*1.45,-7.6]],.05);
+  p.grid((u,v)=>{const a=v*2*PI;return[lerp(-2,2,u),.02+.09*cos(a),.09*sin(a)]},6,9,{uv:(u,v)=>[u*1.2,v*.2]});for(const s of[-1,1])add(g,put(new T.SphereGeometry(.17,12,9),s*2.1,.02,0));
+  mk('hall_banner',9.6,[['cloth',c,{mat:'Fabric',color:'#5a2233',slot:'cloth'}],['gilt',g,{mat:'SmoothPlastic',color:'#cf9c48',shadow:false}],['pole',p,{color:'#a58a70',shadow:false}]])}
+ { const c=new Bag('room_velvet'),g=new Bag(null),X=2.62,Z=1.72,D=.95;
+  c.grid((u,v)=>{const x=(u-.5)*2*X,z=(v-.5)*2*Z;return[x,.03+.012*N(x*2,z*2,3)+.02*exp(-(((x-.7+z*.4)/.12)**2)),z]},30,22,{flip:true,uv:(u,v)=>[u*2.6,v*1.7],c:(u,v)=>.95+.12*N(u*6,v*5,1)});
+  const per=t=>{const w=2*X,d=2*Z,l=2*(w+d),s=((t%1)+1)%1*l;if(s<w)return[-X+s,-Z,0,-1];if(s<w+d)return[X,-Z+s-w,1,0];if(s<2*w+d)return[X-(s-w-d),Z,0,1];return[-X,Z-(s-2*w-d),-1,0]};
+  const skirt=(u,v)=>{const q=per(v),c0=min(abs(abs(q[0])-X)+abs(abs(q[1])-Z),1),k=1-ss(0,.5,c0),f=(.03+.12*u)*sin(v*150+2*sin(v*31))*(1-k*.4)+.26*k*u,nx=q[2]+k*Math.sign(q[0])*.7*(1-abs(q[2])),nz=q[3]+k*Math.sign(q[1])*.7*(1-abs(q[3]));return[q[0]+nx*(f+.03),.035-u*D*(1+.05*sin(v*40)+.14*k),q[1]+nz*(f+.03)]};
+  c.grid(skirt,7,190,{uv:(u,v)=>[v*8.5,u*.5],c:(u,v)=>lerp(.6,1.1,.5+.5*sin(v*150+2*sin(v*31)))});
+  g.grid((u,v)=>{const p=skirt(1,u),b=v*2*PI;return[p[0]+.03*cos(b),p[1]+.05*sin(b),p[2]+.03*cos(b)]},190,5,{uv:(u,v)=>[u*20,v*.1]});
+  mk('hall_cloth',1,[['cloth',c,{mat:'Fabric',color:'#27503f',slot:'cloth'}],['hem',g,{mat:'SmoothPlastic',color:'#c4923f',shadow:false}]])}
+ { const p=new Bag(null),n=new Bag(null),S=[[-3.4,1.3,1.5,2,.05],[-1.7,1.5,1.3,1.7,-.06],[.1,1.2,1.7,2.3,.02],[2,1.45,1.3,1.6,.07],[3.5,1.2,1.3,2,-.04],[-3.3,-1.2,1.6,2,-.05],[-1.5,-.9,1.4,1.9,.04],[.3,-1.45,1.5,1.7,-.03],[1.9,-.75,1.2,1.5,.09],[3.4,-1.35,1.5,2,.03],[-2.4,.25,1,1.1,.12]];
+  S.forEach(([x,y,w,h,a],i)=>{const f=(u,v)=>{const X=(v-.5)*w,Y=(.5-u)*h,lift=.035+.02*i%3*.01+.16*ss(.55,1,u)**2*(.4+.6*abs(sin(i*1.7)))+.1*ss(.7,1,abs(v*2-1))*ss(.4,1,u)*abs(sin(i*2.9+1));return[x+X*cos(a)-Y*sin(a),y+X*sin(a)+Y*cos(a),-lift-.01*(i%3)]};
+   for(const s of[0,1])p.grid((u,v)=>{const q=f(u,v);return s?[q[0],q[1],q[2]+.012]:q},6,5,{flip:!s,c:(u,v)=>(s?.5:1)*(.9+.14*N(u*4+i,v*4,2))*lerp(.8,1,ss(0,.12,min(u,v,1-u,1-v)))*[1,.9,1.05,.84][i%4]});
+   add(n,put(new T.SphereGeometry(.06,8,6),x-sin(a)*(h/2-.16),y+(h/2-.16)*cos(a),-.1))});
+  mk('hall_papers',5.4,[['sheets',p,{mat:'Fabric',color:'#cdb98c',shadow:false}],['nails',n,{mat:'Metal',color:'#2c2825',shadow:false}]])}
+ return out};
