@@ -284,7 +284,7 @@ local function stepTopRight(dt)
 	if g then
 		local full = g.found and coins >= g.cost
 		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
-		local str = if not g.found then `Next: {g.name}` elseif full then `{g.name}: buy it!` else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
+		local str = if not g.found then `Next: {g.name}` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
 		if save.label.Text ~= str then save.label.Text = str end
 		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
 		if full ~= save.full then
@@ -493,7 +493,7 @@ local function dropNote(n)
 	nextNote()
 end
 function nextNote()
-	if #notes >= 3 or #waiting == 0 then return end
+	if #notes >= (if Theme.device() == "touch" and require(script.Parent.UI).current == "Reveal" then 1 else 3) or #waiting == 0 then return end -- on a phone whoever speaks over a new wand stands right under the first note
 	local t = table.remove(waiting, 1)
 	local n = utf8.len(t.text) or #t.text
 	local lines = math.clamp(math.ceil(n / 23), 1, 4)
