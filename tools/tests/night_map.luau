@@ -48,9 +48,11 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "touch", 1180,
 		-- a night is done while it is open: the fog goes, nothing breaks
 		W.fire("State", { flags = { missions = { oak = { n = 1 }, wood = { n = 1 }, bridge = { n = 1 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = {} } }, false)
 		W.step(6)
-		local left = 0
+		local left, still = 0, 0
+		for _, p in WM.LIST do if WM.known(p.id, state(stage, { oak = { n = 1 }, wood = { n = 1 }, bridge = { n = 1 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } })) == "fog" then still += 1 end end
+		check(still == (if stage == 1 then 1 else 0), `{tag}: {still} places unknown after every night`) -- on the road nobody has told us of the Guild yet
 		for _, d in r:GetDescendants() do if d.Name == "Fog" then left += 1 end end
-		check(left == 0, `{tag}: {left} clouds stay`)
+		check(left == still, `{tag}: {left} clouds stay, {still} should`)
 		W.press("Map")
 		W.step(0.6)
 		check(UI.current == nil, tag .. ": its button does not shut it")
