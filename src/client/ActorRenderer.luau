@@ -16,6 +16,7 @@ local ClientState = require("./ClientState")
 local Speed = require("./Speed") -- sixty frames
 local FaceLight = require("./FaceLight") -- a face three studs from a lantern is still a face
 local Gaze = require("./FolkGaze") -- what people notice
+local HallPose = require("./HallPose") -- friends on a stool at the trading table, or bent to a case (front)
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
 ActorRenderer.live = live
@@ -227,6 +228,11 @@ function ActorRenderer.start()
 				if start and (s.anim == "idle" or Gaze.OVER[s.anim]) then s.anim, s.animT = "startle", start end
 			end
 			s.mood = e.attrs:GetAttribute("Mood")
+			if e.attrs:IsA("Player") then
+				local c, anim, t, look = HallPose.of(e, cf, now, dt)
+				cf = c
+				if anim and (s.anim == "idle" or anim ~= "casepeer") then s.anim, s.animT, s.lookAt, s.speed = anim, t, look, 0 end
+			end
 			s.root = cf
 			if e.anim then
 				local ok, err = pcall(e.anim, e.rig, s, now, dt)
