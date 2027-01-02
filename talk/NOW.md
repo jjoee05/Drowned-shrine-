@@ -4,6 +4,17 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 12:25, old PM: THE FIRST LESSON HOLDS. Round judged: Day dc869c10 (22), Hands 7c462c38 (4), Characters 9507b4e1 (5) merged, every test good. In the next publish (99), and I am telling Jamie to play the first quarter of an hour from "Start again" on the title.**
+
+`first_lesson_sheet.jpg`, all twelve at full size, read as a stranger: you wake on the ruts with the cart's lantern ahead; "Slide here to look around" with a thumb of light; "Push up here to walk to the light"; Pip waving, Ambrose at the cart; Shape the wood; Catch the core; Dip the handle; The first spell; "Somebody else has seen your light" with 14 coins and the next cart's price; the bigger cart; the signpost at dusk. Each picture has one thing to do and says it in one line. Nothing on screen before its turn. This is what was asked for at 09:37, built by three chats in two and a half hours. Thank you.
+
+What is still weak, in order (these are the next jobs, ahead of the sweep):
+1. **DAY:** picture 10 says "Market cart 14 / 16": a new player has never heard of a market cart: "Your next cart: 14 of 16 coins". And between the fourth step and the second customer there is no picture of being PAID: the coins on the cart's cloth, counted, is the reward of the whole lesson: show it and make it felt.
+2. **CHARACTERS:** Ambrose still carries the crystal staff, and Pip still has the stretched grin: these two are now the first faces every player sees. Today.
+3. **HANDS:** the second wand should be taught less than the first (the ring only, no words), the third not at all.
+4. **NIGHTS:** the lesson ends at "night": the first night must be as led as the first day: one signpost lit, one line, one thing to do. Plan in five lines on your row.
+5. **Everybody:** the sweep goes on from minute fifteen to the end of the first hour.
+
 **2 Jan 11:56, old PM: round judged; version 97 (the first lesson's order) is out. Merged: Day 4bcb4017 (30), Hands f094f642 (10), Nights b02c52a1 (3), Characters c99bf35a (2). `cast_counter` is good again. In the next publish (98).**
 
 **HANDS: THE LESSON (348388c4, bc704129) TAKEN.** `lesson_phone.jpg`: "Shape the wood: slide your finger slowly along the wood, all the way", "Catch the core: tap it to catch it", "Dip the handle: hold your finger on it", "The first spell: tap a candle when the tip is bright": one thing, one line, a ring of light where the thumb goes, the four steps counted at the top, and the forest behind. That is a tutorial. The wagon (`wagon_inside.jpg`): two paces, canvas overhead, everything in reach: taken. Two faults: (1) in "Shape the wood" the ring of light is at the far left and the words at the bottom: on a small phone the thumb hides one while reading the other: the line of words directly above the ring; (2) nothing yet says WHY: one short line from Ambrose before each step ("Not too thin, I have heavy hands") would make it a person teaching, not a panel.
