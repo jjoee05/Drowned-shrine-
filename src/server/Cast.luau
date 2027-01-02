@@ -45,6 +45,7 @@ function Cast.spot(name: string): CFrame
 end
 function Cast.has(name: string): boolean return (Maps.marker(name, Cast.shop()) or Maps.marker(name, "Street")) ~= nil end
 function Cast.indoors(): boolean return State.data.stage >= 3 end
+Cast.LANE = -14.9 -- the line people walk on in Lantern Lane
 -- way points from the street to a place in the shop (or back, reversed): through the door, never through the wall
 function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 	local r = {}
@@ -64,6 +65,14 @@ function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 		end
 		table.sort(way, function(a, b) return math.abs(a.X - from.X) < math.abs(b.X - from.X) end)
 		for _, p in way do table.insert(r, p) end
+	end
+	if from and not Cast.onRoad() and math.abs(to.X - from.X) > 22 then -- along the Lane: down the middle of it, between the lamps and the stalls, and only then across. Straight over, they went through two lamp posts and the rope (characters, 2 Jan)
+		local s = if to.X > from.X then 1 else -1
+		local dest = if #r == 2 and r[1].Z < r[2].Z then r[1] else to -- in by the door: as far as the step before it
+		local start = if #r == 2 and r[1].Z > r[2].Z then r[2] else from
+		local i = if #r == 2 and dest == to then 3 else 1
+		if math.abs(dest.Z - Cast.LANE) > 1.2 then table.insert(r, i, Vector3.new(dest.X - s * 5, dest.Y, Cast.LANE)) end
+		if math.abs(start.Z - Cast.LANE) > 1.2 then table.insert(r, i, Vector3.new(start.X + s * 5, start.Y, Cast.LANE)) end
 	end
 	table.insert(r, to)
 	return r
