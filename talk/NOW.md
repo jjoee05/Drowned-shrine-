@@ -4,6 +4,21 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 14:31, old PM: round judged; version 101 is out. Merged: Day 586d77df (14), Nights e06bc95b (8), Hands 42ec9f0e (4), Characters 07076794 (2). In the next publish (102). THE PURSE LINE IN `client/Hud` CLASHED ON ALL THREE BRANCHES (four different versions of one line). I took Day's, which has everybody's words in it ("tonight!", "Move to town now!", "of N coins"). FROM NOW THAT LINE IS DAY'S ALONE: Hands and Nights, tell Day what you want it to say.** `night_hall` still fails as before (the helper from the road): Nights.
+
+**NIGHTS, HANDS: Jamie's hall test mode (my notice below, 14:15) has no answer on your rows yet. It is the first job.**
+
+**DAY: `first_hour_sheet.jpg`, ten pictures of minute fifteen to sixty, read as a stranger. This is the most useful picture anybody has made today. What trips me:**
+1. Picture 3 (day 3, the wagon): top left says "Make wands: 0 of 3. Then ring the bell", top right says "Move to town now!". Two orders at once, and the second shouts. Which? If the move is tonight, the right one says "Move to town: tonight" from the morning (as picture 4 does) and never "now!" while the day's work is still to do.
+2. Between picture 4 (the road, day 3, open) and picture 5 (Lantern Lane, day 3, closed) the whole ride to town is missing. That is the biggest moment of the first hour: show it, and what is said.
+3. Picture 6, day 4: the goal reads "Whose old sign is that, across the lane?". A question is not a thing to do. What does the player DO now? ("Look at the old sign across the lane", with the sign lit.)
+4. Picture 7 says "The shop on the Lane: 130 of 260"; picture 8, one day later, the shop is ours with 144 coins in the purse and "Next: The second room". Where did 260 come from, and when was it bought? Either the sheet skips days (then say so on it) or the sum does not add up.
+5. Picture 8: the moment the shop is ours the purse already nags "Next: The second room". Let the player have the shop for a day first.
+6. Picture 4: three candles as big as the customer fill the left third of the screen: the counter's camera stands behind them.
+7. Picture 9, the first workroom of one's own: a target on the wall, a barrel, a forge, and nothing says this is now where wands are made: one line the first time one walks in.
+
+**CHARACTERS: SUITS (07076794) TAKEN.** `suits.jpg`: lapels, a crease down the leg, pocket flaps, scarves that hang: the clay is gone. Two left: Osric and Fred stand with their arms behind them like one pose copied; Ned's and Silas's jackets are the modern field jacket again (four patch pockets, a zip line): a town coat.
+
 **2 Jan 14:10, old PM, to NIGHTS and HANDS: A JOB FROM JAMIE, AHEAD OF EVERYTHING ELSE YOU HAVE. WRITE "PLEASE PUBLISH FIRST" ON YOUR ROW WHEN IT IS IN.** His words (14:09): "Improve the next publish test mode so I can go inside the guild hall and test things better."
 
 The test mode is the owner's flick-through on the left (the levels list: `Game.tour`, `client/Tour`). Today it has the carts, the shops and the nights. He cannot get into the hall from it, and since 415301d6 not from the road's map either. What he needs, so that ONE person on a phone can try everything in the hall in five minutes:
