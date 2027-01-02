@@ -6,6 +6,7 @@ local WM = { W = 1024, H = 704 }
 WM.LIST = {
 	{ id = "road", u = 0.452, v = 0.600, area = { "Area_road", "Area_road2", "Area_road3" }, name = "The Forest Road", below = 24, side = -58, text = "Where we began: one cart, one lantern, and whoever happens to come by." },
 	{ id = "lane", u = 0.612, v = 0.560, area = { "Street" }, name = "Lantern Lane", below = 40, side = 26, early = "A whole street of wandmakers, they say. One day.", text = "Thirteen wandmakers had their doors here. Ours is the one with a light in it." },
+	{ id = "hall", u = 0.800, v = 0.575, area = { "Area_hall" }, name = "The Guild Hall", below = 34, early = "The Guild of Wandmakers meets there. They don't open to a stool and a knife: bring a better cart.", way = "Over the river from the Lane. The carriage knows it.", text = "Wandmakers from everywhere, each with the best they have made. Come and look, and take somebody home to help." },
 	{ id = "oak", u = 0.372, v = 0.440, area = { "Area_oak" }, name = "The Falling Oak", below = 26, way = "Up the forest road past our cart, then right, where the leaves lie deep.", text = "It has been about to fall for ninety years. Stand on the other side." },
 	{ id = "wood", u = 0.245, v = 0.290, area = { "Area_wood" }, name = "The Walking Wood", below = 28, way = "Past the oak and keep on north. When the trees look familiar, you are there.", text = "They only move when you look away. Count them going in." },
 	{ id = "bridge", u = 0.690, v = 0.345, area = { "Area_bridge" }, name = "Grumbold's Bridge", below = -6, side = 128, way = "Out of the Lane by the top end, and follow the river up to the gorge.", text = "He throws things. Throw them back. He likes the company." },
@@ -25,6 +26,7 @@ function WM.known(id, d)
 	local stage = d.stage or 1
 	if id == "road" then return "been" end
 	if id == "lane" then return if stage >= 2 then "been" else "heard" end
+	if id == "hall" then return if stage >= 2 or (d.upgrades and (d.upgrades.cart2 or d.upgrades.cart3)) then "been" else "heard" end -- the Guild writes when the first cart is better than a stool
 	local log = d.flags and d.flags.missions and d.flags.missions[id]
 	if log and ((log.n or 0) > 0 or (log.tries or 0) > 0) then return "been" end
 	if (Balance.jobs.chapter[id] or 99) <= stage then return "heard" end
@@ -39,6 +41,7 @@ end
 function WM.can(id, d, others)
 	local how = WM.known(id, d)
 	if id == "road" or id == "lane" then return true end
+	if id == "hall" and how == "heard" then return false, "Not with that cart. The Guild will write." end
 	if how == "fog" then return false, "Nobody has told us the way." end
 	if how == "heard" then return false, "Not been yet. Ask at the night board, after dark." end
 	if d.phase == "Night" then return false, "Not tonight: the night board says where." end
