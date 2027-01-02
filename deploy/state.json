@@ -710,8 +710,8 @@
    "id": 80218964123803
   },
   "props_2": {
-   "hash": "ae3be7c489d0142dbdddac3d28269c30b571d403",
-   "id": 131294435243607
+   "hash": "afa70af2d0fb46f6009d2fad32afb720ddcbd8dd",
+   "id": 79008947430298
   },
   "props_3": {
    "hash": "7027be1393a5b215b6fdd760b828cf496183aeee",
@@ -818,8 +818,8 @@
    "id": 73806886832864
   },
   "town_16": {
-   "hash": "5ca64c511414cb5e18e9668e05328d976ad92886",
-   "id": 89370852337001
+   "hash": "7952d38c0d702d1bd655d3cd80e6241d352ef943",
+   "id": 107286013337768
   },
   "town_17": {
    "hash": "11806eac49ee417fba2158e8ed8062782d1608b0",
@@ -1076,20 +1076,36 @@
    "id": 109605891066178
   },
   "mate1": {
-   "hash": "5f415f48cdb891bb024db6162d7e2c4f167f66a0",
-   "id": 83635761290493
+   "hash": "48c9b5e81225060a61198d1d40b2f846c2182d66",
+   "id": 94246237815758
+  },
+  "mate1_far": {
+   "hash": "7a664a5317dac460d597173c293799f9a18484b6",
+   "id": 104728298217834
   },
   "mate2": {
-   "hash": "23dfd9cd678db33f49d7ba46698fee0e181ce7ef",
-   "id": 98840053186839
+   "hash": "7600fab38d71a4a2f6d42cd13030946257c7128c",
+   "id": 124757067507588
+  },
+  "mate2_far": {
+   "hash": "7ae26d5627557d9849f2f29a430520ebac1dc210",
+   "id": 101481132634669
   },
   "mate3": {
-   "hash": "8ef8a7f43d1945db873b6a8d233fe753b40d5ebc",
-   "id": 133435928553655
+   "hash": "e5db023eb18658da315eff987d7386061e91d347",
+   "id": 112281759936761
+  },
+  "mate3_far": {
+   "hash": "61cf2c665be05ced7c407d6517fd8f2c4002bde3",
+   "id": 77300621197050
   },
   "mate4": {
-   "hash": "713c3de86a0fefb7fbc124da8dff76c5a5b44ae2",
-   "id": 96865544077128
+   "hash": "2aac09b64296cc97edc0f4be224ca5b7c3ccdd68",
+   "id": 75010141869599
+  },
+  "mate4_far": {
+   "hash": "2e7665f0565e277e9c8daf8787de90448eeafe15",
+   "id": 113046947590040
   },
   "moll": {
    "hash": "7f28f717638cde8f59d77a91ea4e7d3fcdb953bc",
@@ -2265,5 +2281,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 96
+ "version": 97
 }
