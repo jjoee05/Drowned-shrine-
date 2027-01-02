@@ -50,6 +50,7 @@ return function(Kit)
 	end
 	land.mark("Exit", HEART[1] - 17, HEART[2] - 7, HEART[1], HEART[2]) -- for whoever has had enough
 	land.mark("HeartStone", HEART[1], HEART[2], 0, 0)
+	Set.lanternPole(kit, land.at(HEART[1] - 17, HEART[2] - 7, 200), { shadow = true, h = 8 }) -- as in every other place
 	for i = 1, 4 do land.mark("Arrive" .. i, HEART[1] - 12 + i * 2.6, HEART[2] - 15.5 + i * 0.6, HEART[1], HEART[2]) end
 	-- ───────── the hut: warm, lit, and a very long way off ─────────
 	local HUT = land.at(HX, HZ, 0)

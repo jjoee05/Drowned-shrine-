@@ -79,7 +79,7 @@ return function(Kit)
 		{ "tree_pale", 0.75, 1.15, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_pale", 0.6, 0.9, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_birch", 0.8, 1.2, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.2, colors = MOONLIT }, { "tree_pine", 0.7, 1, solid = V(2, 14, 2), sink = 0.3, lean = 0.1 } } })
 	-- the wood goes on up the hill all round, and its tops are the skyline; open only where the moon comes up
 	local function hill(a, b) return function(x, z) local R = math.sqrt(x * x + z * z) return R > a and R < b and not (math.abs(x) < 19 and z < 0) end end
-	for _, w in { { 104, 122, 58, 7.5, { { "pine_mid", 0.8, 1.25, sink = 0.6, lean = 0.1 }, { "pine_far", 0.8, 1.2, sink = 0.6, lean = 0.1 }, { "tree_pale", 0.7, 1.1, sink = 0.5, lean = 0.25 }, { "tree_dead", 0.8, 1.2, sink = 0.5, lean = 0.3 } } }, { 122, 141, 84, 6.5, { { "pine_far", 0.85, 1.5, sink = 0.8, lean = 0.1 }, { "pine_far", 0.7, 1.1, sink = 0.8, lean = 0.15 }, { "pine_far", 1.1, 1.7, sink = 0.8, lean = 0.08 } } }, { 98, 124, 9, 24, { { "cliff_real_b", 0.7, 1.1, sink = 2.4, lean = 0.4 } } }, { 96, 122, 60, 5, { { "fern", 1.2, 2 }, { "bush_brown", 0.8, 1.4, sink = 0.2 } } } } do
+	for _, w in { { 104, 122, 58, 7.5, { { "pine_mid", 0.8, 1.25, sink = 0.6, lean = 0.1 }, { "pine_far", 0.8, 1.2, sink = 0.6, lean = 0.1 }, { "tree_pale", 0.7, 1.1, sink = 0.5, lean = 0.25 }, { "tree_dead", 0.8, 1.2, sink = 0.5, lean = 0.3 } } }, { 122, 141, 84, 6.5, { { "pine_far", 0.85, 1.5, sink = 0.8, lean = 0.1 }, { "pine_far", 0.7, 1.1, sink = 0.8, lean = 0.15 }, { "pine_far", 1.1, 1.7, sink = 0.8, lean = 0.08 } } }, { 98, 124, 9, 24, { { "cliff_real_b", 0.7, 1.1, sink = 4.6, lean = 0.5 } } }, { 96, 122, 60, 5, { { "fern", 1.2, 2 }, { "bush_brown", 0.8, 1.4, sink = 0.2 } } } } do
 		Set.scatter(kit, land, { n = w[3], x0 = -142, x1 = 142, z0 = -142, z1 = 142, gap = w[4], keep = keep, region = hill(w[1], w[2]), list = w[5] })
 	end
 	Set.scatter(kit, land, { n = 9, x0 = -76, x1 = 76, z0 = -66, z1 = 66, gap = 24, keep = keep, region = function(x, z) return oval(x, z) > 1.55 and math.abs(x) > 20 end, list = { { "tree_birch", 0.75, 1, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.3, colors = MOONLIT } } })
@@ -137,6 +137,9 @@ return function(Kit)
 	end
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "glade path")
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	for _, p in kit.model:GetDescendants() do -- a boulder stood out of the slope over the way home as if it hung in the air (the PM, 2 Jan)
+		if p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "^cliff_real") and (p.CFrame.Position - O - V(19, 7, 109)).Magnitude < 9 then p:Destroy() end
+	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_glade")
 end

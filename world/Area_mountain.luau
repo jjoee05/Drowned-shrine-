@@ -35,9 +35,15 @@ return function(Kit)
 			local n = fbm(x, z, 26, 6)
 			if outside(x, z) > 27 then return nil end
 			if z > 132 then
-				if up < 0.7 then return "Slate", Land.mix("#5a5450", "#6b625a", 0.5 + n) end
+				local lie = 0 -- the lie of the hill, not of one facet: single dark shards lay all over the rock face
+				for a = 0, 5 do
+					local px, pz = x + math.cos(a * 1.047) * 9, z + math.sin(a * 1.047) * 9
+					local gx, gz = h(px + 4, pz) - h(px - 4, pz), h(px, pz + 4) - h(px, pz - 4)
+					lie += 8 / math.sqrt(64 + gx * gx + gz * gz) / 6
+				end
+				if lie < 0.8 or up < 0.5 then return "Slate", Land.mix("#5a5450", "#6b625a", 0.5 + n) end
 				return n > 0.1 and "Ground" or "Grass", if n > -0.12 then Land.mix("#ffffff", "#e8ddd2", 0.5 + n) else Land.mix("#5a4a3c", "#6b6240", 0.5 + n), if n > -0.12 then { skin = "ash" } else nil -- the dragon has been: burnt ground
-			elseif z > 6 then
+			elseif z > 17 then -- no snow blows in under the roof
 				-- the lie of the hill, not of one facet: that left angular holes in the snow and in the rock
 				local up2 = 0
 				for a = 0, 5 do
@@ -116,14 +122,14 @@ return function(Kit)
 	end
 	Set.walk(kit, land, at, 0.05, 0.93, "mountain route")
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
-	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return if fbm(x, z, 18, 3) > 0.1 then "mud" else "moss" end })
+	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return "mud" end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
 	-- nothing green lives up here: in the pass the cushions on the stones are caps of snow, in the burnt bowl, in the cave and under its roof there are none
 	for _, p in kit.model:GetDescendants() do
 		local moss = p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "__moss$")
 		if p:IsA("BasePart") and (moss or p:GetAttribute("Skin") == "leaves") then
 			local z = p.CFrame.Position.Z - O.Z
-			if z < 6 or p.CFrame.UpVector.Y < -0.3 then p:Destroy() elseif moss and z > 6 and z < 132 then
+			if z < 6 or p.CFrame.UpVector.Y < -0.3 then p:Destroy() elseif moss and z < 20 then p:Destroy() elseif moss and z < 132 then
 				p:SetAttribute("Skin", "snow")
 				p.Material = Kit.roblox.Enum.Material.Snow
 				p.Color = Kit.hex("#dbe2ee")
@@ -131,6 +137,18 @@ return function(Kit)
 		end
 	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
+	-- what lies round the farm is trodden ash with last year's leaves in it, grey: not the red floor of a wood
+	for _, p in kit.model:GetDescendants() do
+		local m = p:IsA("BasePart") and p:GetAttribute("Mesh")
+		if m and string.match(m, "^floor_mud") then p.Color = if string.match(m, "__litter$") then Kit.hex("#77757c") elseif string.match(m, "__soil$") then Kit.hex("#a7a6b2") else p.Color end
+	end
+	-- the teeth are of the roof's own stone: the lichen of a garden boulder does not grow in there
+	for _, p in kit.model:GetDescendants() do
+		if p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "^stalagmites") then
+			p:SetAttribute("Skin", "crag")
+			p.Color = Kit.hex("#5d5b5f")
+		end
+	end
 	-- the cave's roof is plain blocks between the crags: in the same photograph, but in full sun. Seen through the gaps over the mouth they were as white as snow
 	for _, p in kit.model:GetDescendants() do
 		if p:IsA("BasePart") and not p:GetAttribute("Mesh") and p:GetAttribute("Skin") == "crag" and p.Size.X > 30 then
