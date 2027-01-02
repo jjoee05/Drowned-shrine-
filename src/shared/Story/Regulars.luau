@@ -162,7 +162,7 @@ Regulars.list = {
 		tale = { "Somebody's paying for letters with no writing in. Beautiful paper. They all go to the Guild Hall.", "I delivered one. The door was open. There was dust all the way in, and no footprints, and it said 'thank you'.", "I don't go there now. I put them through the grate and I run. I'm GOOD at running.", "I kept one. It isn't blank! Hold it up to your lantern. It says, 'Are they still open?' It's about YOU." },
 		likes = { feather = "It's so LIGHT! I could run with that! I'm GOING to run with that!", dragon_tempest = "Ow! It bit me! I LOVE it!" } },
 	{ id = "hugh", name = "Hugh Meadows", first = "Hugh", trade = "Beekeeper", cover = "shepherd", kind = "m", age = 46, town = "Oakhanger", from = 1, mood = "tired", voice = "Never makes a sudden movement. Speaks at the speed of honey.",
-		wants = { "garden", "healing", "silence" }, deed = "bees", hello = "Nobody. Move. Quickly. Good. Evening.",
+		wants = { "garden", "healing", "silence" }, deed = "bees", hello = "Nobody. Move. Quickly. Good. Day.",
 		back = { "They're in. The hat. Tonight. They like. The hat.", "They know. You. Now. That's. Mostly. Good.", "It's a cold night. I've got. Four thousand. Up my. Sleeve. For the warm." },
 		dark = "They won't. Leave. Your lantern. They think. It's. Tuesday.", ask = "Do they ever sting you?",
 		tale = { "Only. When I. Lie.", "I told them. I was fine. About the. Farm. Eleven. Stings.", "So I. Told them. The truth. All of it. It took. Till morning. They. Sat with me.", "I sold. The farm. I kept. The bees. I don't. Feel. A single. Sting." },

@@ -526,6 +526,28 @@ while S.now() < SECONDS and serious() < 12 do
 	sync()
 	turn += 1
 	turn_ = turn
+	if process.env.WORDS then -- WORDS=1: every word that comes on the screen or over somebody's head, once, with the phase and what he owns (front: the sense sweep)
+		WORDS_ = WORDS_ or {}
+		local d = S.require("src/server/State.luau").data
+		local function read(i)
+			for _, c in i:GetChildren() do
+				if c:IsA("TextLabel") or c:IsA("TextButton") then
+					local t, up = c.Text, c
+					if type(t) == "string" and #t > 3 and string.find(t, "%a%a%a") and not WORDS_[t] then
+						local seen = true
+						while up and up ~= i do
+							if up:IsA("GuiObject") and up.Visible == false or up:IsA("LayerCollector") and up.Enabled == false then seen = false break end
+							up = up.Parent
+						end
+						if seen then WORDS_[t] = true print(`WORD {d.day}|{d.stage}|{d.cart}|{d.phase}|{string.gsub(t, "\n", " / ")}`) end
+					end
+				end
+				read(c)
+			end
+		end
+		read(W.playerGui)
+		read(ws)
+	end
 	-- DAYSHOT="bench:20,sold:70" : what is on the screen at those seconds, written as build/shots/day_<name>.json for tools/uishot/render.mjs --json (owner: day). Nobody presses anything at random then
 	for name, at in string.gmatch(process.env.DAYSHOT or "", "(%w+):(%d+)") do
 		if not SHOTS[name] and S.now() >= tonumber(at) then

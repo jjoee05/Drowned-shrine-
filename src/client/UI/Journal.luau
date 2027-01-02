@@ -74,7 +74,7 @@ end
 function LISTS.places(D, J)
 	local r = {}
 	for _, e in J.towns or {} do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = e.id, head = "Four towns" }) end
-	for _, e in J.almanac or {} do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = "almanac", head = "Things everybody knows" }) end
+	for _, e in upTo(J.almanac or {}, D.chapter or D.stage or 1) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = "almanac", head = "Things everybody knows" }) end
 	return r
 end
 function LISTS.story(D, J)
