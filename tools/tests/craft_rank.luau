@@ -7,14 +7,14 @@ local JOBS = { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon", "
 local function save(stage, sold, jobs, again, duels, found, orders)
 	local m, f = {}, {}
 	for i = 1, jobs do m[JOBS[i]] = { n = 1 + again } end
-	for i = 1, found do f["s" .. i] = true end
-	return { stage = stage, flags = { sold = sold, duels = duels, missions = m, foundShops = f }, guild = { rank = orders } }
+	for i = 1, found do f["m" .. i] = true end
+	return { stage = stage, flags = { sold = sold, duels = duels, missions = m, makers = f }, guild = { rank = orders } }
 end
 -- the road: shop step, wands sold, different nights won, each again, duels, dead shops, order points -> rank
 local road = {
-	{ "the first morning", save(1, 0, 0, 0, 0, 0, 0), 1 }, { "the first wands", save(1, 4, 1, 0, 0, 0, 0), 1 }, { "the wagon", save(2, 12, 1, 0, 0, 0, 0), 2 }, { "a door of our own", save(3, 22, 3, 0, 1, 0, 0), 2 },
+	{ "the first morning", save(1, 0, 0, 0, 0, 0, 0), 1 }, { "the first wands", save(1, 4, 1, 0, 0, 0, 0), 1 }, { "the wagon, every lamp in the lane lit the first evening", save(2, 12, 1, 0, 0, 13, 0), 2 }, { "a door of our own", save(3, 22, 3, 0, 1, 0, 0), 2 },
 	{ "a proper shop", save(4, 45, 4, 0, 2, 0, 0), 3 }, { "two floors", save(5, 70, 6, 1, 3, 0, 0), 3 }, { "the emporium", save(6, 100, 8, 1, 4, 0, 0), 4 }, { "a week of orders after it", save(6, 120, 8, 2, 5, 0, 60), 4 },
-	{ "all thirteen shops found", save(6, 130, 8, 3, 6, 13, 30), 5 }, { "or a month of orders, no dead shop", save(6, 200, 8, 5, 10, 0, 200), 5 },
+	{ "all thirteen lamps and a fortnight of orders", save(6, 130, 8, 3, 6, 13, 110), 5 }, { "or a month of orders, no lamp", save(6, 200, 8, 5, 10, 0, 200), 5 },
 }
 local was = 0
 for _, r in ipairs(road) do
@@ -38,11 +38,25 @@ for k = 1, 7 do
 		last = q.points
 	end
 end
-for _, bad in ipairs({ false, {}, { stage = "x", flags = 3, guild = "y" }, { stage = 99, flags = { sold = 0 / 0, duels = -4, missions = { oak = 1, wood = { n = "a" } }, foundShops = 5 }, guild = { rank = -50 } } }) do
+for _, bad in ipairs({ false, {}, { stage = "x", flags = 3, guild = "y" }, { stage = 99, flags = { sold = 0 / 0, duels = -4, missions = { oak = 1, wood = { n = "a" } }, makers = 5, mailN = "many" }, guild = { rank = -50 } } }) do
 	local ok, q = pcall(R.of, bad)
 	check(ok and q.n >= 1 and q.n <= 2 and q.points == q.points, "a broken save is an apprentice, not an error")
 end
 check(R.of(nil).n == 1, "no save")
+check(R.of({ flags = { mailN = 3 } }).from.helped == 6 and R.of({ flags = { mailN = 5000 } }).from.helped == 120, "work in other shops counts, up to a point")
 check(R.teach(4, 1) and R.teach(1, 5) and not R.teach(4, 2) and not R.teach(1, 1), "master and apprentice")
 print(if fails == 0 then "craft_rank: ok" else "craft_rank: " .. fails .. " FAILED")
 if fails > 0 then error("craft_rank") end
+-- the Guild's letter: once, on the right morning, and not before the old PM turns it on
+local L = require("../../src/shared/GuildLetter")
+local d = { phase = "Dawn", day = 3, stage = 1, upgrades = { cart2 = true }, flags = {} }
+assert(L.ON == false and not L.due(d), "the letter is off until the hall is open")
+L.ON = true
+assert(L.due(d), "the morning after the first better cart")
+assert(not L.due({ phase = "Dawn", day = 3, stage = 1, upgrades = {}, flags = {} }) and not L.due({ phase = "Day", day = 3, stage = 2, upgrades = {}, flags = {} }), "not before, not in the middle of the day")
+d.flags.guildLetter = "here"
+assert(not L.due(d) and L.lies(d), "it lies there")
+d.flags.guildLetter = "read"
+assert(not L.due(d) and not L.lies(d), "and never comes twice")
+L.ON = false
+print("guild letter: ok")

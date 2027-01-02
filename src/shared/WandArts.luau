@@ -60,7 +60,7 @@ function Arts.of(wand: any): any
 	st.cost = a.heavy.cost or 0.34 -- of the focus bar
 	st.refill, st.drain, st.stun, st.perfectMend, st.beatFocus = rune.refill or 1, rune.drain or 1, rune.stun or 0, rune.perfectMend or 0, (rune.focus or 0) + (a.light.focus or 0)
 	local core = Items.materials[wand and wand.core or "none"]
-	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
+	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, grade = wand and wand.grade or 30, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
 	cache[wand or BARE] = out
 	return out
 end
