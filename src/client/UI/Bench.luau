@@ -142,7 +142,7 @@ return function(ui, job)
 		return b
 	end
 	-- partners -----------------------------------------------------------------------------------------------
-	local rail = box(stage, 1860, 0, 380, 110, { anchor = { 1, 0 }, z = 6, name = "Partners" })
+	local rail = box(stage, 1860, 108, 380, 110, { anchor = { 1, 0 }, z = 6, name = "Partners" })
 	local function partners()
 		local c = (ui.data.crafting or {})[job.jobId]
 		local out = {}

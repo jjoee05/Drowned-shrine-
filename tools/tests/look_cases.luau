@@ -15,22 +15,22 @@ do
 	A.init()
 	assert(A.key == "Title")
 	patch({ phase = "Dawn" })
-	assert(near(Lighting.ClockTime, Moods.list.Dawn.clock), "the first morning is a cut")
+	assert(near(Lighting:GetAttribute("Hour"), Moods.list.Dawn.clock), "the first morning is a cut")
 	patch({ phase = "Day", customersLeft = 8 })
-	local last = Lighting.ClockTime
+	local last = Lighting:GetAttribute("Hour")
 	for left = 8, 0, -1 do -- the sun only ever goes forward through a shop day
 		patch({ customersLeft = left })
 		for _ = 1, 26 do
 			FAKE.run(0.5)
-			assert(Lighting.ClockTime >= last - 1e-6, `the sun ran back: {last} to {Lighting.ClockTime}`)
-			last = Lighting.ClockTime
+			assert(Lighting:GetAttribute("Hour") >= last - 1e-6, `the sun ran back: {last} to {Lighting:GetAttribute("Hour")}`)
+			last = Lighting:GetAttribute("Hour")
 		end
 	end
 	assert(near(last, Moods.list.DayLate.clock), "evening at the last customer, got " .. last)
 	for _, p in { "Closing", "Night", "Dawn", "Finale", "Ending" } do
 		patch({ phase = p })
 		FAKE.run(9)
-		assert(A.key == p and near(Lighting.ClockTime, Moods.list[p].clock), p)
+		assert(A.key == p and near(Lighting:GetAttribute("Hour"), Moods.list[p].clock), p)
 	end
 	patch({ phase = "Night" })
 	for _, a in { "oak", "wood", "bridge", "glade", "church", "cliffs", "mountain" } do

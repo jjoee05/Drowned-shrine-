@@ -1,40 +1,65 @@
---!nocheck
--- lune run tools/tests/night_sky   the unicorn's sky: forty nights of it flown by robots good, middling and hopeless
-local W = require("./missions_mock").world({ map = "Area_none", players = 1 })
-local Sky, NW, WM, WANDS = W.require("src/shared/night_sky.luau"), W.require("src/shared/NightWand.luau"), W.require("src/shared/WandMath.luau"), require("./night_wands")
-local R = require("@lune/roblox")
-local bad = 0
-local function ok(c, m) if not c then bad += 1 print("  FAIL " .. m) end end
-local sum = {}
-for _, who in { "good", "middling", "clumsy", "nohands", "holds" } do
-	for _, w in { "twig", "ash", "cinder" } do
-		local T, S, D, F, C, Lm, V = 0, 0, 0, 0, 0, 0, 0
-		local Q, G, K = 0, 0, 0
-		for seed = 1, 20 do
-			local lay = Sky.course(seed * 77, R.CFrame.new(100, 5, 50))
-			local st, wd, out = Sky.new(), Sky.wand(NW.of(WANDS[w], WM.combat(WANDS[w]))), {}
-			local t, low, ev = 0, 0, {}
-			local kinds = {}
-			for _, q in lay.sets do kinds[q.kind] = true end
-			while not st.done and t < 300 do
-				local i = if who == "nohands" then { x = 0, y = 0, hold = false } elseif who == "holds" then { x = 0, y = 0, hold = true } else Sky.pilot(st, lay, if who == "good" then 1 else 0.45 + 0.4 * math.sin(t * 1.3))
-				if who == "clumsy" then i.x = i.x * 0.6 + 0.5 * math.sin(t * 1.3) i.y = i.y * 0.6 + 0.5 * math.sin(t * 1.7) if math.sin(t * 1.1) > 0.7 then i.hold = not i.hold end end
-				if who == "middling" and math.sin(t * 0.9) > 0.75 then i.hold = not i.hold end
-				Sky.step(st, lay, i, wd, 1 / 40, out)
-				t += 1 / 40
-				if st.L < 0.05 then low += 1 / 40 end
-				for _, e in out do ev[e[1]] = (ev[e[1]] or 0) + 1 end
-				table.clear(out)
-				ok(st.x == st.x and st.y == st.y and math.abs(st.y) < 70, "in the sky " .. st.y)
-				if st.fell and who ~= "nohands" and who ~= "holds" then break end
-			end
-			T += t S += st.n / #lay.stars D += st.dunk F += if st.fell then 1 else 0 Lm += low V += st.s / t
-			C += ev.swoop or 0
-			Q += st.rings / #lay.rings G += st.fine / #lay.rings K += st.caught F += if st.done then 0 else 1
-			if who == "good" then ok(st.done and not st.fell, "a good rider gets there " .. seed .. " " .. w) end
-			for k = 2, #lay.pts do ok((lay.pts[k].Position - lay.pts[k - 1].Position).Magnitude < 11, "no jumps") end
-		end
-		print(string.format("%-9s %-7s %4.0f s  stars %3.0f%%  dunks %4.1f  swoops %4.1f  not there %2d/20  RINGS %3.0f%%  middle %3.0f%%  caught %4.1f  dark %4.1f s  speed %3.0f", who, w, T / 20, S * 5, D / 20, C / 20, F, Q * 5, G * 5, K / 20, Lm / 20, V / 20))
+-- lune run tools/tests/night_sky : no evening or night of the game may hand the engine an hour at which it blackens the sky, and never an afternoon without our own sky hanging. Owner: nights.
+local R, fs = require("@lune/roblox"), require("@lune/fs")
+local n = 0
+local function ok(v, why) n += 1; if not v then error("night_sky: " .. why, 2) end end
+local function signal() local f = {}; return { Connect = function(_, g) table.insert(f, g); return { Disconnect = function() end } end, Fire = function(_, ...) for _, g in f do g(...) end end } end
+local kids, attrs, added, removed = {}, {}, signal(), signal()
+local function thing(class)
+	local p = { ClassName = class, Name = class }
+	return setmetatable({}, { __index = p, __newindex = function(s, k, v)
+		if k == "Parent" then
+			local i = table.find(kids, s)
+			if v and not i then table.insert(kids, s); p.Parent = v; added:Fire(s) elseif not v and i then table.remove(kids, i); p.Parent = nil; removed:Fire(s) end
+		else p[k] = v end
+	end })
+end
+local L = { ChildAdded = added, ChildRemoved = removed }
+function L:GetAttribute(k) return attrs[k] end
+function L:SetAttribute(k, v) attrs[k] = v end
+function L:GetAttributeChangedSignal() return signal() end
+function L:FindFirstChild(x) for _, c in kids do if c.Name == x then return c end end return nil end
+function L:FindFirstChildOfClass(x) for _, c in kids do if c.ClassName == x then return c end end return nil end
+local Moods = require("../../src/shared/Moods")
+local function load(images)
+	table.clear(kids); table.clear(attrs)
+	local shared = { Moods = Moods, gen = { AssetIds = { images = images } }, vendor = { spr = "spr" }, LightPlan = { indoors = function() return false end }, Signal = { new = signal }, Net = {} }
+	local state, step, tele = { data = { phase = "Title", customersLeft = 0 }, changed = signal() }, nil, nil
+	local gs = { Lighting = L, RunService = { BindToRenderStep = function(_, _, _, f) step = f end }, Players = {}, UserInputService = { TouchEnabled = true, KeyboardEnabled = false }, GuiService = { IsTenFootInterface = function() return false end } }
+	gs.ReplicatedStorage = { WaitForChild = function(_, k) return shared end, Shared = shared }
+	local mods = { ["./ClientState"] = state }
+	shared.Net.on = function(k, f) if k == "Teleported" then tele = f end end
+	local parent = setmetatable({ WaitForChild = function(_, k) return k end }, { __index = function(_, k) return k end })
+	local src = fs.readFile("src/client/Atmosphere.luau")
+	local env = setmetatable({ script = { Parent = parent }, game = { GetService = function(_, k) return gs[k] or {} end }, workspace = { CurrentCamera = nil, FindFirstChild = function() end, GetAttribute = function() end, ChildAdded = signal(), ChildRemoved = signal() }, Instance = { new = thing }, Color3 = R.Color3, Vector3 = R.Vector3, CFrame = R.CFrame, Enum = R.Enum, warn = function() end,
+		task = { defer = function(f) f() end, spawn = function() end, delay = function() end, wait = function() end }, typeof = typeof, require = function(k) return if type(k) == "string" then mods[k] or {} else k end }, { __index = getfenv and getfenv() or _G })
+	for _, k in { "math", "string", "table", "pcall", "tostring", "tonumber", "type", "assert", "error", "setmetatable", "ipairs", "pairs", "select", "os", "print", "next" } do rawset(env, k, ({ math = math, string = string, table = table, pcall = pcall, tostring = tostring, tonumber = tonumber, type = type, assert = assert, error = error, setmetatable = setmetatable, ipairs = ipairs, pairs = pairs, select = select, os = os, print = print, next = next })[k]) end
+	local A = require("@lune/luau").load(src, { debugName = "Atmosphere", environment = env })()
+	A.init()
+	return A, state, function(k) tele(k) end, function(p, full) for k, v in p do state.data[k] = v end state.changed:Fire(p, full) end
+end
+local function skies() local c = 0 for _, k in kids do if k.ClassName == "Sky" then c += 1 end end return c end
+local IDS = { sky_ft = 1, sky_lf = 2, sky_bk = 3, sky_rt = 4, sky_up = 5, sky_dn = 6 }
+local A, _, go, patch = load(IDS)
+for key, m in Moods.list do
+	A.set(key, 0)
+	ok(L.ClockTime > 6 and L.ClockTime < 17, `{key}: the engine is told {L.ClockTime} and paints the sky black`)
+	ok(attrs.Hour == m.clock, key .. ": the real hour is lost")
+	if Moods.dark(m.clock) then
+		ok(skies() == 1, key .. ": an afternoon without our own sky is bright blue")
+		ok(L.Brightness <= m.bright * 0.5, key .. ": the sun is not turned down")
 	end
 end
-print(if bad == 0 then "SKY OK" else bad .. " failed")
+A.set("Area_wood", 0)
+local own = thing("Sky"); own.Name = "NightHeaven"; own.Parent = L
+ok(skies() == 1 and L:FindFirstChildOfClass("Sky") == own, "a night's own sky goes before the dusk")
+own.Parent = nil
+ok(skies() == 1, "and the dusk comes back after it")
+A.set(nil, 0)
+-- the first screen stands on the forest road and must have the forest road's light, whichever word comes first
+patch({ phase = "Demo", stage = 1, day = 1 }, true); ok(A.key == "Area_road", "the first screen has " .. tostring(A.key))
+go("Area_road"); patch({ phase = "Demo", stage = 1 }, true); ok(A.key == "Area_road", "the first screen, the road told first: " .. tostring(A.key))
+-- without our pictures: the old way
+A = load({})
+A.set("Area_wood", 0)
+ok(L.ClockTime == Moods.list.Area_wood.clock and skies() == 0, "without a sky of ours the clock must stay in the night")
+print(`night_sky: all good, {n} checks`)
