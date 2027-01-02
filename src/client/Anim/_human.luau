@@ -924,7 +924,7 @@ function H.new(persona)
 			end
 			if m.real and m.corners then sm += 0.40 * clamp(1 + sm * 3, 0, 1) end -- and the corners of the mouth do not hang
 			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
-				local up, dn = max(0, sm), max(0, -sm)
+				local up, dn = max(0, sm) * (if s.who and s.who.grin then s.who.grin else 1), max(0, -sm) -- grin: a small face has a small smile (PeopleWay)
 				local fk = m.faceK or 1
 				local cross, fear = joy.cross or 0, joy.fear or 0
 				dn *= 1 - 0.45 * cross - 0.60 * fear
