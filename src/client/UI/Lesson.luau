@@ -36,7 +36,8 @@ function Lesson.new(area, p, g)
 		Theme.stroke(knob, 4, C.shadow, 0.3)
 	end
 	-- Ambrose, over your shoulder: why this is done at all. Once at the beginning of each step
-	local why = What.WHY[g.kind]
+	local quiet = p.quiet == true -- the second wand: the ring and the hand, not a word, unless he gets no further
+	local why = if quiet then nil else What.WHY[g.kind]
 	local said, saidT = nil, 0
 	if why then
 		said = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(p.w / 2, 96), Size = UDim2.fromOffset(1120, 74), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 31, Parent = area })
@@ -64,6 +65,7 @@ function Lesson.new(area, p, g)
 	local MOUSE = { { "Slide your finger", "Move the mouse" }, { "Hold your finger on the pot", "Hold the button down on the pot" }, { "slide up", "drag up" }, { "Tap", "Click" } }
 	function l.say()
 		if not q then return nil end
+		if quiet and still < Lesson.STUCK and q.how ~= "stop" then return "" end
 		local str = if touch then q.touch else q.say
 		if mouse then for _, w in MOUSE do str = string.gsub(str, w[1], w[2]) end end
 		return str
@@ -89,7 +91,7 @@ function Lesson.new(area, p, g)
 			if saidT > 6.2 then said:Destroy() said = nil end
 		end
 		if not root.Visible or not q then return end
-		see(shown)
+		see(if quiet and still < Lesson.STUCK then shown * 0.75 else shown)
 		local a = place(nil, q.a)
 		local b = q.b and place(nil, q.b) or a
 		local where, size, lit, dir = a, 120, shown, Vector2.zero
