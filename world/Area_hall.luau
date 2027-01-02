@@ -121,10 +121,13 @@ return function(Kit)
 	kit:group("Tables", function()
 		local n = 0
 		for _, x in { -10, 10 } do
-			b(x - 1.9, x + 1.9, 2.85, 3.15, 15, 34, "WoodPlanks", "#6b4a30") for _, z in { 17, 24.5, 32 } do b(x - 1.4, x + 1.4, 0, 2.85, z - 0.2, z + 0.2, "Wood", DARK) end b(x - 0.2, x + 0.2, 0.9, 1.2, 17, 32, "Wood", DARK, NC)
+			b(x - 1.9, x + 1.9, 2.85, 3.15, 15, 34, "WoodPlanks", "#6b4a30") for _, z in { 17, 24.5, 32 } do -- sawbuck trestles
+				for _, q in { -1, 1 } do beam({ x - 1.6 * q, 0.1, z + 0.12 * q }, { x + 1.15 * q, 2.75, z + 0.12 * q }, 0.34, 0.5) end
+				b(x - 1.6, x + 1.6, 2.6, 2.88, z - 0.25, z + 0.25, "Wood", DARK, NC)
+			end beam({ x, 1.55, 16.2 }, { x, 1.55, 32.8 }, 0.3, 0.55) kit:solid(CF(x, 1.5, 24.5), V(3.6, 3, 19))
 			for _, s in { -3.3, 3.3 } do b(x + s - 0.6, x + s + 0.6, 1.45, 1.7, 15.6, 33.4, "WoodPlanks", "#5f422b") for _, z in { 17.4, 31.6 } do b(x + s - 0.5, x + s + 0.5, 0, 1.45, z - 0.15, z + 0.15, "Wood", DARK) end
 				for k = 0, 2 do n += 1 mark("Seat" .. n, x + s, 1.7, 18.5 + k * 6, if s < 0 then -90 else 90) end end
-			for k, z in { 19, 24.5, 30 } do if k == 2 then kit:prop("room_candelabra", CF(x, 3.15, z), nil, 0.8) else kit:prop("room_candlestick", CF(x, 3.15, z), nil, 1.1) end kit:light(CF(x, 5.6, z), { brightness = if k == 2 then 1.1 else 0.5, range = 14 }) end
+			for k, z in { 19, 24.5, 30 } do kit:prop("room_candlestick", CF(x, 3.15, z), nil, if k == 2 then 1.4 else 1.1) kit:light(CF(x, 5.6, z), { brightness = if k == 2 then 1.1 else 0.5, range = 14 }) end
 			for k = 1, 2 do kit:prop("room_goblet", CF(x + r(-1.2, 1.2), 3.15, 14 + k * 7 + r(-0.5, 0.5)), nil, 0.9) end
 		end
 	end)
@@ -148,7 +151,7 @@ return function(Kit)
 	kit:group("Library", function() -- the far left corner: the Guild's books and the boxes of every maker who ever was
 		for k = 0, 3 do prop("shop_bay_far", 30.6, 0, 65 + k * 8.5, 90) kit:solid(CF(30, 5.6, 65 + k * 8.5), V(2, 11.2, 8.3)) end
 		prop("room_table", 24.5, 0, 78, 0, 1, { 3.6, 3, 3.6 }) prop("room_armchair", 24, 0, 73.6, 170, 1, { 2.8, 3, 2.8 }) kit:prop("room_candelabra", CF(24.5, 3, 78), nil, 0.8) kit:light(CF(24.5, 5.6, 78), { brightness = 1.2, range = 14 })
-		for i = 0, 2 do lamp(25.6, SIDE - 0.9, 65 + i * 10.5, 1.5, 20) end
+		lamp(25.6, SIDE - 0.9, 71, 2, 26)
 	end)
 
 	kit:group("TradingRoom", function() -- the arm at +X: a low warm room, three tables with a cloth
@@ -157,7 +160,7 @@ return function(Kit)
 		S.leaded(kit, CF(55.5, 4, 48) * A(0, -90, 0), 10, 7, 3, { step = 2.2, frame = DARK })
 		b(31, 56, 13.5, 13.8, 35, 61, "WoodPlanks", "#5f4630") for _, z in { 39, 44.5, 50, 55.5 } do b(31.5, 55, 12.5, 13.5, z - 0.4, z + 0.4, "Wood", DARK, NC) end
 		for i = 0, 5 do for _, q in { { 36.05, 180 }, { 59.95, 0 } } do kit:prop("inner_panel", CF(33.9 + i * 3.84, 0, q[1]) * A(0, q[2], 0), nil, 1.6) end end for _, z in { 37.9, 41.2, 54.8, 58.1 } do kit:prop("inner_panel", CF(54.95, 0, z) * A(0, 90, 0), nil, 1.37) end for i = 0, 2 do kit:prop("inner_panel", CF(54.95, 0, 44.6 + i * 3.4) * A(0, 90, 0), nil, 1.3) end
-		kit:prop("inner_rug", CF(44, 0.05, 48) * A(0, 90, 0), nil, 1.1) kit:prop("room_picture", CF(38, 7.2, 59.9), nil, 1.4) kit:prop("room_picture", CF(50, 7.2, 36.1) * A(0, 180, 0), nil, 1.4)
+		kit:prop("inner_rug", CF(44, 0.05, 48) * A(0, 90, 0), nil, 1.1) kit:prop("room_picture", CF(44, 6.6, 59.9), nil, 1.6)
 		for i, q in { { 44, 48 }, { 38, 41 }, { 50.5, 55 } } do
 			local x, z = q[1], q[2]
 			b(x - 2.6, x + 2.6, 2.8, 3.05, z - 1.7, z + 1.7, "Wood", "#6b4a30") for _, sx in { -2.2, 2.2 } do for _, sz in { -1.3, 1.3 } do b(x + sx - 0.2, x + sx + 0.2, 0, 2.8, z + sz - 0.2, z + sz + 0.2, "Wood", DARK) end end
@@ -190,11 +193,18 @@ return function(Kit)
 		b(-30.9, -30.6, 3, 9.4, 67, 76.4, "WoodPlanks", "#6b4a30") for _, z in { 67, 76.4 } do b(-31, -30.4, 0, 10, z - 0.25, z + 0.25, "Wood", DARK) end b(-31, -30.2, 9.4, 9.9, 66.6, 76.8, "Wood", DARK, NC)
 		kit:prop("hall_papers", CF(-30.58, 6.2, 71.7) * A(0, -90, 0)) mark("Board", -30.55, 6.2, 71.7, -90) mark("BoardSpot", -26.4, 0, 71.7, 90)
 		lamp(-27.5, SIDE - 0.9, 72, 1.1, 16) lamp(-27.5, SIDE - 0.9, 85, 1.2, 18) for _, q in { { -41, 74.5 }, { -51, 95 } } do kit:post(CF(q[1], 4.6, q[2]), 0.3, 9.2, "Wood", DARK) kit:prop("lantern_hang", CF(q[1] + 0.9, 9.4, q[2]), nil, 1) S.beam(kit, V(q[1], 9.3, q[2]), V(q[1] + 1.1, 9.5, q[2]), 0.2, 0.2, "Wood", DARK, NC) kit:light(CF(q[1] + 0.9, 7, q[2]), { color = "#ffb870", brightness = 2.2, range = 24 }) end
+		-- across the yard the backs of two houses, somebody still up in each
+		for i, q in { { -62, 76, 13, 10, 8 }, { -64, 93, 12, 11, 9 } } do
+			local F = CF(q[1], 0, q[2]) * A(0, -90, 0)
+			S.storey(kit, F, q[3], q[4], 5, S.TIMBER[i], S.PLASTER[i + 1], { wins = 2, kind = "a", lit = i == 1 })
+			S.storey(kit, F * CF(0, q[4], -0.7), q[3] + 0.6, q[5], 5.5, S.TIMBER[i], S.PLASTER[i + 1], { wins = 2, kind = "b", lit = i == 2 })
+			S.roofGable(kit, F * CF(0, q[4] + q[5], -0.7), q[3] + 0.6, 6, 50, S.TILES[i], { win = true, lit = i == 1 })
+		end
 		prop("real_barrel", -35.5, 0, 72.6, 20, 1, { 2.4, 3.4, 2.4 }) prop("real_crate", -38, 0, 72.4, 8, 1, { 2.4, 2.4, 2.4 }) kit:prop("real_sack", CF(-36.9, 0, 75), nil, 1) prop("real_well", -54, 0, 76, 0, 1, { 4, 3, 4 })
 	end)
 
 	kit:group("Banners", function() -- from the hammers, down both sides of the nave
-		for i = 1, 7 do for _, s in { -1, 1 } do kit:prop("hall_banner", CF(s * 16.2, 25, i * 12) , { colors = { cloth = ({ "#5a2233", "#23405a", "#2f4a36" })[(i - 1) % 3 + 1] } }, 0.82) end end
+		for i = 1, 7 do for _, s in { -1, 1 } do kit:prop("hall_banner", CF(s * 16.2, 25, i * 12) , { colors = { cloth = ({ "#a03a50", "#3f6f9c", "#4f7f5a" })[(i - 1) % 3 + 1] } }, 0.82) end end
 	end)
 	kit:group("Lights", function()
 		for i, z in { 18, 48, 74 } do kit:prop("chandelier", CF(0, 30, z), nil, if i == 2 then 2 else 1.7) kit:post(CF(0, 37.2, z), 0.12, 14.6, "Metal", C.iron, NC) kit:light(CF(0, 20.5, z), { brightness = 2.6, range = 52, shadow = i ~= 2, color = "#ffce9e" }) end
