@@ -150,17 +150,13 @@ Items.upgrades = {
 	{ id = "guild_ledger", name = "Ledger with a lock", cost = 2800, stage = 6, effect = { pay = 0.3 }, desc = "The certificate pays better when the sums are legible." },
 	{ id = "lamp", name = "Light a lamp on Lantern Lane", cost = 1500, stage = 6, effect = { offer = 0.02, rep = 4 }, repeatable = 1.35, desc = "One of the dead ones. The street remembers who lit it." },
 }
--- supplies sold through the catalogue; max = per day
+-- supplies sold through the catalogue; max = per day. Only what does something: since luck makes the wand (30 Dec) rope, resin, brass and moonwater were good for nothing, and sold all the same until 2 Jan
 Items.supplies = {
 	{ id = "s_ash", mat = "ash", n = 2, cost = 8, stage = 1, max = 4, name = "Two lengths of ash" },
 	{ id = "s_feather", mat = "feather", n = 2, cost = 9, stage = 1, max = 4, name = "Two owl feathers" },
-	{ id = "s_rope", mat = "rope", n = 1, cost = 4, stage = 1, max = 3, name = "A coil of rope" },
-	{ id = "s_resin", mat = "resin", n = 2, cost = 6, stage = 1, max = 3, name = "Two lumps of resin" },
 	{ id = "s_jam", mat = "jam", n = 1, cost = 7, stage = 2, max = 2, name = "A pot of plum jam" },
-	{ id = "s_brass", mat = "brass", n = 2, cost = 14, stage = 2, max = 3, name = "A handful of brass" },
 	{ id = "s_birch", mat = "birch", n = 2, cost = 26, stage = 2, max = 3, name = "Two lengths of birch" },
 	{ id = "s_oak", mat = "oak", n = 2, cost = 28, stage = 2, max = 3, name = "Two lengths of oak" },
-	{ id = "s_moonwater", mat = "moonwater", n = 2, cost = 30, stage = 3, max = 2, name = "Two vials of moonwater" },
 	{ id = "s_willow", mat = "willow", n = 2, cost = 64, stage = 3, max = 3, name = "Two lengths of willow" },
 	{ id = "s_whisker", mat = "whisker", n = 1, cost = 48, stage = 4, max = 3, name = "A whisker, no questions" },
 	{ id = "s_yew", mat = "yew", n = 1, cost = 70, stage = 4, max = 4, name = "A length of churchyard yew" },
