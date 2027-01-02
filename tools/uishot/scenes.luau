@@ -121,6 +121,7 @@ L.walkcore = long(bench("core", "willow", "phoenix", "leaf", 3.1))
 L.walkbind = long(bench("bind", "birch", "dragon_tempest", "leaf", 5.2))
 L.walkflick = long(bench("flick", "oak", "phoenix", "leaf", 3))
 -- the hand games in the room (UI/PlayView). play_<step>_<cart or shop 1..8>, _new = with the card that teaches it. The picture behind comes from tools/play_film
+local LESSON = 1
 local function hands(step, level, teach) return function(W)
 	local Play = W.require("src/shared/CraftPlay")
 	W.mods["src/client/CraftStage"] = { open = function() return true end, work = function() end, done = function() return true end, beat = function() return false end, pixel = function() return nil end, close = function() end, over = function() end, burst = function() end, say = function() end, shake = function() end,
@@ -129,9 +130,18 @@ local function hands(step, level, teach) return function(W)
 			return { S = 4, M = id, g = {} }
 		end, play = function() return true end, live = function() return true end }
 	boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = level >= 2, cart3 = level >= 3 }, stage = if level > 3 then level - 2 else 1 })
+	if teach == "lesson" then
+		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "none", design = { rune = "none", handle = "cord", length = 11 }, steps = { step }, tutorial = true })
+		return W.step(1.2 + LESSON)
+	end
 	W.fire("CraftBegin", { jobId = "j7", wood = "oak", core = "phoenix", design = { rune = "leaf", handle = "resin", length = 11 }, steps = { step } })
 	W.step(if teach then 1.9 else 4.2)
 end end
+-- the very first wand, with the hand of light (UI/Lesson): lesson_<step>_<tenths of a second>. The picture behind: PLACE=Workcart lune run tools/play_film "carve:1:none:1:finger@0.7" ...
+for _, id in { "carve", "core", "bind", "flick" } do for _, at in { 7, 15, 25 } do L["lesson_" .. id .. "_" .. at] = function(W)
+	LESSON = at / 10
+	hands(id, 1, "lesson")(W)
+end end end
 for _, id in { "core", "bind", "flick" } do for i = 1, 8 do L["play_" .. id .. "_" .. i] = hands(id, i) L["play_" .. id .. "_" .. i .. "_new"] = hands(id, i, true) end end
 L.luck = function(W)
 	local UI = boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = true }, stage = 1, materials = { ash = 6, feather = 3, oak = 2 }, flags = { wandsMade = 6 } })
@@ -269,6 +279,13 @@ L.dayletter = function(W) -- the sheet alone, as large as it is held up (client/
 	W.require("src/client/DayLetter").write(f)
 	W.step(0.5)
 end
+-- the very first seconds (client/FirstSteps) and the empty screen of the first day (Shared/FirstDay)
+for _, k in { "look", "walk" } do L["first_" .. k] = function(W)
+	W.controls.context = "play"
+	if k == "walk" then W.require("src/shared/FirstDay").TURN = -1 end
+	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to your cart", players = {} }, function() W.step(1.3) end)(W)
+end end
+L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
 L.hudlegend = hud({ phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 10, objective = "Make wands: 0 of 2. Then ring the bell", flags = { missions = { oak = { n = 1, tries = 1 } } } }, function(W) local C = W.require("src/client/DayChapter.luau") C.ask("oak") W.step(4.6) end) -- home from a legend (day)
 L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)

@@ -133,6 +133,8 @@ function Carve:step(dt, inp)
 		for _, q in self.knots do
 			if q.on and (was - q.x) * (self.at.X - q.x) <= 0.0001 or q.on and abs(self.at.X - q.x) < 0.05 then k = q break end
 		end
+		if not k and self.met and self.met.on and abs(was - self.met.x) < 0.07 and abs((inp.u or self.at.X) - self.met.x) < 0.3 then k = self.met end -- a finger lifted to tap the knot no longer pushes against it: it is at the knot all the same, and the tap must count
+		self.met = k or (if self.met and self.met.on then self.met else nil)
 		if k then
 			self.at = V2(k.x + (if was > k.x then 0.05 else -0.05), 0)
 			if not k.seen then k.seen = true self:say("knot", { p = AXIS + V3(k.x, 0, 0) }) end
