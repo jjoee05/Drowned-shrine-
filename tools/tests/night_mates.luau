@@ -87,10 +87,17 @@ Duel.step(me) w.run(4.5)
 ok(duel and duel.b and duel.state == "fight", "and it begins: " .. tostring(duel and duel.state))
 blows = 0
 local C = req("Combat")
-local hp = 100
+local hp, seq = 100, 0
 for i = 1, 140 do
 	w.run(0.5)
-	if duel and duel.state == "fight" and i % 3 == 0 then C.struck(oswin, 9, me, {}) end
+	if duel and duel.state == "fight" and i % 2 == 0 then -- with the very presses the phone sends: a cast, and what it hit
+		seq += 1
+		local from = P.root(me).Position
+		local at = oswin.part.Position + w.env.Vector3.new(0, 3.2, 0)
+		w.send(me, "Cast", { origin = from, dir = (at - from).Unit, charge = 0, seq = seq, beat = 1, perfect = false })
+		w.run(0.15)
+		w.send(me, "MissionInput", "hit", { seq = seq, id = oswin.part:GetAttribute("EnemyId"), at = oswin.part.Position + w.env.Vector3.new(0, 3.2, 0) })
+	end
 	if duel and duel.a then hp = math.min(hp, duel.a.hp) end
 	if not duel or duel.state == "over" then break end
 end
