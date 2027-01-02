@@ -56,7 +56,7 @@ return {
 	pip = { age = 0.05, weight = 0.22, male = false, pace = 5.4, voice = { 2, 3, 1.15 } },
 	-- the players as others see them (tools/player_bodies.py): each walks as the one he was made from
 	mate1 = { age = 0.00, weight = 0.25, male = true, pace = 4.54, voice = { 1, 3, 1.08 } },
-	mate2 = { age = 0.14, weight = 0.30, male = true, pace = 4.50, voice = { 7, 2, 1.1 } },
+	mate2 = { age = 0.00, weight = 0.35, male = true, pace = 4.62, voice = { 1, 3, 1.07 } },
 	mate3 = { age = 0.00, weight = 0.50, male = true, pace = 4.50, voice = { 1, 2, 1 } },
 	mate4 = { age = 0.00, weight = 0.25, male = false, pace = 4.36, voice = { 2, 3.5, 1.14 } },
 } :: { [string]: { age: number, weight: number, male: boolean, pace: number, voice: { number } } }

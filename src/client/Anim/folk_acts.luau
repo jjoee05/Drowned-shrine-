@@ -1581,6 +1581,63 @@ function F.build(H)
 			end
 		end
 	end
+	-- AT THE TRADING TABLE (front, 2 Jan; client/HallPose). The cloth is 3.1 high and its edge 1.3 before him; the other sits 6 studs away
+	local function atcloth(T, c, k) -- k: how far his hands have come up from his knees
+		A.sit(T, c)
+		local t = c.at
+		T.crx -= (0.20 + 0.03 * sin(t * 0.7)) * k
+		to(T, "R", k, -0.30, -0.24, -1.24, 1, -0.5, 0.3)
+		to(T, "L", k, -0.34, -0.24, -1.14, 1, -0.5, 0.3)
+		wrist(T, "R", -0.1, -0.4, 0.2)
+		wrist(T, "L", -0.1, -0.4, 0.2)
+	end
+	function A.tradesit(T, c) -- forearms on the cloth, a little forward, weighing what lies there
+		atcloth(T, c, ss(0, 0.7, c.at))
+	end
+	function A.casepeer(T, c) -- bent to a glass, one hand in the other before him: behind his back they would come through a cloak
+		A.idle(T, c)
+		local t = c.at
+		local k = pulse(t, 0, 0.7, 8.6, 9.6)
+		local side = sin(t * 0.55) * k
+		T.hrx -= 0.20 * k
+		T.crx -= 0.26 * k
+		T.hz += 0.16 * k
+		T.crz += 0.05 * side
+		T.nrz += 0.10 * side
+		T.nry += 0.12 * side
+		T.lid -= 0.25 * k
+		T.brR += 0.35 * k
+		to(T, "R", k, -0.42, -1.00, -0.55, 1, -0.2, 0.5)
+		to(T, "L", k, -0.46, -1.06, -0.50, 1, -0.2, 0.5)
+		wrist(T, "R", 0.2, 0.2, 0.5)
+		wrist(T, "L", 0.2, 0.2, 0.5)
+	end
+	function A.tradeseal(T, c) -- the seal goes down on the cloth: up, down hard, held
+		atcloth(T, c, 1)
+		local t = c.at
+		local up, dn = pulse(t, 0, 0.22, 0.28, 0.42), pulse(t, 0.3, 0.44, 0.75, 1.1)
+		to(T, "R", up, -0.1, 0.35, -1.15, 1, -0.5, 0.3)
+		to(T, "R", dn, -0.3, -0.35, -1.45, 1, -0.3, 0.3)
+		wrist(T, "R", 0.3 * dn, 0.2, 0.9)
+		T.crx -= 0.12 * dn
+		T.nrx -= 0.12 * dn
+	end
+	function A.tradeshake(T, c) -- half up from the stool, the hand across the table, three good shakes
+		atcloth(T, c, 1)
+		local t = c.at
+		local k, g = pulse(t, 0, 0.55, 1.75, 2.45), pulse(t, 0.35, 0.65, 1.6, 1.85)
+		local s = sin((t - 0.65) * 13) * pulse(t, 0.6, 0.75, 1.3, 1.6)
+		T.hy += 0.55 * k
+		T.hz -= 0.90 * k
+		T.hrx -= 0.22 * k
+		T.crx -= 0.22 * k
+		T.nrx += 0.35 * k -- the eyes stay on the other's face
+		to(T, "R", k, -0.70, 0.30 + 0.14 * s, -1.74, 0.7, -1, 0.3)
+		wrist(T, "R", 0.05 + 0.2 * s, lerp(-0.4, 0.08, k), 0.15 + 0.45 * g)
+		to(T, "L", k, -0.20, -0.28, -1.00, 1, -0.3, 0.3) -- the other hand bears on the cloth
+		T.smR += 0.5 * k
+		T.smL += 0.5 * k
+	end
 	function A.sitdoze(T, c) -- asleep in a chair by the fire (the old Master of the hall, front chat 2 Jan): the chin goes down, he catches himself, he goes back under
 		A.sit(T, c)
 		local t = c.at

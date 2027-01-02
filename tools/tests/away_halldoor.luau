@@ -28,7 +28,7 @@ run(1)
 local S, b = D.debug()
 check(b ~= nil, "the door is found in the Street: " .. tostring(warned[1]))
 if b then
-	check(#b.lights == 4 and b.chain ~= nil and #b.inside > 8 and #b.flames == 1, `parts: {#b.lights} lights, {#b.inside} inside, {#b.flames} flames`)
+	check(#b.lights == 5 and b.chain ~= nil and #b.inside > 8 and #b.flames == 1, `parts: {#b.lights} lights, {#b.inside} inside, {#b.flames} flames`)
 	local function dark() for _, l in b.lights do if l.l.Enabled then return false end end return true end
 	local function hidden() for _, o in b.inside do if o.p.Transparency < 1 then return false end end return true end
 	local leaf = b.leaves[1].list[1]

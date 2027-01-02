@@ -108,12 +108,12 @@ function SkinRig:tint()
 	end
 	self:shadow(true)
 end
-local FLAT = { brow = true, button = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true, locks = true, sash = true }
+local FLAT = { brow = true, button = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true, locks = true, sash = true, edge = true, hem = true, belt = true, buckle = true, placket = true }
 function SkinRig:shadow(on) for n, p in self.skin do p.CastShadow = on and not FLAT[string.match(n, "^%a+")] end end
 -- NEAR AND FAR (31 Dec, client/Speed): a person is 47,000 triangles, a third of them hair, fingers and brows nobody can see across the lane, and every shadow drew them all again.
 -- near = within arm's reach and a bit: every piece throws its shadow. Further off the clothes and the hat do it. fine = fingers, single hairs, a face that moves. shade = throws a shadow at all
 local BODY = { suit = true, robe = true, robetop = true, skirt = true, trousers = true, breeches = true, jumper = true, costume = true, waist = true, tunic = true, cloak = true, shawl = true, hat = true, boots = true, vboots = true, ladyboots = true, dungaree = true, bodice = true, sleeve = true, coat = true, wool = true }
-local TINY = { browhair = true, button = true, locks = true, cuffr = true, cuffl = true, tape = true, fringe = true }
+local TINY = { browhair = true, button = true, locks = true, cuffr = true, cuffl = true, tape = true, fringe = true, placket = true, buckle = true, edge = true }
 local FACE = { Jaw = true, EyeR = true, EyeL = true, LidR = true, LidL = true, BrowR = true, BrowL = true, MouthR = true, MouthL = true, CheekR = true, CheekL = true }
 function SkinRig.small(n: string): boolean return FACE[n] == true or string.find(n, "^Thumb") ~= nil or string.find(n, "^Index") ~= nil or string.find(n, "^Middle") ~= nil or string.find(n, "^Ring") ~= nil or string.find(n, "^Pinky") ~= nil end
 function SkinRig:detail(near: boolean, fine: boolean, shade: boolean)
