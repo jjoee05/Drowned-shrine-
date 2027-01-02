@@ -50,7 +50,7 @@ local function build()
 	list.Name = "Levels"
 	list.AnchorPoint, list.Position = Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0)
 	local NIGHTS = { { "oak", "The Falling Oak" }, { "wood", "The Walking Wood" }, { "bridge", "The Bridge Troll" }, { "glade", "The Unicorn" }, { "church", "The Drowned Bell" }, { "cliffs", "The Last Ember" }, { "dragon", "The Dragon" } }
-	local rows = n + 4 + #NIGHTS
+	local rows = n + 5 + #NIGHTS
 	list.Size = UDim2.new(0, 340, 0.92, 0)
 	list.CanvasSize = UDim2.fromOffset(0, 52 * rows + 46)
 	list.ScrollBarThickness, list.BorderSizePixel, list.ScrollingDirection = 6, 0, Enum.ScrollingDirection.Y
@@ -78,6 +78,9 @@ local function build()
 		b.Name = "Night" .. i
 		b.Activated:Connect(function() Net.send("Tour", "night:" .. e[1]) show(false) end)
 	end
+	local hall = button("The Guild Hall (to try things)", 40 + (rows - 2) * 52, 46, list, Color3.fromRGB(74, 48, 24))
+	hall.Name = "Hall"
+	hall.Activated:Connect(function() Net.send("Tour", "hall") show(false) end)
 	local home = button("My game (put it back)", 40 + (rows - 1) * 52, 46, list, Color3.fromRGB(34, 60, 40))
 	home.Name = "Home"
 	home.Activated:Connect(function() Net.send("Tour", "home") show(false) end)

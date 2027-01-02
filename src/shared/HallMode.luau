@@ -12,6 +12,7 @@ if game:GetService("RunService"):IsServer() then
 		end
 		HallMode.on = HallMode.note ~= nil and HallMode.note.kind == "hall"
 	end
+	workspace:SetAttribute("HallTest", if HallMode.on and HallMode.note.test ~= nil then true else nil) -- the owner's test hall (server/HallTest)
 	workspace:SetAttribute("Hall", HallMode.on)
 else
 	local t = os.clock()

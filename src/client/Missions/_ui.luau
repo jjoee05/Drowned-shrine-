@@ -53,7 +53,7 @@ function Ui.hint(o)
 	local f, destroy = holder(w, 74, 150, "pop")
 	local wood = Theme.wood(f, 0, 0, w, 74, { tone = "dark", seed = 4, nails = false, corner = 10 })
 	if o.action then button(wood, o.action, 48, 37) end
-	local l = Theme.text(wood, o.text or "", 88, 0, w - 104, 72, { font = F.body, size = 31, color = C.paperLight, v = "m", scaled = true, min = 22, z = 8 })
+	local l = Theme.text(wood, o.text or "", 94, 0, w - 108, 72, { font = F.body, size = 31, color = C.paperLight, v = "m", scaled = true, min = 22, z = 8 })
 	return { destroy = destroy, text = function(t) l.Text = t end, pulse = function() Theme.pop(f, 1.08, 0.2) end }
 end
 -- how one leans: a knob that goes from side to side, and the words of the thing in your hands. → { destroy, at(k) } k = -1..1: where your own stick is, once you have moved it

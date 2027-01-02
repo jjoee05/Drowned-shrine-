@@ -902,7 +902,7 @@ function Amber:step(dt, inp)
 	local v = if inp.u then (if inp.down then clamp(inp.v * 2.2, -1, 1) else 0) else clamp(inp.sy or 0, -1, 1)
 	self.w = near(self.w, -v * 3.4, dt, 9)
 	self.roll += self.w * dt
-	local pull = (0.95 + 0.75 * self.pace) * (1 - 0.35 * self.set) * (1 - 0.4 * self.easy)
+	local pull = (0.75 + 0.6 * self.pace) * (1 - 0.35 * self.set) * (1 - 0.6 * self.easy) -- it ran away faster than an eye and a thumb can follow on a phone that is a little behind (2 Jan)
 	self.phi += (pull * sin(self.phi) + self.w + 0.55 * self.pace * sin(t * 0.9 + self.s) + 0.3 * sin(t * 2.3)) * dt
 	local a = abs(self.phi)
 	if t > 0.7 then
@@ -1260,6 +1260,7 @@ function Stitch.new(c)
 	for i = 1, self.n do self.holes[i] = { side = if i % 2 == 0 then 1 else -1, y = 0.95 + 2.5 * (i - 1) / (self.n - 1), dx = self.r(0, 0.28) } end
 	self.par = 2 + self.n * 0.85
 	self.closed = {}
+	self.pace_ = 3.2 -- small holes close together: on a stick the hand goes half as fast as at the candles
 	self.prompt = "{press} on each shining hole, from the bottom up"
 	return self
 end
@@ -1278,7 +1279,7 @@ function Stitch:step(dt, inp)
 	self:tick(dt, inp)
 	if self.i <= self.n then
 		local h = self:hole(self.i)
-		self:pull(dt, inp, { h }, 0.55)
+		self:pull(dt, inp, { h }, 0.8)
 		if press(self, inp) then
 			local d = self:off(h)
 			if d < 0.23 * (1 + 0.6 * self.easy) then

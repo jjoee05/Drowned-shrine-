@@ -321,6 +321,26 @@ for k, s in { d2dawn = { "Dawn", 2, 1, 8, "Make wands: 0 of 2. Then ring the bel
 end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
+-- the three moments of the first night, over pictures of it (--bg): what is on the screen with them. Owner: nights
+local function nightOne(action, words, lean, ring) return function(W)
+	hud({ phase = "Night", day = 1, stage = 1, chapter = 1, coins = 2, players = {}, objective = "", mission = { id = "oak", title = "The Falling Oak" } }, function(_, H)
+		H.objective(if lean then "Ride it down the mountain" else "Cut down the oak")
+		local Ui = W.require("src/client/Missions/_ui")
+		if lean then Ui.lean().at(-0.6) end
+		if action then Ui.hint({ action = action, text = words }) end
+		if ring then
+			local T = W.require("src/client/UI/Theme")
+			local f = T.box(Ui.stage(), 0, 0, ring[3], ring[3], { anchor = { 0.5, 0.5 }, corner = 0.5, name = "Ring" })
+			f.BackgroundTransparency = 1
+			f.Position = W.env.UDim2.fromScale(ring[1], ring[2])
+			T.stroke(f, 6, T.hex("#ffe2a8"), 0.15)
+		end
+		W.step(1.5)
+	end)(W)
+end end
+L.night1walk = nightOne("Move", "Walk up to the oak", nil, { 0.512, 0.42, 44 })
+L.night1cut = nightOne("Cast", "Hold: aim at the light", nil, { 0.503, 0.47, 76 })
+L.night1ride = nightOne(nil, nil, true)
 L.hudlegend = hud({ phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 10, objective = "Make wands: 0 of 2. Then ring the bell", flags = { missions = { oak = { n = 1, tries = 1 } } } }, function(W) local C = W.require("src/client/DayChapter.luau") C.ask("oak") W.step(4.6) end) -- home from a legend (day)
 L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)
 	H.toast({ text = "A new core for the shelf: oak heart-grain.", tone = "good", icon = "wand" })
@@ -501,6 +521,17 @@ local function person(k) return function(W)
 end end
 L.person, L.personnew, L.personteach = person(), person("new"), person("teach")
 L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
+for nm, on in { hallcard = true, hallcardshut = false } do L[nm] = function(W) -- the owner's test hall
+	boot(W, { phase = "Hall", players = two, flags = {} })
+	W.env.workspace.GetAttribute = function(_, k) return if k == "HallTest" then true else nil end
+	W.player.GetAttribute = function(_, k) return if k == "TourOK" then true else nil end
+	W.player.GetAttributeChangedSignal = function() return { Connect = function() end } end
+	local Card = W.require("src/client/HallCard")
+	Card.start()
+	W.step(0.3)
+	if on then W.ev(Card.gui:FindFirstChild("Tab", true), "Activated"):Fire() end
+	W.step(1)
+end end
 L.titlehall = function(W) W.require("src/shared/HallWay").TITLE = true L.title(W) end
 local crowd = {}
 for i, nm in { "Jo", "Marlow", "Sorrel_the_Unready", "Ann", "Hob", "Dora", "Kit", "Bess", "Wren", "Ezra", "Hugh", "Fenella" } do crowd[tostring(i)] = { name = nm, coat = (i - 1) % 4 + 1, ready = false, hp = 100, maxHp = 100, down = false, where = "Area_hall" } end
@@ -572,6 +603,7 @@ L.mapfirst = map({ phase = "Day", day = 1, stage = 1, chapter = 1, players = { [
 local DAY2 = { phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 8, objective = "Make wands: 0 of 2. Then ring the bell", materials = { ash = 2, oak = 1, feather = 1 }, upgrades = { cart2 = true }, players = { ["1"] = two["1"] }, wands = {}, flags = { firstMade = true, firstWand = true, missions = { oak = { n = 1, tries = 1 } }, patterns = { twig = 1 } } }
 for _, t in { "today", "signs", "people", "places", "story", "wands", "woods" } do L["new_" .. t] = function(W) boot(W, table.clone(DAY2)) W.fire("Open", "Journal", { tab = t }) W.step(1.6) end end
 L.new_map = map(table.clone(DAY2))
+for k, v in { shop1 = { upgrades = {} }, shop3 = { upgrades = { cart2 = true, cart3 = true } }, shop4 = { upgrades = { cart2 = true, cart3 = true }, stage = 2, chapter = 2, coins = 90 }, shop5 = { upgrades = { cart2 = true, cart3 = true }, stage = 5, chapter = 5, coins = 900 } } do L["new_" .. k] = function(W) local d = table.clone(DAY2) for a, b in v do d[a] = b end boot(W, d) W.fire("Open", "Catalogue", {}) W.step(1.8) end end
 L.new_shop = function(W) boot(W, table.clone(DAY2)) W.fire("Open", "Catalogue", {}) W.step(1.8) end
 L.mapday2 = map({ phase = "Dawn", day = 2, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 1, tries = 1 } }, moot = { ["1"] = 1 } } }) -- the morning after the first night, when the map is first given
 L.mapday2wood = function(W) L.mapday2(W) local q = W.panel().root:FindFirstChild("Place_wood", true) W.ev(q, "Activated"):Fire() W.step(0.4) end

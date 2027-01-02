@@ -277,6 +277,19 @@ if LAST then
 		return { day = 30, stage = 6, coins = 4000, rep = 80, materials = mats, wands = {}, upgrades = {}, flags = { dragonDone = 28, opened = 29, firstMade = true, forged = true } }, true
 	end
 end
+local FROMDAY = tonumber(process.env.FROMDAY) -- FROMDAY=4: the days before are played by the server alone, quickly, and the real save of that morning is opened here (front: the sense sweep, later days)
+if FROMDAY then
+	local P = Mock.new({ seed = 3, modules = Bots.missions(nil, 0.85), quiet = true })
+	P.boot()
+	local early, D0 = Bots.team(), P.require("src/server/State.luau").data
+	Bots.add(P, early, "Jo", { skill = 0.72 })
+	while D0.day < FROMDAY and P.now() < 9000 do P.run(1) end
+	P.run(5)
+	local kept = P.require("src/server/Save.luau").collect()
+	print(`FROMDAY {D0.day}, {math.floor(P.now())} s played: stage {D0.stage}, {D0.coins} coins`)
+	assert(D0.day >= FROMDAY and kept, "the early days never ended")
+	S.require("src/server/Save.luau").load = function(id) S.require("src/server/Save.luau").key = "shop_" .. id return kept, true end
+end
 -- FROM="2" : a saved game at that stage is brought back (2 = the wagon in town, 3 = the first real shop ...), to look at its screens with DAYSHOT. Owner: hands
 local FROM = tonumber(process.env.FROM)
 if FROM then
@@ -287,7 +300,7 @@ if FROM then
 	end
 end
 if REAL == "ending" then S.require("src/server/Night.luau").finale = function() return true end end
-for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72, newGame = if LAST or FROM then false else nil }) end
+for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72, newGame = if LAST or FROM or FROMDAY then false else nil }) end
 local first = team.bots[1]
 if REAL and not LAST then
 	local Night = S.require("src/server/Night.luau")

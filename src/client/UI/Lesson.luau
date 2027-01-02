@@ -75,7 +75,11 @@ function Lesson.new(area, p, g)
 	function l.debug() return q, shown end
 	function l.step(dt, live)
 		t += dt
-		q = if live then What.of(g) else nil
+		q = if live then What.of(g, not touch) else nil
+		-- the later games have ways of their own (what an obedient player does with them: tools/tests/craft_lessons); to the eye they are these
+		if q then
+			if q.how == "pull" or q.how == "lead" then q.how = "drag" elseif q.how == "flick" then q.how = "go" elseif q.how == "wait" then q.how, q.off = "press", true end
+		end
 		if q and touch and q.how == "go" then q.how, q.a, q.b = "press", q.b, nil end -- a finger does not travel: it taps the thing itself
 		if q and q.key ~= key then key, t, still = q.key, 0, 0 end
 		if q and q.learned then known[q.key] = true end

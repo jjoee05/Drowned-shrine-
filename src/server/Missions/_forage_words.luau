@@ -5,7 +5,7 @@
 local W: any = {}
 W.lines = {
 	goals = {
-		find = "Fill the bag. There's no hurry. Something out here isn't as it was, if you care to look",
+		find = "Gather what glints",
 		more = "Head for the lantern when you've had enough",
 		full = "That's everything worth bending down for. Back to the lantern",
 		leave = "Back to the lantern",
@@ -14,6 +14,7 @@ W.lines = {
 		"You ask first. Nobody says no.", "There's a beetle on it. The beetle is staying.", "It comes up with a small sigh, like a cork.", "Good straight grain, and a slug, who is moved.",
 		"Under it there's a smaller one, hiding.", "Your knees say it's the last one. They said that last time.", "It has been waiting for somebody to notice it.", "The moss closes up behind it, politely.",
 	},
+	odd_hint = "Something out here isn't as it was. Have a look round, if you care to.",
 	full_bag = "The bag is full. It says so, by tearing slightly.",
 	crow_near = "The crow walks round you once, like somebody buying a horse.",
 	crow_gift = "It puts something down by your boot, and pretends it was there before.",

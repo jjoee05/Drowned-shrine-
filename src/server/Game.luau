@@ -361,6 +361,7 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
+	Cast.goal("closing", {}, "Close for the night") -- it is bought: "Buy the shop: 260 coins" stood there through everything that is said on the doorstep
 	D.flags.hook = from -- the chapter that has ended has one more thing to show (alone)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
@@ -741,6 +742,7 @@ local function day()
 		for _, w in D.wands do table.insert(shelf, w) end
 		DayFit.open(rng, Customers.today or {}, shelf, D.chapter, { match = WandMath.match, wants = Wants.list, give = DayMix.give, regular = function(c) local q = c.regular and Regulars.byId[c.regular] return q and q.wants end })
 		D.flags.pairBy, D.flags.pairThing = DayFit.alike(shelf)
+		D.flags.pairWood = nil -- what the first of the two bought at the LAST wedding is nobody's wish today
 	end
 	if kindRats then DayRats.start() elseif kindWant then DayChores.start(kindWant) end
 	Customers.runDay()
@@ -1174,6 +1176,11 @@ local function owner(p: Player): boolean
 end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
+	if to == "hall" then -- the test hall, a server of its own (server/HallTest). First everything back as it was, so that his own shop is what is written down when he leaves
+		if tourHome then Game.tour(p, "home") end
+		task.spawn(function() require("./HallTest").go(p) end)
+		return
+	end
 	local roads = { road = 1, road2 = 2, road3 = 3 }
 	local cart = nil
 	if type(to) == "string" and roads[to] then to, cart = 1, roads[to] end
