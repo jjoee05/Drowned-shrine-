@@ -494,6 +494,7 @@ end
 local cues = {}
 function cues.combat(d)
 	Combat.active = d.on == true
+	if Controls.fight then Controls.fight(Combat.active) end
 	if not Combat.active then
 		lowerWard()
 		chargeFrom = nil

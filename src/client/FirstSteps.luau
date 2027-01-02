@@ -93,7 +93,7 @@ function M.step(dt, canvas, view)
 	local cam = workspace.CurrentCamera
 	local free = Controls.context == "play" and Camera.mode == "play" and not Camera.uiMode
 	local d = ClientState.data
-	if d.tut ~= "come" then
+	if First.tut(d) ~= "come" then
 		turned, gone, lastLook, lastAt = 0, 0, nil, nil
 	elseif free and cam then
 		local l = cam.CFrame.LookVector
@@ -107,7 +107,8 @@ function M.step(dt, canvas, view)
 			lastAt = p
 		end
 	else lastLook, lastAt = nil, nil end
-	local want = if free then First.step(d, turned, gone) else nil
+	local title = require("./DayChapter")
+	local want = if free and not (title.due and title.due()) then First.step(d, turned, gone) else nil -- never under the chapter's name
 	local seen, size = view()
 	if want ~= now and out > 0.02 then out = max(0, out - dt * 4) -- the old one goes first
 	elseif want ~= now then

@@ -512,6 +512,7 @@ local live = {}
 local spent, nextLog = { server = 0, client = 0 }, 0
 local turn = 0
 local SHOTS = {}
+local castless = nil
 if process.env.DAYSHOT then MONKEY = false end
 while S.now() < SECONDS and serious() < 12 do
 	if S.now() >= nextLog then
@@ -547,6 +548,15 @@ while S.now() < SECONDS and serious() < 12 do
 		end
 		read(W.playerGui)
 		read(ws)
+	end
+	if DEVICE == "touch" and not SHOTS.nocast then -- a phone that is told to cast must have a button for it (2 Jan 2027: on the first evening there was none). Owner: hands
+		local Fight, Ctl = W.require("src/client/Combat"), W.require("src/client/Controls")
+		if Fight.active and Ctl.context == "play" then
+			local has = false
+			for _, n in Ctl.buttonsNow() do has = has or n == "Cast" end
+			castless = if has then 0 else (castless or 0) + 1
+			if castless > 8 then SHOTS.nocast = true table.insert(W.errors, "a phone in a fight without a Cast button, phase " .. tostring(W.require("src/client/ClientState").data.phase)) end
+		end
 	end
 	-- DAYSHOT="bench:20,sold:70" : what is on the screen at those seconds, written as build/shots/day_<name>.json for tools/uishot/render.mjs --json (owner: day). Nobody presses anything at random then
 	for name, at in string.gmatch(process.env.DAYSHOT or "", "(%w+):(%d+)") do
