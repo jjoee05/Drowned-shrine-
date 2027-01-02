@@ -29,7 +29,7 @@ end
 local function stand(i: number)
 	local e = now[i]
 	local m = Maps.marker(if i == 1 then "RingA" else "RingB", MAP)
-	if m and e.p.Parent then Players.teleport(e.p, m) end
+	if m and e.p.Parent then Players.teleport(e.p, m * CFrame.new(0, 0, 3)) end
 end
 local function hold(on: boolean) for i = 1, 2 do local e = now[i] if e and e.p.Parent then e.p:SetAttribute("SpeedMul", if on then 0 else nil) end end end
 local function apart() -- nobody fights any more
