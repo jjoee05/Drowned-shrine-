@@ -230,6 +230,7 @@ function T.start(Saves, Room)
 	if not T.owner then return end
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
 	if Desk then (require(Desk) :: any).tour = true end
+	-- the Board: Tilda's seats and Oswin's asking (T.seats) go through the real server/Hall: what he tries here is what everybody gets
 	task.delay(6, function() -- the first time, by itself: what this place is, and where to begin
 		for _, p in Players.list() do if T.is(p) then require("./Cast").toast("hall_say", {}, "This is the hall to try things in. TEST on the left has everything; begin with Show me the next.", "info", "bell", { p }) end end
 	end)
