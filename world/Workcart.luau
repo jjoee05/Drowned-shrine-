@@ -184,6 +184,9 @@ return function(Kit, NAME, WAGON)
 	for _, x in { -16, 3, 21, 39 } do kit:light(at(x, G + 8, -24), { color = "#a9bbea", brightness = 1.5, range = 60 }) end
 	for _, x in { -6, 13, 32 } do kit:light(at(x, G + 9, -39), { color = "#8fa3d8", brightness = 1.3, range = 60 }) end
 	grow("real_signpost", 13.6, 0, -18.2, 150, 1)
+	-- for whom we work: they stand by the post and wait. Which of them is there says server/InspectStage.waiting: Ambrose alone on the first day, later as many as are in the queue; in the morning nobody (bodies: characters, art/models/still_people)
+	for i, w in { { "still_ambrose", 7.0, -15.2, 160 }, { "still_baker", 7.9, -15.4, 165 }, { "still_lamplighter", 5.4, -16.6, 152 }, { "still_tinker", 19.0, -17.4, 205 } } do kit:group("Wait" .. i, function() grow(w[1], w[2], 0, w[3], w[4], 1) end) end
+	grow("real_lantern", 6.3, 0, -13.9, 60, 1.15) kit:light(at(6.6, G + 3.0, -12.9), { color = "#ffb46b", brightness = 2.2, range = 30 }) -- the light they came by, set down at their feet: one sees their faces by it
 	grow("real_lantern", 14.7, 0, -17.2, 20, 1.3) kit:light(at(14.7, G + 2.4, -16.6), { color = "#ffb46b", brightness = 1.8, range = 34 })
 	crowd({ "pine_far", "oak_far", "pine_far" }, 22, -84, 108, -98, -70, 0.9, 1.25, 11)
 	crowd({ "bracken_real_a", "fern_real", "grass_real", "bush_real_a", "grass_real", "bracken_real_b", "bush_real_b" }, 20, -28, 50, -19, -12.5, 0.8, 1.15, 3.6)
