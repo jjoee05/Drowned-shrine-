@@ -236,6 +236,10 @@ function Players.touch(p: Player) -- they did something: not away
 	local i = infos[p]
 	if i then i.active = os.clock() end
 end
+function Players.awake(p: Player, seconds: number): boolean -- has walked or pressed something in so many seconds
+	local i = infos[p]
+	return i ~= nil and os.clock() - i.active < seconds
+end
 -- everybody who is really here: somebody who has not moved or pressed anything for three minutes is not waited for
 function Players.present(): { Player }
 	local r, t = {}, os.clock()
