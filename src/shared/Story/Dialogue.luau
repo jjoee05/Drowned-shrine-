@@ -75,7 +75,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "warm", anim = "nod", text = "The other three are carrying it. I've seen families like that." },
 	},
 	c2_dawn1 = {
-		{ speaker = "brack", mood = "jolly", anim = "greet", text = "MORNING! Brack, Constable. That noise was only me knocking. Is the door all right? You've no door. Good!" },
+		{ speaker = "brack", mood = "jolly", anim = "greet", text = "EVENING! Brack, Constable. That noise was only me knocking. Is the door all right? You've no door. Good!" },
 		{ speaker = "brack", mood = "worried", first = { anim = "lookback", secs = 1.6 }, text = "Now. The Hushed. Folk who gave something up for quiet: their warmth, their name. They come at NIGHT, and they put lamps out." },
 		{ speaker = "brack", mood = "proud", show = "Far", text = "So keep that lantern lit. If the road goes dark from the far end, one lamp at a time, that's not weather. Wands out.", choices = {
 			{ id = "want", text = "Who else is out there?", reply = { { speaker = "brack", mood = "worried", text = "A gentleman called Crake. He collects wands off people he's beaten. He says good evening first." } } },

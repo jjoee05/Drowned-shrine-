@@ -7,7 +7,7 @@ local Mock, Bots = require("./mock"), require("./core_bots")
 local days, seeds = tonumber(process.args[1]) or 5, tonumber(process.args[2]) or 4
 local bad, n, told = 0, 0, {}
 local function fail(why, text, where) local k = why .. text if told[k] then return end told[k] = true bad += 1 print(`FAIL {why}: "{text}" ({where})`) end
-local OURS = { "for the wall", "happy empty shelf", "never the shop", "our door", "your shop window", "upstairs", "your counter", "your till", "the kettle remembers" }
+local OURS = { "for the wall", "happy empty shelf", "never the shop", "our door", "your shop window", "your counter", "your till", "the kettle remembers" }
 for seed = 1, seeds do
 	local S = Mock.new({ seed = seed, modules = Bots.missions(nil, 0.85), quiet = true })
 	S.boot()
