@@ -1035,7 +1035,7 @@ function Customers.runDay()
 		local kept = false
 		for _, q in line do kept = kept or q.picked ~= nil end
 		if served > 0 and #Line.free() == 0 and kept and not e.picked and not Crafting.busy() and e.case.special == nil then -- nothing left for him, but somebody behind him has his already
-			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? On this road? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? Already? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
 			task.wait(1.6)
 			table.remove(line, 1)
 			leave(e)
@@ -1049,7 +1049,7 @@ function Customers.runDay()
 			Economy.day.customers = served
 			Net.all("Sound", "reveal_good")
 			Cast.toast("sold_out_day", {}, "SOLD OUT! Every last one.", "good", "star")
-			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? On this road? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? Already? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
 			task.wait(3)
 			-- THE LAST DAY COMES ALL THE SAME (31 Dec): the Inspector stood at the end of this list and was sent home with it, whenever we had sold out before his turn; then nothing ever ended, day after day
 			local last = nil

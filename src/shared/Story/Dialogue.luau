@@ -142,7 +142,7 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "warm", text = "So catch them, and throw them back. In ninety years nobody's thought of it." },
 	},
 	won_bridge = {
-		{ speaker = "narrator", text = "There is a rock on the doorstep. It has been washed. There is a note tied round it, in very large writing." },
+		{ speaker = "narrator", text = "There is a rock where the customers stand. It has been washed. There is a note tied round it, in very large writing." },
 		{ speaker = "grumbold", mood = "jolly", text = "THIS ONE IS FOR YOU TO KEEP AT YOUR HOUSE. THEN WHEN YOU COME YOU CAN BRING IT. THEN I CAN THROW IT." },
 		{ speaker = "pip", mood = "dry", anim = "nod", text = "I've got to print that. 'Local bridge makes friend.' It'll run for a week." },
 	},
