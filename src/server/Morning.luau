@@ -8,6 +8,7 @@ local Split = require(Shared.SplitSim)
 local State = require("./State")
 local Players = require("./Players")
 local Economy = require("./Economy")
+local Cast = require("./Cast")
 local InspectStage = require("./InspectStage") -- the stump and the furnace must stay in the world while somebody works at them
 local Morning = {}
 Morning.jobs = {
@@ -61,6 +62,16 @@ local function done(p, d)
 	q = math.clamp(q, 0, 1)
 	if os.clock() - o.at < j.least then q = 0 end
 	for id, n in j.pay(q) do Economy.give(id, n) end
+	if o.job == "split" then -- what the stump promises: new wood brings luck, to every wand of this morning
+		local f = State.data.flags
+		local n = Split.lengths(q)
+		local was = if type(f.log) == "table" and f.log.day == State.data.day then f.log.n else 0
+		if n > was then
+			f.log = { day = State.data.day, n = n }
+			State.patch({ flags = f })
+		end
+		Cast.toast("log_luck", {}, if n == 3 then "Three lengths of fresh wood. Today's wands will be much luckier." elseif n == 2 then "Two lengths of fresh wood. Today's wands will be luckier." else "One length of fresh wood. A little luck for today's wands.", "good", "wand", { p })
+	end
 end
 function Morning.start()
 	Net.on("Morning", function(p, d)
