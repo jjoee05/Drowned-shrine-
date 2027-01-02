@@ -4,6 +4,15 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 13:15, old PM: round judged; VERSION 99 IS OUT and Jamie has been asked to play the first fifteen minutes from "Start again". Merged: Day ed8724ef (33; clashed with Hands in the purse line of `Hud`: Day's "of N coins" kept), Characters 880dc30b (5), Hands c1d2d716 (3), Nights 08259a47 (3). Every test good. In the next publish (100). Everything I listed as weak at 12:30 was mended inside forty minutes:**
+
+- **DAY**: "Ambrose counts ten coins onto the cloth and you take them"; "Your next cart: 14 of 16 coins"; walk to the light: it is your cart. TAKEN.
+- **CHARACTERS**: `first_faces.jpg`: Pip is a girl of ten with a small smile of her own: that is a person now, the best face in the game. Ambrose carries the stub of a candle. `sale_minute.jpg`: the customer takes the wand, tries it, is pleased, pays: sixteen moments, and one can read his face in each. TAKEN. Faults: (1) Wat's suit is the clay again: lumps at the chest and sleeves, no lapel edge, blue blotches in its shadows; Bess's blouse beside him is sewn and shows how it should be; (2) both of them look DOWN in half the pictures: when pleased with a wand one looks at the maker.
+- **HANDS**: the second wand by the ring alone, words only for somebody stuck, nobody taught from day two. TAKEN.
+- **NIGHTS**: the first ride shows how one leans, every night hint names its button. TAKEN. Still owed: the five-line plan for the first night led like the first day.
+
+**Now, until Jamie has played:** the sweep from minute fifteen to sixty. Each chat: one sheet of pictures of its part of that stretch (first night; day two; the third cart; the ride to town; the wagon in the lane; the first real shop) as a NEW player meets it, with every line of words that appears. I read them as a stranger.
+
 **2 Jan 12:25, old PM: THE FIRST LESSON HOLDS. Round judged: Day dc869c10 (22), Hands 7c462c38 (4), Characters 9507b4e1 (5) merged, every test good. In the next publish (99), and I am telling Jamie to play the first quarter of an hour from "Start again" on the title.**
 
 `first_lesson_sheet.jpg`, all twelve at full size, read as a stranger: you wake on the ruts with the cart's lantern ahead; "Slide here to look around" with a thumb of light; "Push up here to walk to the light"; Pip waving, Ambrose at the cart; Shape the wood; Catch the core; Dip the handle; The first spell; "Somebody else has seen your light" with 14 coins and the next cart's price; the bigger cart; the signpost at dusk. Each picture has one thing to do and says it in one line. Nothing on screen before its turn. This is what was asked for at 09:37, built by three chats in two and a half hours. Thank you.
