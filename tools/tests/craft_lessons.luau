@@ -118,6 +118,7 @@ for _, hz in { 2, 2.5, 3, 4, 6 } do
 		ok(t < 12, `bellows, {hz} presses a second: {math.floor(t)} s at the fire`)
 	end
 end
+local WHO = { "does nothing", "only presses", "only pushes up" }
 -- nobody is kept: whoever finds out nothing at all, or only presses, or only pushes, comes to the end of every game
 for _, kind in { "carve", "catch", "dip", "candles", "tug", "weave", "brand", "birds", "amber", "cups", "grow", "mend", "stitch", "stars", "collar", "charm", "rebirth", "heart", "spiral", "silver", "surge" } do
 	for how = 1, 3 do
@@ -128,7 +129,7 @@ for _, kind in { "carve", "catch", "dip", "candles", "tug", "weave", "brand", "b
 			g:step(1 / 60, { sx = 0, sy = if how == 3 then 1 else 0, press = how == 2 and k % 15 == 0 or nil })
 			t += 1 / 60
 		end
-		ok(g.done and t < 75, `{kind}: whoever {({ "does nothing", "only presses", "only pushes up" })[how]} is kept for {math.floor(t)} s`)
+		ok(g.done and t < 75, kind .. ": whoever " .. WHO[how] .. " is kept for " .. math.floor(t) .. " s")
 	end
 end
 print(if bad == 0 then `craft_lessons: all good, {n} checks` else `craft_lessons: {bad} of {n} FAILED`)
