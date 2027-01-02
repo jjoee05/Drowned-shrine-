@@ -184,7 +184,7 @@ local dialT, dialNight, dialTop, dialLow = 0.2, 0, C.dusk, C.lantern
 local SKY = {
 	Dawn = { 0.12, 0, "#7d8fc9", "#ffc48a" }, Day = { 0.5, 0, "#5f8fc4", "#e8d9b4" }, Closing = { 0.9, 0, "#4d4a86", "#f08a4a" }, Night = { 0.5, 1, "#0f1830", "#33487a" }, Finale = { 0.5, 1, "#1b0f2e", "#7a4b9c" }, Ending = { 0.1, 0, "#7d8fc9", "#ffd9a0" },
 }
-local WORD = { Dawn = "Morning", Day = "Open", Closing = "Closed", Night = "Night", Finale = "Tonight" }
+local WORD = { Hall = "Evening", Dawn = "Morning", Day = "Open", Closing = "Closed", Night = "Night", Finale = "Tonight" }
 local function topRight()
 	sky = Kit.dial(canvas, 0, 0, 148)
 	sky.pos = 0
@@ -227,7 +227,7 @@ local function stepTopRight(dt)
 		sky.set(dialT, dialNight, dialTop, dialLow)
 	end
 	put(sky.word, "Text", if d.phase == "Day" and DayKinds.WORD[d.dayKind] then DayKinds.WORD[d.dayKind] else WORD[d.phase] or "")
-	put(sky.num, "Text", "Day " .. tostring(math.max(1, d.day or 1)))
+	put(sky.num, "Text", if d.phase == "Hall" then "The Hall" else "Day " .. tostring(math.max(1, d.day or 1)))
 	local rank = player:GetAttribute("Rank")
 	if rank ~= sky.rank then -- my own rank in the Guild: a seal on the rim of the day
 		sky.rank = rank
@@ -238,7 +238,8 @@ local function stepTopRight(dt)
 	local up = margin.y - (1 - visible) * 300
 	put(sky.frame, "Position", UDim2.new(1, right - 148, 0, up))
 	-- purse
-	local coins = d.coins or 0
+	local coins = if d.phase == "Hall" then Hud.hallCoins or 0 else d.coins or 0 -- in the hall: what is in my own save (Net "HallMe"), not what this server calls a shop
+	put(purse.frame, "Visible", d.phase ~= "Hall" or Hud.hallCoins ~= nil)
 	if purse.shown == nil then purse.shown, purse.goal = coins, coins end
 	if coins ~= purse.goal then
 		local diff = coins - purse.goal
@@ -336,11 +337,18 @@ end
 -- ── party ───────────────────────────────────────────────────────────────────────────────────────────────────
 local party = {}
 local partyOrder = {}
+local function along() -- in the Guild Hall twelve people are not a party: only those who sit in my carriage
+	if ClientState.data.phase ~= "Hall" then return nil end
+	local id = tostring(player.UserId)
+	for _, q in ClientState.data.parties or {} do if table.find(q.members, id) then return q.members end end
+	return {}
+end
 local function lockets()
 	local seen = {}
+	local mine = along()
 	for _, p in Players:GetPlayers() do
 		local i = Me.infoOf(p)
-		if i then
+		if i and (not mine or table.find(mine, tostring(p.UserId))) then
 			seen[p] = true
 			local e = party[p]
 			if e and e.coat ~= i.coat then
@@ -906,6 +914,11 @@ function Hud.init()
 	end)
 	Settings.changed:Connect(function(key) if key == "textSize" then fit() elseif key == "subtitles" and not Settings.get("subtitles") then Hud.subtitle() end end)
 	Net.on("Toast", Hud.toast)
+	Net.on("HallMe", function(m) 
+		local first = Hud.hallCoins == nil
+		Hud.hallCoins = type(m) == "table" and tonumber(m.coins) or nil
+		if first then purse.shown = nil end -- he had them already: nothing to count up
+	end)
 	Net.on("Hurt", function(h) if type(h) == "table" then Hud.hurt(h.amount, h.from) end end)
 	ClientState.changed:Connect(fromState)
 	Players.PlayerRemoving:Connect(function() task.defer(lockets) end)

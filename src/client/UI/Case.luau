@@ -13,9 +13,10 @@ return function(ui, d)
 	local page = Theme.slate(root, 1130, 0, 710, 1000, { tone = "cream", seed = 22, mug = false, stain = false, z = 2, name = "Page" })
 	local top = box(page, 0, 0, 710, 1000, { z = 3, name = "About" })
 	local sig, tiles = nil, {}
+	local story, turn, shelf = false, nil, nil
 	local function about()
 		local w = e.wand
-		local s = `{e.name}|{e.rank}|{w and w.id}|{w and w.grade}|{w and w.maker}`
+		local s = `{story}|{e.name}|{e.rank}|{w and w.id}|{w and w.grade}|{w and w.maker}`
 		if s == sig then return end
 		sig = s
 		Theme.clear(top)
@@ -26,15 +27,27 @@ return function(ui, d)
 			text(top, if d.mine then "Make a wand in your shop and it hangs here for the whole hall to see." else "Nothing hangs here yet.", 48, 176, 614, 120, { font = F.body, size = 34, color = C.inkSoft, wrap = true })
 			return
 		end
-		WandPage(top, w, { rank = if e.best then nil else e.rank, short = d.mine })
+		WandPage(top, w, { rank = if e.best then nil else e.rank, short = d.mine, story = story })
 	end
 	about()
+	if e.wand then -- the page has two sides
+		turn = Theme.brassButton(page, if d.mine then 400 else 30, if d.mine then 490 else 786, if d.mine then 270 else 650, if d.mine then 94 else 92, { name = "Story", text = "Its story", size = if d.mine then 32 else 36, color = "dark", z = 6, on = function()
+			story = not story
+			about()
+			Theme.label(turn).Text = if story then "What it is" else "Its story"
+			if shelf then
+				shelf.Visible = not story
+				turn.Position = if story then UDim2.fromOffset(30, 786) else UDim2.fromOffset(400, 490)
+			end
+		end })
+	end
 	Theme.closeButton(root, 1800, 40, function() ui.close() end)
 	local out = Theme.brassButton(root, 1160, 892, 650, 88, { name = "Away", text = "Step back", action = "Back", color = "dark", size = 34, z = 6, on = function() ui.close() end })
 	p.first = out
 	if d.mine and #own > 0 then
-		text(page, "Hang another one here", 48, 526, 614, 44, { font = F.head, size = 34, v = "m", z = 4 })
-		local list = Theme.scroll(page, 30, 576, 650, 302, { z = 4 })
+		shelf = box(page, 0, 0, 710, 1000, { z = 4, name = "Shelf" })
+		text(shelf, "Hang another one here", 48, 526, 340, 44, { font = F.head, size = 34, v = "m", z = 4, scaled = true, min = 24 })
+		local list = Theme.scroll(shelf, 30, 592, 650, 288, { z = 4 })
 		list.Name = "Own"
 		local function lit()
 			for id, t in tiles do

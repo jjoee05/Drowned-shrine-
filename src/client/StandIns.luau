@@ -165,6 +165,7 @@ function StandIns.cast(model, look, attrs)
 	-- what the server asked for wins over the stand-in's own clothes
 	for _, part in { "groups", "colors" } do for k, v in (type(look) == "table" and look[part]) or {} do base[part][k] = v end end
 	if type(look) == "table" and look.scale then base.scale *= look.scale end
+	if model == "apprentice" and type(look) == "table" then base.person = look.person end -- another player has a real body too (front, 2 Jan)
 	return "customer", base, STATES[model]
 end
 return StandIns

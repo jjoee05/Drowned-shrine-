@@ -29,11 +29,11 @@ end
 local function stand(i: number)
 	local e = now[i]
 	local m = Maps.marker(if i == 1 then "RingA" else "RingB", MAP)
-	if m and e.p.Parent then Players.teleport(e.p, m) end
+	if m and e.p.Parent then Players.teleport(e.p, m * CFrame.new(0, 0, 3)) end
 end
 local function hold(on: boolean) for i = 1, 2 do local e = now[i] if e and e.p.Parent then e.p:SetAttribute("SpeedMul", if on then 0 else nil) end end end
 local function apart() -- nobody fights any more
-	for i = 1, 2 do local e = now and now[i] if e then Combat.arena(e.p, nil) end end
+	for i = 1, 2 do local e = now and now[i] if e then Combat.arena(e.p, nil) e.p:SetAttribute("Holding", nil) end end
 end
 local function put(state, seconds)
 	now.state, now.t = state, time() + (seconds or 0)
@@ -47,6 +47,7 @@ local function finish(winner: number?, why: string?)
 	d.why = why
 	d.last = winner or 0
 	if d[2] and winner then
+		if Duel.won and why ~= "left" then task.spawn(Duel.won, d[winner].p) end -- his wand remembers it (HallRoom)
 		say(Players.list(), `{d[winner].p.DisplayName} has won against {d[3 - winner].p.DisplayName}, {d[winner].wins} to {d[3 - winner].wins}.`, "good")
 		put("over", 5)
 		task.delay(5, function() if now == d then now = nil tell() end end)
@@ -70,6 +71,8 @@ local function begin()
 	hold(false)
 	for i = 1, 2 do
 		local me, other = now[i], now[3 - i]
+		local w = Combat.wandOf(me.p)
+		if w then me.p:SetAttribute("Holding", require(Shared.Items).wandModel(w)) end -- the others see what he fights with
 		Combat.arena(me.p, other.p, function(n)
 			if not now or now.state ~= "fight" or side(me.p) ~= i then return end
 			me.hp = math.max(0, me.hp - n)

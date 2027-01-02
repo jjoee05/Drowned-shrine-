@@ -2,13 +2,14 @@
 -- LOOKING AT SOMEBODY IN THE GUILD HALL: who he is, what he has made, and what you could do together. Owner: hands. The page is UI/Person, the yes-or-no slip UI/Ask (client/PeopleView).
 --   People.start(o)   o = { saveOf(uid), rank(uid) → n, name, sit(a, b) → bool two people to a free table, hall = server/Hall, duel = server/HallDuel, free(player) → bool }
 -- Everything two people do together is asked first and agreed to: nobody is ever sat down, driven off or fought without his own yes.
--- Net "Person" → client: a view { uid, name, rank, rankName, shop = { stage, day, n = wands made }?, wand?, can = { trade, duel, join }, join = "ask"|"invite"|"along" }      client → (uid, "look"|"trade"|"duel"|"join")
--- Net "Ask" → client: { id, title, text, yes, no, seconds } | { id, gone = true }          client → (id, bool)
+-- Net "Person" → client: a view { uid, name, rank, rankName, shop = { stage, day, n = wands made }?, wand?, can = { trade, duel, join, teach }, bond = "apprentice"|"master"?, teach = "takes"|"learns"|"part"?, join = "ask"|"invite"|"along" }      client → (uid, "look"|"trade"|"duel"|"join"|"teach")
+-- Net "Slip" → client: { id, title, text, yes, no, seconds } | { id, gone = true }          client → (id, bool)
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
 local Players = require("./Players")
 local Cast = require("./Cast")
+local Teach = require(Shared.Teach)
 local People: any = { SECONDS = 18, NEAR = 16 }
 local O: any = nil
 local open: { [number]: any } = {} -- slip → { from, to, kind, till, yes, no }
@@ -16,12 +17,13 @@ local told: { [any]: { [Player]: number } } = {} -- party → who has been annou
 local quiet: { [string]: number } = {} -- from:to:kind → not again before
 local serial = 0
 local pressed: { [Player]: number } = {}
+local acting: { [Player]: number } = {}
 local function say(p, text, tone) Cast.toast("hall_say", {}, text, tone or "info", "bell", { p }) end
 local function slip(from: Player, to: Player, kind: string, words, yes, no)
 	serial += 1
 	local id = serial
 	open[id] = { from = from, to = to, kind = kind, till = os.clock() + People.SECONDS, yes = yes, no = no }
-	Net.fire(to, "Ask", { id = id, title = words[1], text = words[2], yes = words[3], no = words[4] or "Not now", seconds = People.SECONDS - 1 })
+	Net.fire(to, "Slip", { id = id, title = words[1], text = words[2], yes = words[3], no = words[4] or "Not now", seconds = People.SECONDS - 1 })
 	return id
 end
 local function waiting(to: Player): boolean for _, a in open do if a.to == to then return true end end return false end
@@ -44,11 +46,18 @@ function People.view(p: Player, q: Player): any
 	if his and not his.going and not mine and #his.members < hall.PARTY then join = if his.asks[p] then "asked" else "ask"
 	elseif not his and (not mine or (mine.leader == p and not mine.going and #mine.members < hall.PARTY)) then join = "invite" end
 	local free = O.free(p) and O.free(q)
+	local mySave, bond, teach = O.saveOf(Players.uid(p)), nil, nil
+	if mySave and s and O.rank then
+		local mine2 = O.rank(Players.uid(p))
+		local b = Teach.of(mySave, mine2)
+		if b and b.who == uid then bond, teach = b.as, "part" else teach = Teach.may(mine2, n) end
+	end
 	return {
+		bond = bond, teach = teach,
 		uid = uid, name = q.DisplayName, rank = n, rankName = name,
 		shop = if s then { stage = s.stage or 1, day = s.day or 1, n = s.flags and s.flags.wandsMade or 0 } else nil,
 		wand = O.shown and O.shown(uid) or nil,
-		can = { trade = free and s ~= nil and O.saveOf(Players.uid(p)) ~= nil, duel = free and not (O.duel and O.duel.busy(q)), join = join ~= nil and join ~= "asked" }, join = join,
+		can = { trade = free and s ~= nil and O.saveOf(Players.uid(p)) ~= nil, duel = free and not (O.duel and O.duel.busy(q)), join = join ~= nil and join ~= "asked", teach = teach ~= nil }, join = join,
 	}
 end
 local act: { [string]: (Player, Player) -> () } = {
@@ -59,6 +68,30 @@ local act: { [string]: (Player, Player) -> () } = {
 		say(p, `You asked {q.DisplayName} to trade.`)
 	end,
 	duel = function(p, q) O.duel.ask(p, q) end, -- it has a slip of its own
+	teach = function(p, q)
+		local v = People.view(p, q)
+		local function write(new)
+			serial += 1
+			if O.bind(p, q, new) then return true end
+			for _, x in { p, q } do say(x, "It could not be written down. Try again in a moment.", "bad") end
+			return false
+		end
+		if v.teach == "part" then -- nobody has to ask to be free again
+			if write("part") then
+				say(p, `You and {q.DisplayName} have parted as friends.`)
+				say(q, `{p.DisplayName} goes on alone from here. You part as friends.`)
+			end
+			return
+		end
+		local takes = v.teach == "takes"
+		slip(p, q, "teach", if takes then { `{p.DisplayName} would take you on as apprentice`, "Whoever works in the other's shop is paid a quarter more.", "I'd be glad to" } else { `{q.DisplayName}, will you teach {p.DisplayName}?`, "Whoever works in the other's shop is paid a quarter more.", "Come in, then" }, function()
+			if write("bind") then
+				local m, a = if takes then p else q, if takes then q else p
+				Cast.toast("hall_say", {}, `{m.DisplayName} has taken {a.DisplayName} on as apprentice.`, "good", "bell")
+			end
+		end)
+		say(p, if takes then `You asked {q.DisplayName} to learn from you.` else `You asked {q.DisplayName} to teach you.`)
+	end,
 	join = function(p, q)
 		local hall = O.hall
 		local his = hall.party(q)
@@ -98,12 +131,13 @@ function People.step()
 	local t = os.clock()
 	for id, a in open do
 		if t > a.till or not a.from.Parent or not a.to.Parent then
-			if a.to.Parent then Net.fire(a.to, "Ask", { id = id, gone = true }) end
+			if a.to.Parent then Net.fire(a.to, "Slip", { id = id, gone = true }) end
 			close(id, a, false)
 		end
 	end
 	for k, x in quiet do if x < t then quiet[k] = nil end end
 	for p in pressed do if not p.Parent then pressed[p] = nil end end
+	for p in acting do if not p.Parent then acting[p] = nil end end
 	for _, p in Players.list() do mark(p) end
 	-- the party: whoever asks for a seat is announced to the owner with a slip; the small signs on people's backs (server/Hall) are not needed beside the page
 	for leader, q in O.hall.parties do
@@ -124,16 +158,38 @@ function People.step()
 		for x, id in told[q] do
 			if not q.asks[x] then -- answered at the Board meanwhile, or he has changed his mind
 				told[q][x] = nil
-				if open[id] then open[id] = nil if leader.Parent then Net.fire(leader, "Ask", { id = id, gone = true }) end end
+				if open[id] then open[id] = nil if leader.Parent then Net.fire(leader, "Slip", { id = id, gone = true }) end end
 			end
 		end
 	end
 	for q in told do if O.hall.parties[q.leader] ~= q then told[q] = nil end end
 end
+-- THE FOUR GESTURES: everybody sees them, they end by themselves, and nobody can go on and on
+People.GREET = { bow = 2, present = 3.5, wave = 1.9, beckon = 2.5 }
+function People.greet(p: Player, what)
+	local life = type(what) == "string" and People.GREET[what]
+	local t = os.clock()
+	if not life or (acting[p] or -9) > t or not Players.isUp(p) or p:GetAttribute("Anim") ~= "idle" then return false end
+	local w = what == "present" and O.shown and O.shown(Players.uid(p)) or nil
+	if what == "present" then
+		if not w then say(p, "You have no wand in your glass yet.") return false end
+		if not p:GetAttribute("Holding") then p:SetAttribute("Holding", require(Shared.Items).wandModel(w)) else w = nil end
+	end
+	acting[p] = t + life + 0.4
+	p:SetAttribute("AnimT0", workspace:GetServerTimeNow())
+	p:SetAttribute("Anim", what)
+	task.delay(life, function()
+		if not p.Parent then return end
+		if p:GetAttribute("Anim") == what then p:SetAttribute("Anim", "idle") p:SetAttribute("AnimT0", workspace:GetServerTimeNow()) end
+		if w and not (O.duel and O.duel.busy(p)) then p:SetAttribute("Holding", nil) end
+	end)
+	return true
+end
 function People.start(o)
 	O = o
+	Net.on("Greet", People.greet)
 	Net.on("Person", People.press)
-	Net.on("Ask", function(p, id, yes)
+	Net.on("Slip", function(p, id, yes)
 		local a = type(id) == "number" and open[id]
 		if a and a.to == p then close(id, a, yes == true) end
 	end)

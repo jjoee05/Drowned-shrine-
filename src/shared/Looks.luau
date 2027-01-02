@@ -115,7 +115,8 @@ Looks.assistant = Looks.finish({ groups = { body = "small", outfit = "apron", cl
 local INK = { "#1f4a9a", "#a3202c", "#1f7046", "#b0620f" } -- Theme.ink, one per coat
 function Looks.pc(coat)
 	local i = (math.max(1, coat or 1) - 1) % 4 + 1
-	return Looks.finish({ groups = { body = "slim", outfit = "coat", cloak = "none", head = "young", nose = ({ "snub", "button", "long", "snub" })[i], hair = ({ "short", "braids", "curly", "swept" })[i], beard = "none", brow = "soft", hat = "none", extra = "none" },
+	return Looks.finish({ person = "mate" .. i, -- a real body, with a cloak in the colour of his coat (tools/player_bodies.py); the rest is the old kit, worn until that body is loaded
+		groups = { body = "slim", outfit = "coat", cloak = "none", head = "young", nose = ({ "snub", "button", "long", "snub" })[i], hair = ({ "short", "braids", "curly", "swept" })[i], beard = "none", brow = "soft", hat = "none", extra = "none" },
 		colors = { skin = SKIN[({ 2, 5, 3, 1 })[i]], outfit = INK[i], hair = HAIR[({ 3, 1, 2, 5 })[i]], eyes = EYES[i] }, scale = 0.95 })
 end
 return Looks

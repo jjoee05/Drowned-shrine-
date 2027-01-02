@@ -18,7 +18,7 @@ local new = Theme.new
 local UI = { current = nil, assist = 0, changed = Signal.new(), canvas = nil }
 local modules = {
 	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Split = "Split", Melt = "Melt", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
-	Newspaper = "Newspaper", GuildLetter = "GuildLetter", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", RankUp = "RankUp", Ask = "Ask", Person = "Person", Commissions = "Commissions",
+	Newspaper = "Newspaper", GuildLetter = "GuildLetter", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", RankUp = "RankUp", Ask = "Ask", Person = "Person", Greet = "Greet", Commissions = "Commissions",
 }
 local alias = { Craft = "Workbench", Papers = "Customer", JobBoard = "Jobs", Settings = "Pause" }
 -- phases in which a panel may stay up; nil = any but Title and Ending
@@ -244,6 +244,11 @@ function UI.init()
 	if Controls and Controls.pressed then
 		Controls.pressed:Connect(function(a)
 			if Dialogue.action(a) then return end
+			if (a == "Journal" or a == "Map") and ClientState.data.phase == "Hall" and not cur then -- they would show this server's empty shop, not his
+				local H = optional("Hud")
+				if H and H.toast then H.toast({ text = if a == "Map" then "The carriage door takes you home." else "The notebook is at home, on the bench.", tone = "info", icon = "bell" }) end
+				return
+			end
 			if a == "Pause" then
 				if curName == "Pause" then UI.close("Pause") elseif curName ~= "Bench" and curName ~= "Title" and not UI.sceneUp then UI.open("Pause") end
 			elseif a == "Journal" then

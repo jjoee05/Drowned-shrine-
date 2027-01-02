@@ -104,7 +104,14 @@ return function(ui, d)
 		turn = WandTurn(f, 40, 40, 1050, 920, w, 31)
 		local page = Theme.slate(f, 1130, 0, 710, 1000, { tone = "cream", seed = 22, mug = false, stain = false, z = 32, name = "Page" })
 		text(page, `{v.other or "The other"} gives`, 48, 26, 540, 48, { font = F.hand, size = 38, color = C.wax, v = "m", scaled = true, min = 26, z = 3 })
-		WandPage(box(page, 0, 0, 710, 1000, { z = 3 }), w)
+		local side, story, flip = box(page, 0, 0, 710, 1000, { z = 3 }), false, nil
+		WandPage(side, w)
+		flip = Theme.brassButton(page, 30, 776, 650, 92, { name = "Story", text = "Its story", size = 36, color = "dark", z = 6, on = function()
+			story = not story
+			Theme.clear(side)
+			WandPage(side, w, { story = story })
+			Theme.label(flip).Text = if story then "What it is" else "Its story"
+		end })
 		local down = Theme.brassButton(page, 30, 872, 650, 104, { name = "PutDown", text = "Back to the cloth", action = "Back", size = 38, z = 6, on = unlook })
 		glass = { f = f, id = w.id, back = hisRow:FindFirstChild("See_" .. tostring(w.id)), token = Theme.pushFocus(f, down) }
 	end

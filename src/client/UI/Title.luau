@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Way = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").HallWay)
 local Theme = require("./Theme")
 local Motes = require("./Motes")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
@@ -105,10 +106,21 @@ return function(ui)
 		else
 			local y = 0
 			if s then
-				p.first = Theme.brassButton(menu, 0, 0, 620, 104, { text = "Continue", size = 56, color = "green", on = function() send(false) end })
-				local q = Theme.slate(menu, 60, 112, 500, 66, { tone = "old", seed = 3, rot = 0.7, z = 0 })
+				local both = Way.may(s) -- the Guild Hall is open: two ways in (Shared/HallWay)
+				p.first = Theme.brassButton(menu, 0, 0, 620, 104, { text = if both then "Straight to my shop" else "Continue", size = if both then 50 else 56, color = "green", name = "Continue", on = function() send(false) end })
+				if both then
+					Theme.brassButton(menu, 0, 112, 620, 104, { text = "To the Guild Hall", size = 50, name = "Hall", on = function()
+						if p.sent then return end
+						p.sent = true
+						Theme.sound("bell")
+						ui.send("TitleHall")
+						task.delay(6, function() p.sent = false end)
+					end })
+					y = 112
+				end
+				local q = Theme.slate(menu, 60, y + 112, 500, 66, { tone = "old", seed = 3, rot = 0.7, z = 0 })
 				text(q, `Day {s.day or 1} · {s.shop or "the stool"} · {s.coins or 0} coins`, 16, 7, 468, 52, { font = F.hand, size = 32, align = "c", v = "m", scaled = true, color = C.inkSoft })
-				y = 200
+				y += 200
 			end
 			local b = Theme.brassButton(menu, if s then 90 else 0, y, if s then 440 else 620, if s then (if Theme.device() == "touch" then 96 else 80) else 104, { text = if s then "A new shop" else "Open for business", size = if s then 40 else 56, color = if s then "dark" else "green", on = function()
 				if s then
