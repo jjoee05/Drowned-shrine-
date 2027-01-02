@@ -47,13 +47,13 @@ export default k=>{const out=[];
   for(const s of[-1,1])em([[s*1.45,-.2],[s*1.42,-3],[s*1.42,-6],[s*1.45,-7.6]],.05);
   p.grid((u,v)=>{const a=v*2*PI;return[lerp(-2,2,u),.02+.09*cos(a),.09*sin(a)]},6,9,{uv:(u,v)=>[u*1.2,v*.2]});for(const s of[-1,1])add(g,put(new T.SphereGeometry(.17,12,9),s*2.1,.02,0));
   mk('hall_banner',9.6,[['cloth',c,{mat:'Fabric',color:'#5a2233',slot:'cloth'}],['gilt',g,{mat:'SmoothPlastic',color:'#cf9c48',shadow:false}],['pole',p,{color:'#a58a70',shadow:false}]])}
- { const c=new Bag('room_velvet'),g=new Bag(null),X=2.62,Z=1.72,D=.95;
+ { const c=new Bag(null),g=new Bag(null),X=2.62,Z=1.72,D=.95;
   c.grid((u,v)=>{const x=(u-.5)*2*X,z=(v-.5)*2*Z;return[x,.03+.012*N(x*2,z*2,3)+.02*exp(-(((x-.7+z*.4)/.12)**2)),z]},30,22,{flip:true,uv:(u,v)=>[u*2.6,v*1.7],c:(u,v)=>.95+.12*N(u*6,v*5,1)});
   const per=t=>{const w=2*X,d=2*Z,l=2*(w+d),s=((t%1)+1)%1*l;if(s<w)return[-X+s,-Z,0,-1];if(s<w+d)return[X,-Z+s-w,1,0];if(s<2*w+d)return[X-(s-w-d),Z,0,1];return[-X,Z-(s-2*w-d),-1,0]};
   const skirt=(u,v)=>{const q=per(v),c0=min(abs(abs(q[0])-X)+abs(abs(q[1])-Z),1),k=1-ss(0,.5,c0),f=(.03+.12*u)*sin(v*150+2*sin(v*31))*(1-k*.4)+.26*k*u,nx=q[2]+k*Math.sign(q[0])*.7*(1-abs(q[2])),nz=q[3]+k*Math.sign(q[1])*.7*(1-abs(q[3]));return[q[0]+nx*(f+.03),.035-u*D*(1+.05*sin(v*40)+.14*k),q[1]+nz*(f+.03)]};
   c.grid(skirt,7,190,{uv:(u,v)=>[v*8.5,u*.5],c:(u,v)=>lerp(.6,1.1,.5+.5*sin(v*150+2*sin(v*31)))});
   g.grid((u,v)=>{const p=skirt(1,u),b=v*2*PI;return[p[0]+.03*cos(b),p[1]+.05*sin(b),p[2]+.03*cos(b)]},190,5,{uv:(u,v)=>[u*20,v*.1]});
-  mk('hall_cloth',1,[['cloth',c,{mat:'Fabric',color:'#27503f',slot:'cloth'}],['hem',g,{mat:'SmoothPlastic',color:'#c4923f',shadow:false}]])}
+  mk('hall_cloth',1,[['cloth',c,{mat:'Fabric',color:'#1f4435',slot:'cloth'}],['hem',g,{mat:'SmoothPlastic',color:'#c4923f',shadow:false}]])}
  { const p=new Bag(null),n=new Bag(null),S=[[-3.4,1.3,1.5,2,.05],[-1.7,1.5,1.3,1.7,-.06],[.1,1.2,1.7,2.3,.02],[2,1.45,1.3,1.6,.07],[3.5,1.2,1.3,2,-.04],[-3.3,-1.2,1.6,2,-.05],[-1.5,-.9,1.4,1.9,.04],[.3,-1.45,1.5,1.7,-.03],[1.9,-.75,1.2,1.5,.09],[3.4,-1.35,1.5,2,.03],[-2.4,.25,1,1.1,.12]];
   S.forEach(([x,y,w,h,a],i)=>{const f=(u,v)=>{const X=(v-.5)*w,Y=(.5-u)*h,lift=.035+.02*i%3*.01+.16*ss(.55,1,u)**2*(.4+.6*abs(sin(i*1.7)))+.1*ss(.7,1,abs(v*2-1))*ss(.4,1,u)*abs(sin(i*2.9+1));return[x+X*cos(a)-Y*sin(a),y+X*sin(a)+Y*cos(a),-lift-.01*(i%3)]};
    for(const s of[0,1])p.grid((u,v)=>{const q=f(u,v);return s?[q[0],q[1],q[2]+.012]:q},6,5,{flip:!s,c:(u,v)=>(s?.5:1)*(.9+.14*N(u*4+i,v*4,2))*lerp(.8,1,ss(0,.12,min(u,v,1-u,1-v)))*[1,.9,1.05,.84][i%4]});
@@ -64,11 +64,12 @@ export default k=>{const out=[];
   for(const z of[-1,1]){for(const x of[-1,0,1]){bx(w,x*1.5,1.45,z*(D/2-.05),1.18,.1+1.55,.06,.02,.62);for(const e of[-1,1]){bx(w,x*1.5+e*.62,1.45,z*(D/2-.02),.1,1.85,.1,.03);bx(w,x*1.5,1.45+e*.87,z*(D/2-.02),1.34,.1,.1,.03)}}}
   for(const x of[-1,1])for(const e of[-1,1]){bx(w,x*(W/2-.02),1.45+e*.87,0,.1,.1,1.7,.03);bx(w,x*(W/2-.02),1.45,e*.85,.1,1.85,.1,.03)}
   v.grid((u,q)=>{const x=(u-.5)*(W-.3),z=(q-.5)*(D-.3),e=min(1,min(.5-abs(u-.5),.5-abs(q-.5))*9);return[x,2.68+.09*sqrt(max(0,e))+.012*N(x*2,z*2,4),z]},14,8,{flip:true,uv:(u,q)=>[u*2.2,q*1.1],c:(u,q)=>.8+.3*ss(0,.1,min(.5-abs(u-.5),.5-abs(q-.5)))});
-  v.grid((u,q)=>[(u-.5)*(W-.16),lerp(2.7,8.45,q),D/2-.13],4,3,{flip:true,uv:(u,q)=>[u*2.2,q*2.8],c:(u,q)=>lerp(.75,1.05,q)*(1-.3*ss(.4,.5,abs(u-.5)))});add(w,put(rbox(W-.1,5.9,.07,.02,1),0,5.6,D/2-.06));
+  // the back: one flat dark cloth pulled tight, a shade lighter behind the wand, so that the wand is what one sees
+  const k2=new Bag(null);k2.grid((u,q)=>[(u-.5)*(W-.16),lerp(2.7,8.45,q),D/2-.13],8,8,{flip:true,c:(u,q)=>lerp(1,.55,ss(.1,.62,hypot((u-.5)*.9,q-.3)))});add(w,put(rbox(W-.1,5.9,.07,.02,1),0,5.6,D/2-.06));
   const H0=2.68,H1=8.5,X=W/2-.05,Z=D/2-.05;for(const x of[-X,X])for(const z of[-Z,Z])bx(b,x,(H0+H1)/2,z,.1,H1-H0,.1,.03);for(const y of[H0+.04,H1-.05]){for(const z of[-Z,Z])bx(b,0,y,z,W,.1,.1,.03);for(const x of[-X,X])bx(b,x,y,0,.1,.1,D,.03)}for(const x of[-X,X])for(const z of[-Z,Z])add(b,put(new T.SphereGeometry(.1,8,6),x,H1+.72,z));
   g.grid((u,q)=>[(u-.5)*(W-.16),lerp(H0+.05,H1-.08,q),-Z],1,1,{flip:true});for(const x of[-X,X])g.grid((u,q)=>[x,lerp(H0+.05,H1-.08,q),(u-.5)*(D-.16)],1,1,{flip:x>0});
   bx(w,0,H1+.14,0,W+.1,.28,D+.1,.05);bx(w,0,H1+.38,0,W+.36,.22,D+.36,.08);bx(w,0,H1+.56,0,W+.1,.16,D+.1,.05);
-  mk('hall_case',9.3,[['wood',w,{color:'#c9a07a'}],['velvet',v,{mat:'Fabric',color:'#2f5a4c',slot:'velvet',shadow:false}],['brass',b,{mat:'Metal',color:'#e2b765',shadow:false}],['glass',g,{mat:'Glass',color:'#d8e6ea',trans:.86,refl:.06,shadow:false,ao:false}]])}
+  mk('hall_case',9.3,[['wood',w,{color:'#c9a07a'}],['velvet',v,{mat:'Fabric',color:'#2a0f15',slot:'velvet',shadow:false}],['back',k2,{mat:'Fabric',color:'#0c100e',shadow:false,ao:false}],['brass',b,{mat:'Metal',color:'#e2b765',shadow:false}],['glass',g,{mat:'Glass',color:'#5d686c',trans:.93,refl:.05,shadow:false,ao:false}]])}
  { const w=new Bag('oak'),b=new Bag('iron'),W=5.85,H=12.2,bx=(B,x,y,z,X,Y,Z,r=.03,c=1)=>add(B,put(r==.035?rbox(X,Y,Z,r,1):new T.BoxGeometry(X,Y,Z),x,y,z),c,.22);
   let x=-.02;for(let i=0;i<7;i++){const q=.78+.1*sin(i*2.7),e=i==6?-W:x-q;bx(w,(x+e)/2,H/2+.05,.01*sin(i*4),x-e-.03,H-.1,.24,.035,.84+.16*sin(i*5.1));x=e}
   for(const y of[1.3,6.1,10.9])for(const z of[-1,1])bx(w,-W/2,y,z*.19,W-.1,.62,.16,.05,.8);for(const z of[-1,1])for(const k of[0,1]){const g=rbox(.5,5.3,.14,.04,1);add(w,put(g,-W/2,k?8.5:3.7,z*.18,0,0,z*0+(.83)),.78,.22)}
