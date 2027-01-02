@@ -192,9 +192,6 @@ return function(ui, d)
 				f.Size = UDim2.fromScale(1, 1)
 				Theme.tween(f, 0.7, { BackgroundTransparency = 1 })
 			end
-			local open = os.clock() + 1 -- the three buttons come up under the thumb that was hurrying the light along: for a second they are only to be read (Jamie, 2 Jan 16:29: "accidentally started crafting things multiple times")
-			local pressed = false
-			local function meant(fn) return function() if pressed or os.clock() < open then return end pressed = true fn() end end
 			local function again() -- straight on to the next: this one goes into stock
 				if stage then stage.close() end
 				ui.open("Craft")
@@ -203,8 +200,8 @@ return function(ui, d)
 			local carry = Theme.brassButton(label, W / 2 - 185, 874, 370, 94, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
 				if wand.id then ui.send("EquipWand", wand.id) end
 				ui.close()
-			end) })
-			Theme.brassButton(label, W / 2 + 220, 874, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = meant(function() ui.close() end) }).Visible = (ui.data.day or 2) > 1 or ui.data.demo == true -- the first day somebody stands there waiting for it: one thing to do
+			end })
+			Theme.brassButton(label, W / 2 + 220, 874, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = function() ui.close() end }).Visible = (ui.data.day or 2) > 1 or ui.data.demo == true -- the first day somebody stands there waiting for it: one thing to do
 			local bench = ui.data.demo or ui.data.phase == "Demo" or (ui.data.phase == "Dawn" and (ui.data.day or 2) > 1) -- the shop is open: no more wands today, so it is not offered. Nor on the first day: somebody is on his way already
 			more.Visible = bench
 			local go = if ui.data.customer or ui.data.demo or not bench then carry else more -- somebody is waiting: they come first
