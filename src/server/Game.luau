@@ -999,10 +999,11 @@ end
 local host = nil :: Player?
 local loadedSave, wantNew = nil :: any, nil :: boolean?
 local begun = false
+local idle, IDLE = false, 60 -- he who goes first has not walked or pressed anything for a minute, and somebody waits for him
 local function pushTitle(ready: boolean)
 	if begun then return end
 	local s = loadedSave
-	State.patch({ title = { host = host and Players.uid(host) or "", hostName = host and host.DisplayName or "", ready = ready, save = s and { day = s.day, stage = s.stage, chapter = s.stage, coins = s.coins, shop = Items.stages[s.stage or 1].name } or nil } })
+	State.patch({ title = { host = host and Players.uid(host) or "", hostName = host and host.DisplayName or "", ready = ready, idle = idle, save = s and { day = s.day, stage = s.stage, chapter = s.stage, coins = s.coins, shop = Items.stages[s.stage or 1].name } or nil } })
 end
 local function begin()
 	if begun or wantNew == nil then return end
@@ -1042,7 +1043,8 @@ local function begin()
 	Game.loop()
 end
 local function setHost(p: Player)
-	host = p
+	host, idle = p, false
+	Players.touch(p)
 	loadedSave = nil
 	wantNew = nil
 	pushTitle(false)
@@ -1088,8 +1090,26 @@ function Game.init()
 			Save.write()
 		end
 	end)
+	task.spawn(function() -- a friend does not wait for ever on the title page (front, 2 Jan)
+		while not begun do
+			task.wait(2)
+			local away = D.phase == "Title" and host ~= nil and #Players.list() > 1 and not Players.awake(host :: Player, IDLE)
+			if away ~= idle and not begun and D.title and D.title.ready then
+				idle = away
+				pushTitle(true)
+			end
+		end
+	end)
 	Net.on("Begin", function(p, d)
-		if begun or p ~= host or type(d) ~= "table" then return end
+		if begun or type(d) ~= "table" then return end
+		if d.take == true then -- a friend would rather open his own shop than wait: only while the first one is away, and only when he says so
+			if idle and p ~= host and Players.info(p) and D.phase == "Title" and wantNew == nil then
+				Save.release()
+				setHost(p)
+			end
+			return
+		end
+		if p ~= host then return end
 		if wantNew == nil then wantNew = d.newGame == true end
 		if D.title and D.title.ready then begin() end
 	end)

@@ -65,6 +65,10 @@ function L.titlenew(W)
 	boot(W, { phase = "Title", players = { ["1"] = two["1"] }, title = { host = "1", ready = true } })
 	W.step(3)
 end
+function L.title_away(W)
+	boot(W, { phase = "Title", players = two, title = { host = "2", hostName = "Marlow", ready = true, idle = true } })
+	W.step(3)
+end
 function L.dialogue(W)
 	boot(W, { phase = "Day", players = two })
 	W.fire("Dialogue", { speaker = "ambrose", text = "I'll take the worst one you have. Good ones get lonely; nobody ever buys them a drink.", key = "k1", scene = "ambrose_first", i = 2, n = 3, auto = 20, choices = { { id = "honest", text = "They're all the worst one." }, { id = "sell", text = "This one only bites a bit." } } })
