@@ -81,7 +81,8 @@ def cloth(b):
     from folk_lean import u8
     scraps(b);gown(b)
     from folk_robe import onepiece,blouse,shirt,office
-    onepiece(b);blouse(b);shirt(b);office(b)
+    from folk_suit import pressed
+    pressed(b);onepiece(b);blouse(b);shirt(b);office(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in [q for q in b.M if q.startswith('scarf')]: soot(b.M[n],.86) # a hand had lain on it: a black stain on every scarf

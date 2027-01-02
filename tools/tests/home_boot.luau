@@ -581,13 +581,17 @@ while S.now() < SECONDS and serious() < 12 do
 			if castless > 8 then SHOTS.nocast = true table.insert(W.errors, "a phone in a fight without a Cast button, phase " .. tostring(W.require("src/client/ClientState").data.phase)) end
 		end
 	end
+	do -- a building that stands is not "on its way": or nothing is ever saved for again (owner: hands)
+		local d = S.require("src/server/State.luau").data
+		if d.building and d.building <= (d.stage or 1) and not SHOTS.built then SHOTS.built = true table.insert(W.errors, `stage {d.stage} stands and is still being built`) end
+	end
 	-- DAYSHOT="bench:20,sold:70" : what is on the screen at those seconds, written as build/shots/day_<name>.json for tools/uishot/render.mjs --json (owner: day). Nobody presses anything at random then
 	for name, at in string.gmatch(process.env.DAYSHOT or "", "(%w+):(%d+)") do
 		if not SHOTS[name] and S.now() >= tonumber(at) then
 			SHOTS[name] = true
 			fs.writeFile(`build/shots/day_{name}.json`, require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() }))
 			local d = S.require("src/server/State.luau").data
-			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide}`)
+			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide} stage {d.stage} saving {S.require("src/shared/DayGoal.luau").next(d) and S.require("src/shared/DayGoal.luau").next(d).name} building {d.building ~= nil}`)
 		end
 	end
 	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 and not W.require("src/client/Story").busy() and W.require("src/client/Camera").mode == "play" and not W.require("src/client/UI").busy() and not W.require("src/client/Loading").busy() then -- a film is not begun over a bench, a reveal or a loading screen

@@ -40,5 +40,20 @@ for device, size in { touch = { 844, 390 }, gamepad = { 1920, 1080 }, keyboard =
 		ok(done, `{device} {action}: runs through`)
 	end
 end
+do -- what came home: every thing named and counted, on a phone
+	local W = Stub.new({ w = 844, h = 390, device = "touch" })
+	W.spawn(function()
+		local M = W.require("src/shared/Items").materials
+		local list = {}
+		for id, m in M do if id ~= "none" and #list < 6 then table.insert(list, { m = m, n = #list + 1 }) end end
+		local w = W.require("src/client/Missions/_ui").haul({ first = true, list = list })
+		W.step(5)
+		local seen = {}
+		for _, i in W.playerGui:GetDescendants() do if i.ClassName == "TextLabel" then seen[i.Text] = true end end
+		for _, q in list do ok(seen[q.m.name] and seen["x" .. q.n], "home: " .. q.m.name) end
+		w.destroy()
+		W.step(1)
+	end)
+end
 print(string.format("night_hints: %d good, %d failed", good, bad))
 process.exit(if bad > 0 then 1 else 0)
