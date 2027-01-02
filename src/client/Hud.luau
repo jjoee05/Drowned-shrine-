@@ -522,7 +522,7 @@ function nextNote()
 	task.delay(2.9 + n * 0.055, dropNote, note)
 	nextNote()
 end
-local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" }, Give = { gamepad = "X", keyboard = "E", touch = "tap them" }, Next = { gamepad = "RB", keyboard = "R", touch = "the Next button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
+local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" }, Give = { gamepad = "press X", keyboard = "press E", touch = "tap on them" }, Next = { gamepad = "press RB", keyboard = "press R", touch = "the Next button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
 function Hud.toast(t)
 	if type(t) == "string" then t = { text = t } end
 	if type(t) ~= "table" or type(t.text) ~= "string" or t.text == "" then return end
