@@ -1,0 +1,5 @@
+// node tools/hall_shields_shot.mjs 2,5,8 → build/maps/HallLit.json: the hall with those shields lit and the rest cold, as client/HallShields leaves them. Owner: front
+import fs from 'fs';const on=new Set((process.argv[2]||'').split(',').filter(Boolean).map(Number)),j=JSON.parse(fs.readFileSync('build/maps/Area_hall.json')),mix=(a,b,k)=>[0,2,4].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
+const S=[];for(const p of j.parts){const m=/^hall_shield_(\d+)__(\w+)/.exec(p.e||'');if(m){S[+m[1]]=p.c;if(!on.has(+m[1]))p.k=m[2]=='field'?mix(p.k,'181513',.86):'42372a'}}
+j.parts=j.parts.filter(p=>{if(!/^hall_shield_lamp__flame/.test(p.e||''))return true;let b=0,d=1e9;S.forEach((c,i)=>{const q=(c[0]+1.62-p.c[0])**2+(c[1]-2-p.c[1])**2;if(q<d){d=q;b=i}});return on.has(b)});
+for(const l of j.lights)if(Math.abs(l.p[1]-17)<.01&&Math.abs(l.p[2]-4084)<.01)l.b*=.22+.78*on.size/13;fs.writeFileSync('build/maps/HallLit.json',JSON.stringify({...j,name:'HallLit'}));
