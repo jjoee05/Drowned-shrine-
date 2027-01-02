@@ -113,6 +113,15 @@ function F.build(H)
 		{ "down", "belt", "elbow" }, { "clasp", "down", "wrist" }, { "belt", "down", "hip" }, { "behind", "half", "down" }, { "elbow", "hip", "down" }, { "hip", "down", "belt" }, { "down", "half", "elbow" }, { "half", "behind", "belt" },
 		{ "belt", "behind", "down" }, { "hip", "elbow", "belt" }, { "hips", "down", "hip" }, { "wrist", "elbow", "down" },
 	}
+	-- and who stands how (2 Jan: dealt by chance, Osric and Fred both had their arms behind them, like one man copied). Anybody not named here: by chance, as before
+	local STANDS = {
+		wat = { "down", "belt", "half" }, nan = { "clasp", "down", "elbow" }, hob = { "belt", "down", "hip" }, bess = { "hip", "clasp", "down" }, jory = { "belt", "hip", "down" }, mags = { "elbow", "down", "hip" },
+		silas = { "wrist", "elbow", "down" }, enoch = { "behind", "down", "half" }, tam = { "belt", "down", "elbow" }, strake = { "half", "behind", "down" }, osric = { "elbow", "down", "wrist" }, nib = { "down", "wrist", "belt" },
+		brimble = { "belt", "clasp", "down" }, fitch = { "down", "half", "hip" }, tobias = { "belt", "down", "clasp" }, posy = { "wrist", "down", "elbow" }, ned = { "down", "belt", "hip" }, alf = { "hips", "down", "belt" },
+		fred = { "clasp", "down", "half" }, walter = { "hips", "down", "belt" }, percy = { "down", "half", "clasp" }, ben = { "belt", "elbow", "down" }, crake = { "behind", "clasp", "down" }, rafe = { "hip", "down", "belt" },
+		ann = { "clasp", "elbow", "down" }, dora = { "hip", "down", "clasp" }, ivy = { "down", "elbow", "wrist" }, granny = { "clasp", "wrist", "down" }, edie = { "clasp", "down", "wrist" }, moll = { "hips", "hip", "down" }, fenella = { "elbow", "clasp", "down" },
+		hollow = { "behind", "half", "down" }, collector = { "half", "down", "clasp" }, pip = { "down", "hips", "wrist" }, brack = { "belt", "hips", "down" }, tansy = { "elbow", "hip", "down" }, clerk = { "clasp", "down", "wrist" }, jack = { "belt", "down", "half" }, hugh = { "down", "belt", "elbow" },
+	}
 	local function touch(T, m, s, k, p, px, py, pz) -- a hand to a place given in his chest's own space
 		local S = m.sh[s]
 		local d = (p - Vector3.new(S.X, S.Y, S.Z)) / m.k
@@ -293,8 +302,8 @@ function F.build(H)
 			wrist(T, "R", 0.1, 0.15, 0.85)
 		elseif not busy and (c.s.speed or 0) < 0.4 then
 			-- how he likes to stand: two or three ways of his own, changed as he shifts his weight; one he changes less than the other. Never two arms alike
-			local own = OWN[1 + floor(hash((m.whoN or seed) * 1.7 + 4) * #OWN * 0.999)]
-			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.5 * #own * 0.999)]
+			local own = STANDS[m.person] or OWN[1 + floor(hash((m.whoN or seed) * 1.7 + 4) * #OWN * 0.999)]
+			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.3 * #own * 0.999)]
 			if c.tone == "shy" or c.tone == "sad" then way2 = if hash(seed) > 0.5 then "clasp" else "wrist" end
 			if way2 == "behind" and not F.slim(c.s.girth) then way2 = "wrist" end
 			local a, b = "R", "L"
