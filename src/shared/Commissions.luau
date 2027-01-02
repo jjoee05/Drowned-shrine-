@@ -9,6 +9,9 @@
 --        ledger = that player's own saved list, { [orderId] = day }: once per order for each account, in whatever hall. bring() writes to board and ledger and prunes old days.
 --        result = { first, coins, purse, rank }: coins = the wand's honest worth (everyone), purse = on top, first in this hall only. The caller takes the wand and pays IN ONE WRITE.
 --        reason = "old" | "done" | "story" | "unfit"
+--   C.settle(save, board, orderId, wandId, uid, now) -> newSave, log | nil, reason     the whole thing on a COPY of a save ({ coins, wands = { [id] = wand }, guild }): nothing given is touched.
+--        Write newSave; only if that is safe call C.won(board, log). newSave.guild = { rank = points, orders = ledger }. reason may also be "gone" (no such order or wand)
+--   C.view(board, save, now, nameOf) -> what the board in the hall is told: { left, orders = { order + { won = name|nil, done = true|nil } } }
 -- A wand somebody traded for counts: that is the point of the table. It is used up, so it counts once.
 local Items = require("./Items")
 local WandMath = require("./WandMath")
@@ -111,12 +114,46 @@ function C.bring(board, ledger, order, uid, wand, now)
 	local today = C.day(now)
 	if order.day ~= today or board.day ~= today then return nil, "old" end
 	if ledger[order.id] then return nil, "done" end
-	if wand.story then return nil, "story" end
+	if wand.story or wand.keep then return nil, "story" end
 	if not C.fits(order, wand) then return nil, "unfit" end
 	local first = board.won[order.id] == nil
 	if first then board.won[order.id] = uid end
 	for id, d in pairs(table.clone(ledger)) do if type(d) ~= "number" or d < today - C.ledgerDays then ledger[id] = nil end end
 	ledger[order.id] = today
 	return { first = first, coins = WandMath.value(wand), purse = if first then order.purse else 0, rank = order.rank + (if first then 1 else 0) }
+end
+local function copy(t)
+	if type(t) ~= "table" then return t end
+	local o = {}
+	for k, v in pairs(t) do o[k] = copy(v) end
+	return o
+end
+function C.settle(save, board, orderId, wandId, uid, now)
+	local order = nil
+	for _, o in ipairs(C.orders(board.day)) do if o.id == orderId then order = o end end
+	local wand = save.wands and save.wands[wandId]
+	if not order or not wand then return nil, "gone" end
+	local new = copy(save)
+	local g = if type(new.guild) == "table" then new.guild else {}
+	g.orders = if type(g.orders) == "table" then g.orders else {}
+	local r, why = C.bring({ day = board.day, won = table.clone(board.won) }, g.orders, order, uid, wand, now)
+	if not r then return nil, why end
+	g.rank = (tonumber(g.rank) or 0) + r.rank
+	new.guild = g
+	new.wands[wandId] = nil
+	new.coins = (new.coins or 0) + r.coins + r.purse
+	new.lastCommission = orderId
+	return new, { id = orderId, uid = uid, wand = wandId, first = r.first, coins = r.coins, purse = r.purse, rank = r.rank }
+end
+function C.won(board, log) if log.first then board.won[log.id] = log.uid end end
+function C.view(board, save, now, nameOf)
+	local done = save and type(save.guild) == "table" and save.guild.orders or {}
+	local v = { left = C.left(now), orders = C.orders(board.day) }
+	for _, o in ipairs(v.orders) do
+		local w = board.won[o.id]
+		o.won = if w then nameOf(w) or "somebody who has gone home" else nil
+		o.done = if done[o.id] then true else nil
+	end
+	return v
 end
 return C
