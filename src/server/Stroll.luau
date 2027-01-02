@@ -17,6 +17,7 @@ local Gate = require("./LoadGate")
 local Cast = require("./Cast")
 local Economy = require("./Economy")
 local Night = require("./Night")
+local Folk = require("./StrollFolk")
 local Stroll = { away = {} :: { [Player]: any }, FINDS = 3, LINGER = 25 }
 local D = State.data
 local busy = {} -- [player] = on the way just now
@@ -87,6 +88,7 @@ local function strip(area)
 		if e.spot.Parent then e.spot:Destroy() end
 	end
 	if q.sign and q.sign.Parent then q.sign:Destroy() end
+	if q.folk then q.folk.stop() end
 	dressed[m] = nil
 end
 local function dress(area, map)
@@ -94,7 +96,19 @@ local function dress(area, map)
 	local part = Maps.markerPart("Exit", area) or Maps.markerPart("Arrive1", area)
 	local sign = nil
 	if part then sign = Prompt.make(part, { action = "Read the signpost", object = "The way home, and elsewhere", dist = 11, name = "Signpost" }, function(p) Net.fire(p, "Open", "Map", { go = true }) end) end
-	dressed[map] = { sign = sign, patches = lay(area, map) }
+	local place = WM.byArea[area]
+	local ok, folk = pcall(Folk.start, place.id, {
+		marker = function(name) return Maps.marker(name, area) end, ground = ground, flags = D.flags or {}, day = D.day,
+		markers = function(name, n) local r = {} for i = 1, n do local m = Maps.marker(name .. i, area) if m then table.insert(r, m) end end return r end,
+		people = function()
+			local r = {}
+			for p, q in Stroll.away do if q.area[1] == area then local x = Players.root(p) if x then table.insert(r, x) end end end
+			return r
+		end,
+		sound = function(name, at, o) for p, q in Stroll.away do if q.area[1] == area then Net.fire(p, "Sound", name, at, o) end end end,
+	})
+	if not ok then warn("[Stroll] folk: " .. tostring(folk)) end
+	dressed[map] = { sign = sign, patches = lay(area, map), folk = if ok then folk else nil }
 end
 local function leave(area) -- nobody there any more: the place is put away, unless a night has it
 	strip(area)
@@ -118,6 +132,24 @@ function Stroll.home(p: Player, why: string?)
 	busy[p] = nil
 	return true
 end
+-- where one may set out: at the post, or where the road (or the Lane) leaves the picture
+local ENDS = { "QueueStart", "QueueEnd" }
+local function atEnd(p)
+	local r = Players.root(p)
+	if not r then return false end
+	local home = if (D.stage or 1) >= 2 then "Street" else Cast.shop()
+	for _, name in ENDS do
+		local m = Maps.marker(name, home)
+		if m and home == "Street" then m += V3(if m.Position.X < 0 then -19 else 19, 0, 0) end -- past the last of the old shops: there people stop to light a lamp
+		if m and ((r.Position - m.Position) * V3(1, 0, 1)).Magnitude < 13 and math.abs(r.Position.Y - m.Position.Y) < 15 then return true end
+	end
+	return false
+end
+local function atStart(p)
+	local m, r = Maps.marker("NightBoard", Cast.shop()) or Maps.marker("NightBoard", "Street"), Players.root(p)
+	if not m or not r then return true end
+	return ((r.Position - m.Position) * V3(1, 0, 1)).Magnitude <= 30 or atEnd(p)
+end
 function Stroll.go(p: Player, id: any): (boolean, string?)
 	if type(id) ~= "string" or busy[p] or Night.live or Night.going then return false end
 	local from = Stroll.away[p]
@@ -130,8 +162,7 @@ function Stroll.go(p: Player, id: any): (boolean, string?)
 		return false, why
 	end
 	if not from then -- one sets out from the post
-		local m, r = Maps.marker("NightBoard", Cast.shop()) or Maps.marker("NightBoard", "Street"), Players.root(p)
-		if m and r and ((r.Position - m.Position) * V3(1, 0, 1)).Magnitude > 30 then return false, "far" end
+		if not atStart(p) then return false, "far" end
 	end
 	busy[p] = true
 	local area = place.area[1]
@@ -176,8 +207,17 @@ local function posts()
 		end
 	end
 end
+local asked = {} -- [player] = the map has opened by itself at this end of the road; again when he has been away from it
 local function watch()
 	posts()
+	local open = WM.free(D) and WM.count(D) > (if (D.stage or 1) >= 2 then 2 else 1)
+	for _, p in Players.list() do
+		if not Stroll.away[p] and not busy[p] then
+			local now = open and atEnd(p)
+			if now and not asked[p] then Net.fire(p, "Open", "Map", { go = true }) end
+			asked[p] = now or nil
+		end
+	end
 	for p, q in table.clone(Stroll.away) do
 		local r = Players.root(p)
 		if not p.Parent then Stroll.away[p] = nil
@@ -225,6 +265,20 @@ function Stroll.start()
 				for _, place in WM.LIST do if place.id ~= "road" and place.id ~= "lane" then empty[place.area[1]] = -1e9 end end -- and what is not wanted tonight goes as soon as the last of us is home
 			end
 			task.defer(posts)
+		end
+	end)
+	task.spawn(function() -- whoever lives out there, twelve times a second, only while somebody is looking
+		while true do
+			local dt = task.wait(if next(dressed) then 1 / 12 else 0.5)
+			for _, q in dressed do
+				if q.folk and not q.folk.broken and next(Stroll.away) then
+					local ok, err = pcall(q.folk.step, math.min(dt, 0.25))
+					if not ok then
+						q.folk.broken = true
+						warn("[Stroll] folk: " .. tostring(err))
+					end
+				end
+			end
 		end
 	end)
 	task.spawn(function()

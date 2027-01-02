@@ -131,6 +131,12 @@ return function(Kit)
 		end
 	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
+	-- the cave's roof is plain blocks between the crags: in the same photograph, but in full sun. Seen through the gaps over the mouth they were as white as snow
+	for _, p in kit.model:GetDescendants() do
+		if p:IsA("BasePart") and not p:GetAttribute("Mesh") and p:GetAttribute("Skin") == "crag" and p.Size.X > 30 then
+			p.Color = Kit.roblox.Color3.new(p.Color.R * 0.4, p.Color.G * 0.4, p.Color.B * 0.43)
+		end
+	end
 	-- the crags that line the bowl and the cave stand against rock that is darker than any shadow of theirs: they throw none (half a million triangles less for the lamp to draw). Those out on the floor, that you hide behind, keep theirs
 	local arena = kit.markers:FindFirstChild("Arena")
 	for _, p in kit.model:GetDescendants() do
