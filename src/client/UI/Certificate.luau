@@ -60,9 +60,11 @@ return function(ui, d)
 	local lx, ly, lw = 78, 254, 500
 	local rows = { { "Takings", d.takings or 0 }, { "Spent", -(d.costs or 0) } }
 	if (d.bounty or 0) > 0 then table.insert(rows, { "From the Watch", d.bounty }) end
-	table.insert(rows, { if grey then "From the Guild" else "From the Watch, for the day", d.pay or 0, true })
+	table.insert(rows, { if grey then "From the Guild" else "From the Watch, for the day", d.pay or 0 })
+	table.insert(rows, { "In all", (d.takings or 0) - (d.costs or 0) + (if (d.bounty or 0) > 0 then d.bounty else 0) + (d.pay or 0), true }) -- what the day came to: the double line stood under the Guild's pay, and nobody's sum gave that
+	local pitch = if #rows > 4 then 43 else 50
 	for i, r in rows do
-		local yy = ly + (i - 1) * 50
+		local yy = ly + (i - 1) * pitch
 		if r[3] then yy += 8 end
 		text(page, r[1], lx, yy, 330, 50, { font = F.print, size = 36, color = PRINT, v = "m", scaled = true })
 		for k = 0, 40 do -- leader dots
@@ -82,7 +84,7 @@ return function(ui, d)
 				if k >= 1 then c:Disconnect() end
 			end))
 			Theme.sound(if r[3] then "coins" else "quill", { vol = 0.8 })
-			if r[3] then Theme.pop(v, 1.5, 0.4) end
+			if r[3] then Theme.pop(Theme.centre(v), 1.5, 0.4) end
 		end)
 		if r[3] then
 			box(page, lx + lw - 150, yy - 2, 150, 2, { color = PRINT, trans = 0.2 })
