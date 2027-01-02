@@ -202,7 +202,7 @@ return function(ui, d)
 					line(f, 0, 0, 0, -34, 4, Theme.hex("#4a4038"), { z = 8, round = true })
 					box(f, 0, -44, 30, 30, { anchor = { 0.5, 0.5 }, grad = { Theme.shade(col, 1.5), col, Theme.shade(col, 0.55) }, gradRot = 60, corner = 0.5, stroke = 2, strokeColor = Theme.shade(col, 0.35), z = 9, name = "Head" })
 					box(f, -5, -49, 8, 8, { anchor = { 0.5, 0.5 }, color = C.white, trans = 0.35, corner = 0.5, z = 10 })
-					local tag = text(f, if me then "You are here" else pl.DisplayName, if q.id == "road" then -250 else -110, if q.id == "road" then -58 else -98, 220, 36, { font = F.handBold, size = if touch then 34 else 29, color = C.inkRed, align = if q.id == "road" then "r" else "c" -- on the road the oak's name stands over the pin: ours goes beside it
+					local tag = text(f, if me then "You are here" else pl.DisplayName, if q.id == "road" then -176 else -110, if q.id == "road" then 84 else -98, 220, 36, { font = F.handBold, size = if touch then 34 else 29, color = C.inkRed, align = "c" -- on the road the oak's name stands over the pin: ours goes beside it
 					, v = "m", scaled = true, min = 20, z = 10 })
 					pin = { f = f, tag = tag }
 					pins[pl] = pin
