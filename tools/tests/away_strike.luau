@@ -122,5 +122,15 @@ do -- a friend's spell: out of the tip of the wand he is seen to hold, and no fu
 	ok(G.bolts() == n0, "and is gone")
 	for _, e in W.errors do ok(false, "friend: " .. string.sub(tostring(e), 1, 220)) end
 end
+do -- what is taught, and when: the plain things first and on the first nights only, the fine ones from the second night on, nothing at all to an old hand
+	local G = world("feather")
+	local CS, View = G.W.require("src/client/ClientState"), G.W.require("src/client/FightView")
+	local function on(day, phase) CS.data.day, CS.data.phase = day, phase or "Night" return table.concat(View.due(), " ") end
+	ok(on(1) == "light heavy ward step", "night one: " .. on(1))
+	ok(on(2) == "light heavy ward step beat perfect parry", "night two: " .. on(2))
+	ok(on(5) == "beat perfect parry", "night five: " .. on(5))
+	ok(on(20) == "", "an old hand: " .. on(20))
+	ok(on(0, "Hall") == "beat perfect parry", "the ring: " .. on(0, "Hall"))
+end
 print(if bad == 0 then `away_strike: all good ({n} checks)` else `away_strike: {bad} FAILED of {n}`)
 process.exit(if bad == 0 then 0 else 1)

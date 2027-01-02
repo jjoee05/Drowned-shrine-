@@ -47,13 +47,24 @@ local function build()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 -- the teacher: one line at a time in the first fights, gone as soon as it has been done
+-- what one must know comes first (first = the first nights only), what one may learn comes after it, and not before the second night
 local LESSONS = {
+	{ id = "light", first = true, action = "Cast", text = "Tap: a quick light.", touch = "Tap Cast: a quick light.", secs = 10 },
+	{ id = "heavy", first = true, action = "Cast", text = "Hold, then let go: a big one.", touch = "Hold Cast, then let go: a big one.", secs = 14 },
+	{ id = "ward", first = true, action = "Ward", text = "Hold it up when something comes at you.", touch = "Hold Ward when something comes at you.", secs = 14 },
+	{ id = "step", first = true, action = "Dodge", text = "Step aside. Pale blue cannot be blocked.", touch = "Tap Dodge to step aside. Pale blue cannot be blocked.", secs = 12 },
 	{ id = "beat", action = "Cast", text = "Tap as the ring closes. The third in time is the big one.", secs = 11 },
 	{ id = "perfect", action = "Cast", text = "Hold. Let go in the white flash.", secs = 12 },
 	{ id = "parry", action = "Ward", text = "Raise it as the glint turns white, and it goes back at them.", secs = 12 },
-	{ id = "step", action = "Dodge", text = "Pale blue cannot be blocked. Step.", secs = 9 },
 }
 local FIRST = { { id = "first", action = "Cast", text = "Look at a lantern, and press.", touch = "Look at a lantern, then tap Cast.", secs = 40 } } -- the first spell of all: four lanterns, nobody to fight
+local function due(l): boolean -- is it time for this one? He who has been out there for days is not told how one shoots
+	local d = require("./ClientState").data
+	local day = if d.phase == "Hall" then 5 else d.day or 1
+	if l.first then return day <= 3 end
+	return day >= 2 and day <= 9
+end
+View.due = function() local r = {} for _, l in LESSONS do if due(l) then table.insert(r, l.id) end end return r end -- tests
 local lesson, line, lineK, lastDone, learnt = nil, nil, 0, 0, {}
 function View.learnt(id) learnt[id] = true end
 local function teach(dt, t)
@@ -62,13 +73,13 @@ local function teach(dt, t)
 		lesson, lastDone = nil, t
 	end
 	if not lesson and t - lastDone > 1.6 then
-		for _, l in (if require("./ClientState").data.tut == "spell" then FIRST else LESSONS) do if not learnt[l.id] then
+		for _, l in (if require("./ClientState").data.tut == "spell" then FIRST else LESSONS) do if not learnt[l.id] and (l == FIRST[1] or due(l)) then
 			lesson = l
 			lesson.t = 0
 			if line then line:Destroy() end
 			line = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(900, 64), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })
 			line.Position = UDim2.new(0.5, 0, 0.5, math.floor(86 * scaler.Scale))
-			Theme.new("UIScale", { Scale = scaler.Scale * (if gui.AbsoluteSize.Y < 560 then 0.85 elseif l == FIRST[1] then 1.25 else 0.9), Parent = line })
+			Theme.new("UIScale", { Scale = scaler.Scale * (if gui.AbsoluteSize.Y < 560 then 0.85 else 1.25), Parent = line }) -- a television stands three metres off
 			local words = if Theme.device() == "touch" then l.touch or l.action .. ": " .. string.lower(string.sub(l.text, 1, 1)) .. string.sub(l.text, 2) else l.text -- a phone has no letters on its buttons, but a name
 			local w = math.min(800, 13.6 * #words)
 			Theme.glyph(line, l.action, 450 - w / 2 - 34, 32, 50, { z = 3 })
@@ -94,8 +105,8 @@ local function names(dt, t)
 		holding = key
 		artsT = t
 		if arts then arts:Destroy() end
-		arts = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, math.floor(-92 * scaler.Scale)), Size = UDim2.fromOffset(700, 86), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })
-		Theme.new("UIScale", { Scale = scaler.Scale * 0.9, Parent = arts })
+		arts = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, math.floor((if gui.AbsoluteSize.Y < 560 then -92 else -100) * scaler.Scale)), Size = UDim2.fromOffset(700, 86), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })
+		Theme.new("UIScale", { Scale = scaler.Scale * (if gui.AbsoluteSize.Y < 560 then 0.9 else 1.2), Parent = arts })
 		for i, q in { { "Tap", a.light.name }, { "Hold", a.heavy.name } } do
 			Theme.text(arts, q[1], 0, (i - 1) * 42, 300, 42, { font = Theme.F.italic, size = 26, color = C.honey, align = "r", v = "m", stroke = 1.6, strokeColor = C.shadow, strokeTrans = 0.35, wrap = false })
 			Theme.text(arts, q[2], 316, (i - 1) * 42, 384, 42, { font = Theme.F.head, size = 35, color = C.cream, v = "m", stroke = 1.6, strokeColor = C.shadow, strokeTrans = 0.35, wrap = false, name = if i == 1 then "Light" else "Heavy" })
@@ -105,6 +116,7 @@ local function names(dt, t)
 	if arts then arts.GroupTransparency = 1 - artsK end
 end
 local put = Theme.put
+local up = 0 -- how long he has held it up, all in all
 local function step(dt)
 	local want = if R.show or R.warding then 1 else 0
 	if want == 0 and shown == 0 then return end
@@ -119,6 +131,7 @@ local function step(dt)
 	put(hub, "GroupTransparency", 1 - shown)
 	local h = gui.AbsoluteSize.Y
 	put(scaler, "Scale", if h < 560 then 0.78 else math.max(0.8, h / 1080))
+	if R.warding then up += dt if up > 0.4 then learnt.ward = true end end
 	names(dt, t)
 	teach(dt, t)
 	-- the dot
@@ -183,7 +196,11 @@ local function step(dt)
 end
 function View.start()
 	build()
-	Combat.fired:Connect(function(_, beat, perfect)
+	local shots = 0
+	Combat.fired:Connect(function(charge, beat, perfect)
+		shots += 1
+		if shots >= 3 then learnt.light = true end
+		if (charge or 0) > 0 then learnt.heavy = true end
 		if beat == 3 then learnt.beat = true end
 		if perfect then learnt.perfect = true end
 	end)
