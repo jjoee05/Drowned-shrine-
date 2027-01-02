@@ -18,7 +18,7 @@ function Patterns.check(quiet: boolean?): { string }
 	f.patterns = f.patterns or {}
 	local new = {}
 	for _, p in Items.patterns do
-		if p.art and not f.patterns[p.id] and Items.patternEarned(p, f, D.stage) then
+		if p.art and not f.patterns[p.id] and Items.patternEarned(p, f, D.stage, { day = D.day, cart = Items.cart(D.upgrades) }) then
 			f.patterns[p.id] = math.max(1, D.day)
 			table.insert(new, p.id)
 		end

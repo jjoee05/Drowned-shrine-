@@ -139,6 +139,7 @@ function Bots.add(w, team, name, o)
 		for wid, x in b.state.wands do
 			if not c.tested[wid] then
 				local v = (if want then WandMath.match(x, want) else 0.4) * 100 + x.grade * 0.3
+				if o.wrong then v = 200 - v end -- gives everybody the one that suits him least
 				if v > bestV then best, bestV = wid, v end
 			end
 		end
@@ -178,7 +179,7 @@ function Bots.add(w, team, name, o)
 				else b.queue() end
 			elseif s.phase == "Closing" then
 				task.wait(1.5)
-				if b.lead() and b.state.phase == "Closing" and b.shopped ~= s.day then
+				if b.lead() and b.state.phase == "Closing" and b.shopped ~= s.day and not o.mean then
 					b.shopped = s.day -- one trip an evening: it used to go again on every pass and never saved a coin
 					local cart = if s.stage == 1 then (if not s.upgrades.cart2 then "cart2" elseif not s.upgrades.cart3 then "cart3" else nil) else nil -- the carts of the forest road, in order
 					local nextS = if cart then nil else Items.stages[s.stage + 1]

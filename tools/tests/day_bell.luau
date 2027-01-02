@@ -23,5 +23,16 @@ S.send(me, "RingBell") S.run(1)
 check(P.info(me).ready == true or D.phase == "Day", "he rang again and was not heard") check(told == 1, "told again")
 local w = 0 while D.phase == "Dawn" and w < 120 do S.run(1) w += 1 end
 check(D.phase == "Day", "it does not open: " .. D.phase)
+-- the evening: the next cart can be paid for, and he goes to bed without it
+w = 0 while D.phase ~= "Closing" and w < 900 do S.run(1) w += 1 end
+w = 0 while D.objective ~= "Close for the night" and not string.find(D.objective or "", "^Buy") and w < 200 do S.run(1) w += 1 end
+D.coins = 60
+local asked = 0
+S.tap = function(_, name, m) if name == "Toast" and string.find(tostring(m and m.text), "can be ours tonight") then asked += 1 end end
+P.clearReady()
+S.send(me, "ReadyUp", true) S.run(1)
+check(asked == 1 and not P.info(me).ready and D.phase == "Closing", `the evening: asked {asked} times, {D.phase}`)
+S.send(me, "ReadyUp", true) S.run(1)
+check(asked == 1 and (P.info(me).ready or D.phase ~= "Closing"), "he closes again and is not heard")
 print(if bad == 0 then `day_bell: all good ({n} checks)` else `day_bell: {bad} of {n} wrong`)
 if bad > 0 then error("day_bell") end

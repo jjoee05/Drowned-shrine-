@@ -2,6 +2,7 @@
 -- FROM ONE SERVER TO ANOTHER. Owner: nights. Reserves a server, leaves a note for it (Shared/HallMode reads it), and sends people there together.
 --   Link.hall(n) → code | nil      a hall with room for n: one that is open, or a new one
 --   Link.test(owner) → code | nil  the owner's own test hall, in no list
+--   Link.front(players) → bool     back to the first screen (server/Demo)
 --   Link.shop(host) → code | nil   a new server for that player's own shop
 --   Link.send(code, players, first?) → true | false, why      `first` goes ahead of the others: whoever arrives first in a shop opens his own
 --   Link.keep(count)               a hall says it is there and how full it is (every 20 s); Link.drop() it is closing
@@ -73,6 +74,9 @@ local function go(code, who)
 	local o = Instance.new("TeleportOptions")
 	o.ReservedServerAccessCode = code
 	return try(function() place():TeleportAsync(game.PlaceId, who, o) end, 2)
+end
+function Link.front(who: { Player }): boolean -- back to the first screen: any open server of this place
+	return (try(function() place():TeleportAsync(game.PlaceId, who) end, 2))
 end
 function Link.send(code: string, who: { Player }, first: Player?): (boolean, string?)
 	local rest = {}

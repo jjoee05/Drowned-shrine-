@@ -1310,7 +1310,7 @@ function Stitch:step(dt, inp)
 	if self.endAt and self.t > self.endAt or self.t > 40 then self.done = true end
 	return self:take()
 end
-function Stitch:score() return clamp((1 - 0.07 * self.hits - max(0, self.t - self.par) / 28) * (self.i - 1) / self.n, 0, 1) end
+function Stitch:score() return clamp((1 - min(0.28, 0.07 * self.hits) - min(0.3, max(0, self.t - self.par) / 28)) * (self.i - 1) / self.n, 0, 1) end
 function Stitch:progress() return (self.i - 1) / self.n end
 function Stitch:picture()
 	local o = self:scene()
