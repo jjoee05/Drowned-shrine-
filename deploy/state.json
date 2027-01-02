@@ -67,8 +67,8 @@
    "id": 98202271625061
   },
   "map_fog": {
-   "hash": "00ebff09f05c320696cd702ecadf8313f877f3b3",
-   "id": 106260386258010
+   "hash": "0435f6a2210afc4d616c72c5040d709fba2ccfca",
+   "id": 79132713548021
   },
   "night_clouds": {
    "hash": "982bbe2a77eda80c8945fc5609f7014f625d7dc8",
@@ -2225,5 +2225,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 84
+ "version": 85
 }
