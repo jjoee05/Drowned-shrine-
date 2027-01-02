@@ -301,6 +301,8 @@ function Catch:step(dt, inp)
 		end
 		if self.numb > 0 then rate = 0 end
 		if (self.back or 0) > 0 then local q = min(self.back, dt * 0.7) self.back -= q self.depth = max(0, self.depth - q) end
+		self.fed = (self.fed or 0) + dt
+		if self.fed > 20 then rate = max(rate, 0.13) self.kicks += 0.15 * dt end -- it gets tired of waiting and goes in by itself, badly: this was the only game without an end for whoever did not find out how
 		self.depth = min(1, self.depth + rate * dt)
 		self.push = near(self.push or 0, push, dt, 14)
 		self.H = HOLE + V3(0.05 * self.lean, self.len * (1 - self.depth) + 0.02, 0.02)
@@ -455,18 +457,19 @@ function Brand:step(dt, inp)
 	self.t += dt
 	local lo, hi = Brand.LO - 0.06 * self.easy, Brand.HI + 0.05 * self.easy
 	if self.phase == "heat" then
-		if inp.press or inp.tap then self.blow = min(1.5, self.blow + 0.75) self:say("puff", {}) end
+		if inp.press or inp.tap then self.blow = min(1.5, self.blow + 0.75) self:say("puff", {}) end -- while the iron is dark the air does twice as much: whoever pressed less than three times a second never got it golden and stood there for 24 seconds (2 Jan)
 		self.blow = max(0, self.blow - dt * 2.3)
-		self.heat = clamp(self.heat + (0.5 * self.blow * self.pace - 0.17 * self.pace * (0.4 + self.heat)) * dt, 0.15, 1.25)
+		self.heat = clamp(self.heat + ((if self.heat < lo + 0.04 then 1.1 else 0.5) * self.blow * self.pace - 0.17 * self.pace * (0.4 + self.heat)) * dt, 0.15, 1.25)
 		local ok = self.heat > lo and self.heat < hi
 		if ok then self.soak += dt / self.need elseif self.heat >= hi then
 			self.over += dt
+			self.soak += 0.35 * dt / self.need -- too hot, but hot: it gets there, and is the worse for it (self.over). Nobody stands at the bellows for ever
 			self.spit = (self.spit or 0) - dt
 			if self.spit <= 0 then self.spit = 0.35 self:say("spit", {}) end
 		end
 		if ok ~= self.wasOk then self.wasOk = ok if ok then self:say("golden", {}) end end
 		self:eye(dt, V3(X2 - 0.05, 2.75, 2.7), V3(X2 - 0.1, 1.25, -1.9), 38)
-		if self.soak >= 1 or self.t > 24 then
+		if self.soak >= 1 or self.t > 16 then
 			self.phase, self.tp, self.heatAt = "carry", 0, self.t
 			self.prompt = "Out it comes"
 			self:say("drawn", { praise = if self.over < 0.4 then "White gold" else nil })
@@ -621,6 +624,7 @@ function Collar:turn()
 	self.spinTo += 2 * pi / 3
 end
 local function spot(b) return Vector2.new(b.z, -(b.a - LEANS) * RING) end -- on the plane
+Collar.spot = spot
 function Collar:step(dt, inp)
 	self.t += dt
 	self:lead(dt, inp, 0.75, Vector2.new(-0.32, -0.24), Vector2.new(0.32, 0.24))
@@ -631,7 +635,7 @@ function Collar:step(dt, inp)
 	local best, bd = nil, 9
 	for _, b in self.bumps do if b.k > 0 then local d = (spot(b) - self.at).Magnitude if d < bd then best, bd = b, d end end end
 	self.near = best
-	if best and bd < 0.12 and not inp.u then self.goal = self.goal:Lerp(spot(best), 1 - exp(-dt * 5)) end
+	if best and bd < 0.12 and not inp.u then self.goal = self.goal:Lerp(spot(best), 1 - exp(-dt * 5 * max(0, 1 - 4 * Vector2.new(inp.sx or 0, inp.sy or 0).Magnitude))) end -- only for a hand that rests: it held on so hard that whoever pushed gently could never leave (2 Jan)
 	if (inp.press or inp.tap) and self.blow <= 0 and not self.hitAt then
 		self.hitAt = self.t + (if inp.tap and inp.u then 0.12 else 0.075)
 	end
@@ -947,7 +951,7 @@ function Aim:fire()
 end
 function Aim:tick(dt, inp)
 	self.t += dt
-	self:lead(dt, inp, 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
+	self:lead(dt, inp, self.pace_ or 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
 	self.kickV += (-self.kick * 210 - self.kickV * 17) * dt
 	self.kick += self.kickV * dt
 	local v = self.view

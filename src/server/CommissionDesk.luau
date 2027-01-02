@@ -18,7 +18,9 @@ local board = nil
 local writing: { [string]: boolean } = {} -- uid
 local held: { [string]: boolean } = {} -- order id
 local pressed: { [string]: number } = {}
-function Desk.time(): number return os.time() end
+-- the owner's test mode: Desk.another() puts tomorrow's three orders on the board, as often as he likes. It does nothing unless the tour has set Desk.tour = true
+local ahead = 0
+function Desk.time(): number return os.time() + ahead * 86400 end
 local function today()
 	local d = C.day(Desk.time())
 	if not board or board.day ~= d then board = C.board(d) end
@@ -57,6 +59,13 @@ function Desk.step() -- a new day: whoever is reading the board sees it turn
 	local was = board and board.day
 	if today().day ~= was and was then for _, p in ipairs(Players.list()) do tell(p) end end
 end
+function Desk.another(): boolean
+	if Desk.tour ~= true then return false end
+	ahead += 1
+	Desk.step()
+	return true
+end
+function Desk.orders() return C.orders(C.day(Desk.time())) end -- what stands on the board now: for a bag that holds something that fits (C.fitting)
 function Desk.init()
 	today()
 	Net.on("Commission", function(p, d)

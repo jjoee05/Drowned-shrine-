@@ -73,6 +73,10 @@ check(#off == 1 and off[1].id == "dud" and not off[1].ok, "nothing answers: the 
 hoard.wands.dud = nil
 check(#C.offer(hoard, o) == 0 and #C.offer(nil, o) == 0, "nothing near")
 for i = 0, 2 do for _, q in ipairs(C.orders(D0 + i)) do print(q.from .. " | " .. q.title .. " | purse " .. q.purse .. " | " .. q.text) end end
+for day = D0, D0 + 365 do for _, q in ipairs(C.orders(day)) do
+	local w = C.fitting(q, "t")
+	check(w ~= nil and C.fits(q, w), "test mode: something for " .. q.id)
+end end
 print(n .. " different orders in two years")
 print(if fails == 0 then "craft_commissions: ok" else "craft_commissions: " .. fails .. " FAILED")
 if fails > 0 then error("craft_commissions") end

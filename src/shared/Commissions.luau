@@ -100,6 +100,18 @@ function C.orders(day)
 	end
 	return out
 end
+-- a wand that answers this order, for the owner's test mode only: nobody else is ever given one. nil if there is none
+function C.fitting(order, id)
+	for _, core in ipairs(if order.core then Items.cores else { "none", "feather" }) do
+		if not order.core or C.family(core) == order.core then
+			for _, pattern in ipairs({ "twig", "acorn", "duel" }) do
+				local w = WandMath.make({ id = id, wood = order.wood, core = core, rune = "spark", pattern = pattern, maker = "the Guild", scores = { carve = 1, core = 1, bind = 1, flick = 1 } })
+				if C.fits(order, w) then return w end
+			end
+		end
+	end
+	return nil
+end
 function C.fits(order, wand)
 	local m = Items.materials
 	local why, all = {}, true

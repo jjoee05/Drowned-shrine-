@@ -39,5 +39,27 @@ function R.of(save)
 	end
 	return r
 end
+-- FOR THE OWNER'S TEST MODE ONLY (Jamie, 2 Jan 14:09). Both give back a COPY; the save that is handed in is never touched
+--   R.lift(save) → a copy one rank higher, its name   | nil at the top
+--   R.be(save, n) → a copy that is exactly of rank n: his wands and coins, but a small shop and no deeds
+local function copy(t) local r = {} for k, v in pairs(t) do r[k] = v end return r end
+function R.lift(save)
+	local now = R.of(save)
+	if not now.next then return nil end
+	local new = copy(save)
+	new.guild = copy(type(save.guild) == "table" and save.guild or {})
+	new.guild.rank = num(new.guild.rank) + now.next.left
+	return new, now.next.name
+end
+function R.be(save, n)
+	local new = copy(save)
+	new.stage = 1
+	new.flags = copy(type(save.flags) == "table" and save.flags or {})
+	for _, k in ipairs({ "missions", "sold", "duels", "makers" }) do new.flags[k] = nil end
+	for k in pairs(copy(new.flags)) do if type(k) == "string" and string.find(k, "^mail") then new.flags[k] = nil end end
+	new.guild = copy(type(save.guild) == "table" and save.guild or {})
+	new.guild.rank = R.AT[math.max(1, math.min(#R.AT, n))]
+	return new
+end
 function R.teach(a, b) return (a >= 4 and b == 1) or (b >= 4 and a == 1) end
 return R

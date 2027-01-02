@@ -93,7 +93,8 @@ function View.make(id, stage, data, coreColor)
 		local pic = nil
 		local shown = nil
 		local lesson, lineAt = nil, nil
-		if p.lesson then local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end) if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end end
+		local new = played[kind] == 1 and require(game:GetService("ReplicatedStorage").Shared.CraftLesson).NEW[kind] -- the first time a game comes the light shows it, as on day one (craft)
+		if p.lesson or new then local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end) if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end end
 		V.lesson = lesson
 		local function prompt()
 			local str = if V.teaching or not stage.live() then "" else lesson and lesson.say() or g.prompt or ""

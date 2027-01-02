@@ -14,6 +14,7 @@ if require(game:GetService("ReplicatedStorage").Shared:WaitForChild("HallMode"))
 	local keep = {}
 	for _, n in names do if not out[n] then table.insert(keep, n) end end
 	table.insert(keep, "HallView")
+	table.insert(keep, "HallCard") -- only in the owner's test hall
 	names = keep
 end
 local mods = {}

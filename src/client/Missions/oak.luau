@@ -159,6 +159,14 @@ return function(C)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = AMBER, 9, 0, false
 	lamp.Parent = seamLamp
+	-- until the first blow: a ring round it, the same as round the wood on the bench (client/UI/Lesson): this is the thing that is meant
+	local mark = Instance.new("BillboardGui")
+	mark.Name, mark.LightInfluence, mark.AlwaysOnTop, mark.MaxDistance, mark.Size, mark.Enabled = "Mark", 0, true, 140, UDim2.new(1.7, 16, 1.7, 16), false
+	local hoop, edge, round = Instance.new("Frame"), Instance.new("UIStroke"), Instance.new("UICorner")
+	hoop.AnchorPoint, hoop.Position, hoop.Size, hoop.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.8), 1
+	edge.Color, edge.Thickness, round.CornerRadius = Color3.fromHex("#ffe2a8"), 3.5, UDim.new(0.5, 0)
+	edge.Parent, round.Parent, hoop.Parent = hoop, hoop, mark
+	mark.Parent = seamLamp
 	local tint = {}
 	local function clearSeam()
 		for p, c in tint do p.Color = c end
@@ -204,6 +212,11 @@ return function(C)
 	end
 	C:keep(clearSeam)
 	C:frame(function(dt, t)
+		mark.Enabled = seam.id ~= nil and not C.firstCut and not C.late
+		if mark.Enabled then
+			local k = 0.72 + 0.16 * math.sin(t * 4.2)
+			hoop.Size, edge.Transparency = UDim2.fromScale(k, k), 0.1 + 0.3 * (0.5 + 0.5 * math.sin(t * 4.2))
+		end
 		if not seam.id then return end
 		seam.k = math.min(1, seam.k + dt * 3)
 		local beat = 0.75 + 0.25 * math.sin(t * 5.2)
