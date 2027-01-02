@@ -618,7 +618,14 @@ while S.now() < SECONDS and serious() < 12 do
 			local b = find("Errand")
 			need((b ~= nil) == (DEVICE == "touch"), "a thumb has one button home")
 			fs.writeFile("build/shots/day_walk.json", require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() }))
-			if b then for _, i in { b, table.unpack(b:GetDescendants()) } do if i:IsA("GuiButton") then i.Activated:Fire() break end end else S.send(p, "Stroll", "home") end
+			local function tap() local k = find("Errand") for _, i in k and { k, table.unpack(k:GetDescendants()) } or {} do if i:IsA("GuiButton") then i.Activated:Fire() break end end end
+			if b then
+				tap() tap()
+				S.run(0.5) W.step(0.5)
+				need(Str.away[p] ~= nil and find("Errand") ~= nil, "one stray thumb, even twice in a moment, takes nobody away: it asks")
+				fs.writeFile("build/shots/day_walk2.json", require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() }))
+				tap()
+			else S.send(p, "Stroll", "home") end
 			WALK_.t = S.now()
 		elseif WALK_.n == 2 and S.now() > WALK_.t + 14 then
 			WALK_.n = 3
