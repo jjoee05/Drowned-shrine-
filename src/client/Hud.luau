@@ -100,6 +100,10 @@ local function rollTo(open)
 	Me.sound("paper", nil, { vol = if open then 0.4 else 0.2, pitch = if open then 1 else 1.25, group = "UI" })
 end
 local function writeGoal(str, title)
+	if title and string.sub(str, 1, #title + 2) == title .. ": " then -- its name stands over it already
+		str = string.sub(str, #title + 3)
+		str = string.upper(string.sub(str, 1, 1)) .. string.sub(str, 2)
+	end
 	if str == goal.text and title == goal.title then return end
 	goal.text, goal.title = str, title
 	goal.token = {}
@@ -235,7 +239,7 @@ local function stepTopRight(dt)
 		if sky.seal then sky.seal:Destroy() sky.seal = nil end
 		if RankLook.WAX[rank] then sky.seal = Theme.waxSeal(sky.frame, 12, 116, 58, { color = RankLook.WAX[rank], letter = RankLook.NUM[rank], seed = 7, z = 9, name = "Rank" }) end
 	end
-	local right = -margin.x - (if small then 76 else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
+	local right = -margin.x - (if small then 76 + 28 * (1 - (sky.out or 1)) else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
 	local up = margin.y - (1 - visible) * 300
 	local turn = FirstDay.shows(d) -- the first day: each thing comes when it is its turn
 	sky.out = (sky.out or (if turn.dial then 1 else 0)) + ((if turn.dial then 1 else 0) - (sky.out or (if turn.dial then 1 else 0))) * Maths.damp(5, dt)
@@ -877,7 +881,7 @@ local function step(dt)
 	stepHarm(dt)
 	stepDot(dt)
 	-- once, when there is a quiet moment: what the wand in your hand can do
-	if not handsTold and FirstDay.shows(ClientState.data).tricks and ClientState.data.tut == nil and Viewmodel.canPlay and Viewmodel.canPlay() and Controls.context == "play" and Camera.body.speed < 1 then
+	if not handsTold and FirstDay.shows(ClientState.data).book and Viewmodel.canPlay and Viewmodel.canPlay() and Controls.context == "play" and Camera.body.speed < 1 then
 		handsT += dt
 		if handsT > 12 then
 			handsTold = true
