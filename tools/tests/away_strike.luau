@@ -122,6 +122,21 @@ do -- a friend's spell: out of the tip of the wand he is seen to hold, and no fu
 	ok(G.bolts() == n0, "and is gone")
 	for _, e in W.errors do ok(false, "friend: " .. string.sub(tostring(e), 1, 220)) end
 end
+do -- a touch too early, and let go at once: it still leaves the wand, and only once
+	local G = world("feather")
+	local W, st = G.W, G.X.stats()
+	W.step(1, 1 / 60)
+	local function casts() return G.count(G.sent, "Cast") end
+	local n = casts()
+	G.press("Cast") W.step(1 / 60, 1 / 60) G.let("Cast")
+	W.step(1 / st.rate - 0.12, 1 / 60)
+	G.press("Cast") W.step(1 / 60, 1 / 60) G.let("Cast")
+	ok(casts() == n + 1, "not before the wand is ready")
+	W.step(0.3, 1 / 60)
+	ok(casts() == n + 2, "a quick tap a touch too early was lost: " .. casts() - n)
+	W.step(1, 1 / 60)
+	ok(casts() == n + 2 and G.X.reticle.charge == 0, "and nothing gathers by itself after it")
+end
 do -- what is taught, and when: the plain things first and on the first nights only, the fine ones from the second night on, nothing at all to an old hand
 	local G = world("feather")
 	local CS, View = G.W.require("src/client/ClientState"), G.W.require("src/client/FightView")
