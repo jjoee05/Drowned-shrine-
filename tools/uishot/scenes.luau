@@ -451,6 +451,9 @@ S.jobs = {
 }
 local function night(o, act) return function(W) local s = { phase = "Night", players = two, day = 6, stage = 5, chapter = 5, jobs = S.jobs, votes = { ["2"] = "wood" }, timer = 1e6 + 300 } for k, v in o or {} do s[k] = v end boot(W, s) W.fire("Open", "Jobs", {}) W.step(3.2) if act then act(W) end end end
 L.jobs = night(nil, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood", ["2"] = "wood" }, countdown = { at = 1e6 + 118, label = "Setting off", ready = 2, need = 2 } }, false) W.step(1.4) end)
+local alone = { ["1"] = two["1"] }
+L.jobsday2 = night({ players = alone, votes = {}, day = 2, stage = 1, chapter = 1, jobs = { S.jobs[1], (function() local j = table.clone(S.jobs[2]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
+L.jobsday5 = night({ players = alone, votes = {}, day = 5, stage = 2, chapter = 2, jobs = { S.jobs[1], S.jobs[2], (function() local j = table.clone(S.jobs[3]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
 L.jobswait = night({ players = { ["1"] = two["1"] }, votes = {}, day = 2 }, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood" }, countdown = { at = 1e6 + 119, label = "Setting off", ready = 1, need = 1 } }, false) W.step(1) end) -- alone and signed: five seconds, and "Wait, not yet"
 L.jobsearly = night({ stage = 1, votes = {}, jobs = { S.jobs[1], (function() local j = table.clone(S.jobs[2]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
 local function candle(day, o, act) return function(W)
@@ -628,6 +631,7 @@ for k, v in { shop1 = { upgrades = {} }, shop3 = { upgrades = { cart2 = true, ca
 L.new_shop = function(W) boot(W, table.clone(DAY2)) W.fire("Open", "Catalogue", {}) W.step(1.8) end
 L.mapday2 = map({ phase = "Dawn", day = 2, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 1, tries = 1 } }, moot = { ["1"] = 1 } } }) -- the morning after the first night, when the map is first given
 L.mapday2wood = function(W) L.mapday2(W) local q = W.panel().root:FindFirstChild("Place_wood", true) W.ev(q, "Activated"):Fire() W.step(0.4) end
+L.mapday5 = map({ phase = "Dawn", day = 5, stage = 2, chapter = 2, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 2, tries = 2 }, wood = { n = 1, tries = 1 } }, moot = { ["1"] = 1 } } }) -- the second shop, two nights behind one
 L.mapowner = function(W) local old = W.player.GetAttribute W.player.GetAttribute = function(q, k) if k == "TourOK" then return true end return old(q, k) end L.mapday2(W) end
 L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
 L.maproad = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { road = { woods = { "willow", "stormpine" }, cores = { "feather", "dragon_tempest" } }, missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "road")

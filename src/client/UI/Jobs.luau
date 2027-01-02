@@ -11,7 +11,7 @@ local INK, FAINT = hex("#3a2614"), hex("#7d5c37")
 local MW, MH = 1130, 800 -- the map
 local AN = { 0.5, 0.5 }
 -- where its note is pinned: beside the drawing, never on it
-local PIN = { wood = { 250, 92 }, glade = { 545, 78 }, dragon = { 975, 296 }, bridge = { 622, 322 }, oak = { 262, 426 }, church = { 838, 668 }, cliffs = { 178, 652 } }
+local PIN = { wood = { 250, 118 }, glade = { 545, 78 }, dragon = { 975, 296 }, bridge = { 622, 322 }, oak = { 262, 426 }, church = { 838, 668 }, cliffs = { 178, 652 } }
 local DANGER = { [0] = "None to speak of", "A twisted ankle", "Bruises", "Real", "Write to somebody", "Tansy won't watch" }
 -- she talks while you look. Never about anything she could be held to
 local HECKLE = {
@@ -69,7 +69,8 @@ return function(ui, d)
 	local D = function() return ui.data end
 	local frame = Theme.woodFrame(root, 0, 34, 1214, 958, { thick = 34, tone = "dark", z = 1 })
 	box(frame, 0, 0, 1146, 890, { grad = { hex("#5e4229"), hex("#3f2a18") }, gradRot = 70, z = 0 })
-	Theme.ribbon(root, 262, 6, 690, 72, { text = "Work, After Dark", color = C.night, z = 20 })
+	-- on glass Roblox's own two buttons lie over the top left corner: the title stands clear of them, and so does the highest note
+	Theme.ribbon(root, if Theme.device() == "touch" then 520 else 262, 6, 690, 72, { text = "Work, After Dark", color = C.night, z = 20 })
 	local map = Theme.parchment(frame, 8, 30, MW, MH, { tone = "old", seed = 23, rot = -0.3, z = 2, mug = false, foldTrans = 0.2 })
 	drawMap(map, D())
 	local shelf = box(root, 34, 846, 1146, 130, { name = "Shelf", z = 6 }) -- the quiet notes, along the bottom rail
