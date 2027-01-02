@@ -30,10 +30,12 @@ Arts.cores = L
 --   stats = { rate, charge, cost } times what the wood and the grade give
 --   light, heavy: as above, and  lob = studs/s/s it falls (flies in an arc, over things)   pool = { r, dps, s } fire left where it lands   sound = true: nothing to see, goes through guards and wards
 --     reach = studs, then it is gone   fan = { r, cos, push? }: no bolt at all, everybody in front of you
---   ward = { name, text, parry ×, drain ×, soak ×, out = s without fire after it, scream = studs: a parry staggers all of them, clear = studs: a parry sweeps every bolt out of the air,
+--     under = true: rolls along the ground, under guards and wards, as far as the first step   root = s the caster stands still   spent = s in which his lights are weaker (x SPENT)
+--     sign = true: three lights on one foe in a row sign him   collect = × what the heavy does to one who has signed
+--   ward = { name, text, clause = true: who hits it signs, dust = { k, s }: who hits it is slowed, parry ×, drain ×, soak ×, out = s without fire after it, scream = studs: a parry staggers all of them, clear = studs: a parry sweeps every bolt out of the air,
 --     plant = { r, s, soak ×, cost }: it stands in the ground where you put it, and shields whoever is behind it }
 local K: { [string]: any } = {
-	candle = { stats = { rate = 0.95 }, light = { name = "Drip", text = "Leaves a small flame where it lands.", dmg = 0.86, speed = 1, pool = { r = 3, dps = 4, s = 3 } },
+	candle = { stats = { rate = 0.95 }, light = { name = "Drip", text = "Leaves a small flame where it lands.", dmg = 0.93, speed = 1, pool = { r = 3, dps = 4, s = 3 } },
 		heavy = { name = "Knocked over", text = "A puddle of fire. Nobody likes to stand in it.", dmg = 0.86, speed = 0.95, burst = { r = 6, k = 0.35 }, pool = { r = 6, dps = 6, s = 5 } },
 		ward = { name = "Cupped hand", text = "Cheap to hold. It puts the candle out.", drain = 0.65, soak = 0.9, out = 3 } },
 	spoon = { stats = { rate = 0.72 }, light = { name = "Dollop", text = "Over the top of everything, and heavy when it lands.", dmg = 1.75, speed = 0.64, size = 1.5, poise = 1.7, lob = 58 },
@@ -45,9 +47,24 @@ local K: { [string]: any } = {
 	peg = { stats = { rate = 0.85, charge = 1.1 }, light = { name = "Knock", text = "Short, blunt and honest.", dmg = 1.12, speed = 0.85, size = 1.2, poise = 1.6, reach = 48 },
 		heavy = { name = "Driven home", text = "Nails his feet to the ground.", dmg = 1.15, speed = 0.9, size = 1.4, poise = 2.6, chill = { 0.15, 2.2 }, reach = 60 },
 		ward = { name = "Hammered in", text = "It stands by itself. You are free behind it, and so are your friends.", plant = { r = 3.4, s = 12, soak = 1.1, cost = 0.34 } } },
-	broom = { stats = { rate = 0.95 }, light = { name = "Sweep", text = "Everybody in front of you, a little.", dmg = 1.08, fan = { r = 14, cos = 0.5 }, pierce = 9 },
+	broom = { stats = { rate = 0.95 }, light = { name = "Sweep", text = "Everybody in front of you, a little.", dmg = 1, fan = { r = 14, cos = 0.5 }, pierce = 9 },
 		heavy = { name = "Out of the door", text = "All of them, and backwards.", dmg = 0.85, fan = { r = 19, cos = 0.25, push = 30 }, pierce = 12, poise = 2.6 },
 		ward = { name = "A cloud of dust", text = "In time, it sweeps every bolt out of the air.", drain = 1.1, clear = 16 } },
+	twig = { light = { name = "Flick", text = "A spit of bark and bad temper.", dmg = 1.24, speed = 1.15, reach = 62 },
+		heavy = { name = "The end of it", text = "Snaps off its own end and throws it. Then there is less of it.", dmg = 1.45, speed = 1.1, size = 1.1, poise = 1.5, spent = 4 },
+		ward = { name = "Held up and hoped", text = "It breaks easily. Catch the blow early and it works anyway.", parry = 1.25, soak = 0.6 } },
+	butter = { stats = { rate = 1.75, charge = 0.75 }, light = { name = "Spread", text = "Close, quick, and again.", dmg = 0.69, fan = { r = 10, cos = 0.55 }, pierce = 3 },
+		heavy = { name = "To the bone", text = "One deep cut for whoever is right in front of you.", dmg = 1.3, fan = { r = 11, cos = 0.8 }, poise = 1.6 },
+		ward = { name = "The flat of it", text = "Turned sideways, for a moment.", parry = 1.25, soak = 0.85 } },
+	chair = { stats = { rate = 0.6, charge = 0.95 }, light = { name = "Thump", text = "One blow in the time of two. They feel both.", dmg = 2.75, fan = { r = 14, cos = 0.6 }, pierce = 2, poise = 2.6, root = 0.4 },
+		heavy = { name = "The whole chair", text = "All the way round. Everybody sits down.", dmg = 1.4, fan = { r = 15, cos = -1, push = 18 }, pierce = 12, poise = 4, root = 0.7 },
+		ward = { name = "Behind the furniture", text = "Solid oak. Not quick.", soak = 1.9, parry = 0.65, drain = 0.9 } },
+	quill = { stats = { rate = 1.15 }, light = { name = "Initial here", text = "Three on the same one, and he has signed.", dmg = 0.78, speed = 1.25, size = 0.6, sign = true },
+		heavy = { name = "Signed in full", text = "Twice as hard on somebody who has signed.", dmg = 0.78, speed = 1.35, size = 0.8, collect = 2.1 },
+		ward = { name = "Small print", text = "Whoever hits it has put his name to something.", soak = 0.85, clause = true } },
+	rolling = { stats = { rate = 0.9 }, light = { name = "Roll", text = "Along the ground, and under any guard.", dmg = 0.9, speed = 0.75, size = 1.3, under = true, poise = 1.4 },
+		heavy = { name = "Flat as a biscuit", text = "Rolls on over all of them.", dmg = 0.85, speed = 0.7, size = 2, under = true, pierce = 6, poise = 3, cost = 0.38 },
+		ward = { name = "A handful of flour", text = "Whoever hits it cannot see where he is going.", drain = 1.1, dust = { 0.45, 2.5 } } },
 }
 Arts.kinds = K
 local RUNE: { [string]: any } = {
@@ -95,6 +112,7 @@ function Arts.of(wand: any): any
 	return out
 end
 -- THE RHYTHM. A light falls in time when the button goes down just as the wand is ready again: from EARLY before to LATE after. Three in time: the third is the big one
+Arts.SPENT = 0.7
 Arts.RINGFIRE, Arts.RINGPLANT = 0.6, 0.14 -- there a blow is small and there is one foe: fire on the ground bites a little more, a planted block holds a little less
 Arts.RING = 0.42 -- how fast a spell flies in the ring of the Guild Hall, beside the night: at sixteen paces one must be able to see it coming, and raise a ward or step aside
 Arts.EARLY, Arts.LATE, Arts.THIRD = 0.07, 0.19, 1.7
