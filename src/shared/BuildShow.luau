@@ -41,14 +41,19 @@ function Show.plan(units, seed)
 			end
 		end
 		if near then kind, d = "still", 0
-		elseif u.lamp then kind, d = "lamp", 0.3 + 0.35 * r(0, 1) + 0.15 * h -- one after the other while the rest comes: it used to be all in the dark till the end
-		elseif u.shell or not u.prop and not (flat and h < 0.7) and (s.X * s.Y * s.Z) / math.max(0.05, math.min(s.X, s.Y, s.Z)) > 26 then kind, d = "still", 0 -- the shell first, and at once: roof and high walls, so that nobody ever looks out into the night
+		elseif u.lamp then kind, d = "lamp", if u.pos.Y < -2 then 0.05 + 0.1 * r(0, 1) else 0.1 + 0.32 * r(0, 1) + 0.08 * h -- one after the other from the start, so that the rest comes by their light; below ground first of all: there is no window down there
+		elseif u.shell or not u.prop and (s.Y > 2.5 or not flat and min(s.X, s.Y, s.Z) < 0.5) or not u.prop and not (flat and h < 0.7) and (s.X * s.Y * s.Z) / math.max(0.05, math.min(s.X, s.Y, s.Z)) > 9 then kind, d = "still", 0 -- the shell first, and at once: roof and high walls, so that nobody ever looks out into the night
 		elseif u.prop then kind, d = "prop", 0.56 + 0.1 * h + 0.16 * r(0, 1)
 		elseif flat and h < 0.75 then kind, d = "floor", 0.02 + 0.3 * h + 0.07 * r(0, 1)
 		elseif h > 0.72 or s.Y < 1.3 then kind, d = "beam", 0.32 + 0.26 * h + 0.08 * r(0, 1)
 		else kind, d = "wall", 0.02 + 0.08 * r(0, 1) end
 		out[i] = { kind = kind, delay = d * (Show.RISE - 0.8), len = if kind == "still" then 0.3 elseif kind == "lamp" then 0.55 elseif kind == "prop" then 0.5 else 0.7, tilt = r(-1, 1), side = r(-1, 1), tall = min(7, s.Y) }
 	end
+	for i, u in units do if u.flame then -- a flame that is a piece of its own: it is not there before the candle it stands on
+		local best, bd = nil, 6
+		for k, o in units do if o.lamp then local m = (o.pos - u.pos).Magnitude if m < bd then best, bd = k, m end end end
+		if best then out[i].kind, out[i].len, out[i].delay = "still", 0.3, out[best].delay + out[best].len end
+	end end
 	return out
 end
 local function settle(k) -- past the mark, back, and still: weight, not elastic

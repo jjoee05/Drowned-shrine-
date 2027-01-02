@@ -92,4 +92,11 @@ export default k=>{const out=[];
   add(g,put(new T.CylinderGeometry(.43,.4,.94,6,1,true),0,-2.32,0),1);add(w,put(new T.CylinderGeometry(.1,.12,.42,8),0,-2.56,0),1);add(f,put(new T.SphereGeometry(.07,8,6),0,-2.24,0,0,0,0,1,1.9,1),1);
   mk('hall_lantern',3,[['iron',b,{mat:'Metal',color:'#5a544e'}],['glass',g,{mat:'Glass',color:'#ffdca0',trans:.72,shadow:false,ao:false}],['wax',w,{mat:'SmoothPlastic',color:'#e8d6b0',shadow:false}],['flame',f,{mat:'Neon',color:'#ffb14a',slot:'flame',shape:'Ball',shadow:false,ao:false}]])}
  out.push(lighter(k,strawMan,'straw_man','hall_straw_man',.5),lighter(k,coach,'day_coach','hall_coach',.55));
+ // hall_fire: what burns on the two logs of the great hearth: nine tongues, every one a piece of its own so that client/HearthFire can let it leap. Origin on the coals, 5.6 wide, 1.4 deep, the tallest 3.6
+ { const S=[[0,.1,3.6,.52,0],[-.75,-.12,2.9,.44,1.7],[.8,.05,3.05,.42,3.1],[-1.45,.14,2.1,.36,4.4],[1.5,-.1,2.3,.37,.8],[-2.15,-.05,1.35,.28,2.5],[2.2,.1,1.5,.29,5.2],[.38,-.32,1.9,.3,2.1],[-.42,.36,1.7,.28,3.9]];
+  const lick=(B,x,z,h,w,ph,k)=>B.grid((u,v)=>{const q=v*h*k,a=u*2*PI,body=sin(PI*min(1,v*.86+.14))**.8*(1-v)**.35,r=w*k**.5*body*(1+.22*sin(a*2+v*6+ph)*v),sway=.34*w*sin(v*5.2+ph)*v+.5*w*sin(v*2.1+ph*1.7)*v*v;return[x+sway+cos(a)*r,q,z+sin(a)*r*.55+.25*w*cos(v*4.4+ph)*v]},12,14,{flip:true,c:(u,v)=>lerp(1.1,.5,ss(.25,1,v))});
+  const P=[];S.forEach(([x,z,h,w,ph],i)=>{const a=new Bag(null),b=new Bag(null),c=new Bag(null);lick(a,x,z,h,w*1.35,ph,1);lick(b,x,z,h,w*.95,ph,.72);lick(c,x,z,h,w*.6,ph,.42);const o={mat:'Neon',shadow:false,ao:false,shape:'Ball'};
+   P.push(['tongue'+(i+1),a,{...o,color:'#d8430f',trans:.48}],['inner'+(i+1),b,{...o,color:'#ff8420',trans:.3}]);if(i<5)P.push(['heart'+(i+1),c,{...o,color:'#ffc65c',trans:.12}])});
+  const e=new Bag(null);for(let i=0;i<34;i++){const a=i*2.4,d=sqrt((i+.5)/34);add(e,put(new T.IcosahedronGeometry(.1+.07*abs(sin(i*3.3)),0),cos(a)*d*2.5,.03+.1*(1-d)+.05*sin(i*5),sin(a)*d*.6,i,i*2,0))}
+  P.push(['coals',e,{mat:'Neon',color:'#c93a0e',trans:.1,shadow:false,ao:false}]);mk('hall_fire',3.6,P)}
  return out};

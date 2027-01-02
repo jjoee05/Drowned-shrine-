@@ -20,12 +20,20 @@ for i, ts in times do
 		for _, d in c:GetDescendants() do if d:IsA("BasePart") then table.insert(ps, d) end end
 		for _, p in ps do if p.Transparency < 1 then
 			table.insert(e.parts, p)
-			local a, s = p.CFrame.Position, p.Size / 2
+			local a, z = p.CFrame.Position, p.Size / 2 local x, y, w = p.CFrame.RightVector, p.CFrame.UpVector, p.CFrame.LookVector
+			local s = R.Vector3.new(math.abs(x.X) * z.X + math.abs(y.X) * z.Y + math.abs(w.X) * z.Z, math.abs(x.Y) * z.X + math.abs(y.Y) * z.Y + math.abs(w.Y) * z.Z, math.abs(x.Z) * z.X + math.abs(y.Z) * z.Y + math.abs(w.Z) * z.Z) -- as it stands in the room: the boards of a wall are laid on their sides, and by their own measure a wall was a floor
 			lo, hi = R.Vector3.new(math.min(lo.X, a.X - s.X), math.min(lo.Y, a.Y - s.Y), math.min(lo.Z, a.Z - s.Z)), R.Vector3.new(math.max(hi.X, a.X + s.X), math.max(hi.Y, a.Y + s.Y), math.max(hi.Z, a.Z + s.Z))
 		end end
-		if #e.parts > 0 then e.shell = string.find(c.Name, "vault_wall") or string.find(c.Name, "vault_end") or string.find(c.Name, "vault_roof") e.pos, e.size, e.prop, e.lamp = (lo + hi) / 2, hi - lo, c:IsA("Model"), string.find(c.Name, "lantern") or string.find(c.Name, "chandelier") or string.find(c.Name, "candle") table.insert(units, e) end
+		if #e.parts > 0 then e.shell = string.find(c.Name, "vault_wall") or string.find(c.Name, "vault_end") or string.find(c.Name, "vault_roof") or string.find(c.Name, "room_wall") e.pos, e.size, e.prop, e.lamp = (lo + hi) / 2, hi - lo, c:IsA("Model"), string.find(c.Name, "lantern") or string.find(c.Name, "chandelier") or string.find(c.Name, "candle") e.flame = c:IsA("BasePart") and c.Material.Name == "Neon" and c.Size.Magnitude < 1 table.insert(units, e) end
 	end
-	for k, q in Show.plan(units, step) do
+	local plan = Show.plan(units, step)
+	local function lit(pos) -- as client/ShopBuild has it: a light burns when the lamp it hangs in has landed; one that hangs in nothing, near the end
+		local best, bd = nil, 7
+		for k, u in units do if u.lamp then local d = (u.pos - pos).Magnitude if d < bd then best, bd = k, d end end end
+		if best then return t >= plan[best].delay + plan[best].len end
+		return t > Show.RISE * 0.86
+	end
+	for k, q in plan do
 		local seen, off = Show.at(q, t)
 		local u = units[k]
 		local at = R.CFrame.new(u.pos) * off * R.CFrame.new(-u.pos)
@@ -37,8 +45,8 @@ for i, ts in times do
 		for j, v in c do c[j] = n(v) end
 		local shape = d.ClassName == "Part" and d.Shape.Name or d.ClassName
 		if d:FindFirstChildOfClass("SpecialMesh") then shape = "Ball" elseif d:FindFirstChildOfClass("CylinderMesh") then shape = "Upright" end
-		if d.Transparency < 1 then table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), w = d.CastShadow and 1 or 0 }) end
-		if t > 3.4 or not new(d) then for _, l in d:GetChildren() do if l:IsA("Light") then table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = 90, w = l.Shadows and 1 or 0 }) end end end
+		if d.Transparency < 1 then table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), q = d:GetAttribute("Skin"), sh = d.CastShadow, w = d.CastShadow and 1 or 0 }) end
+		for _, l in d:GetChildren() do if l:IsA("Light") and (not new(d) or lit(d.CFrame.Position)) then table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = l:IsA("PointLight") and 0 or l.Angle, sh = l.Shadows, pl = l:GetAttribute("Planned"), n = l.Parent.Name, dm = l:GetAttribute("Dimmed"), wx = l:GetAttribute("Wax") }) end end
 	end end
 	fs.writeFile(`build/maps/Grow{step}_{i}.json`, serde.encode("json", { name = "Grow", parts = parts, lights = lights, markers = {} }))
 	local cf, fov = Show.camera(step, 1.6 + t)
