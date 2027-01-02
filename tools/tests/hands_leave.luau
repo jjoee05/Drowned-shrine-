@@ -49,7 +49,7 @@ for _, device in { "touch", "gamepad", "keyboard" } do
 	ok(b ~= nil, at .. "a Leave from the first second")
 	if not b then continue end
 	W.layout()
-	if device == "touch" then ok(b._y >= 0 and b._x >= 59 and b._w > 64 and b._h > 32, at .. `and it is clear of Roblox's bar and the notch, {math.round(b._w)} x {math.round(b._h)}`) end
+	if device == "touch" then ok(b._x >= W.inset.left + 206 and b._x + b._w < 852 - W.inset.right and b._w > 64 and b._h > 32, at .. `and it is clear of Roblox's buttons and the notch, {math.round(b._w)} x {math.round(b._h)}`) end
 	W.spawn(function() if device == "touch" then W.ev(b, "Activated"):Fire() else W.UI.panel().back() end end) -- as UI/init does for B and Q
 	W.step(1)
 	ok(left() == 1 and W.UI.current ~= "Bench", at .. "nothing cut yet: gone at once, " .. tostring(W.UI.current))

@@ -69,13 +69,28 @@ local function grab(on, context, full, amount)
 	end
 end
 local function report(name, what, err) warn(`[UI] {name} {what}: {err}`) end
+-- On a phone the pages stand under Roblox's bar: it lay over every title and every tab (Jamie's phone, 2 Jan), and a tap there never reached us. These take the whole glass: their top left is empty
+local WHOLE = { Bench = true, Title = true, Reveal = true, Ending = true, Customer = true, Workbench = true }
+local page
+local function under() -- the canvas less the bar
+	local _, bar = Theme.pills(canvas)
+	if bar == 0 then return canvas end
+	if not page or page.Parent ~= canvas then
+		page = new("Frame", { Name = "Page", BackgroundTransparency = 1, Parent = canvas })
+		local function fit() local _, b = Theme.pills(canvas) page.Position, page.Size = UDim2.fromOffset(0, b), UDim2.fromOffset(canvas.Size.X.Offset, canvas.Size.Y.Offset - b) end
+		canvas:GetPropertyChangedSignal("Size"):Connect(fit)
+		page:SetAttribute("Fit", true)
+		fit()
+	end
+	return page
+end
 local function build(name, data)
 	if type(mods["@" .. name]) ~= "function" then
 		local m = script:FindFirstChild(modules[name])
 		if not m then error("no panel module " .. name) end
 		mods["@" .. name] = require(m)
 	end
-	local ui = { canvas = canvas, gui = gui, data = ClientState.data, bin = Theme.bin(), me = tostring(Players.LocalPlayer.UserId), UI = UI, name = name }
+	local ui = { canvas = if WHOLE[name] then canvas else under(), gui = gui, data = ClientState.data, bin = Theme.bin(), me = tostring(Players.LocalPlayer.UserId), UI = UI, name = name }
 	ui.send = function(n, ...) Net.send(n, ...) end
 	ui.open = function(n, d) UI.open(n, d) end
 	ui.assist = function() return UI.assist end
@@ -139,6 +154,18 @@ function UI.open(name, data)
 	if not ok then
 		report(name, "failed", p)
 		return nil
+	end
+	if name ~= "Bench" and p.root and p.root:FindFirstChild("Close", true) then -- whatever can be closed has the same word in the same place; on glass the small cross goes (it stood under the menu button)
+		local okL, e = pcall(function()
+			local x = p.root:FindFirstChild("Close", true)
+			local lv = Theme.leave(canvas, canvas, function() if cur == p then if not (p.back and p.back()) then UI.close(name) end end end)
+			lv.Visible = Theme.device() == "touch" -- with a pad or a mouse the cross says it, with its key beside it
+			x.Visible = not lv.Visible
+			p.root.Destroying:Connect(function() lv:Destroy() end)
+			p.root:GetPropertyChangedSignal("Visible"):Connect(function() lv.Visible = p.root.Visible and Theme.device() == "touch" end)
+			p.leaveButton = lv
+		end)
+		if not okL then report(name, "leave", e) end
 	end
 	local old = cur
 	cur, curName, UI.current = p, name, name

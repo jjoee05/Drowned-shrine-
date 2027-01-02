@@ -12,9 +12,9 @@ return function(ui)
 	root.Size = UDim2.fromScale(1, 1)
 	-- dusk gathers at the edges so the letters read over any street
 	local shade = box(root, 0, 0, 0, 0, { color = C.shadow, grad = { C.shadow }, gradTrans = { 0.25, 0.85, 1 }, z = 1 })
-	shade.Size = UDim2.new(1, 0, 0.55, 0)
+	shade.Position, shade.Size = UDim2.fromScale(-0.15, 0), UDim2.new(1.3, 0, 0.55, 0)
 	local shade2 = box(root, 0, 0, 0, 0, { color = C.shadow, grad = { C.shadow }, gradTrans = { 1, 0.7, 0.2 }, z = 1 })
-	shade2.Size, shade2.Position = UDim2.new(1, 0, 0.5, 0), UDim2.fromScale(0, 0.5)
+	shade2.Size, shade2.Position = UDim2.new(1.3, 0, 0.5, 0), UDim2.fromScale(-0.15, 0.5)
 	-- the name, in gold over the street itself
 	local SW, SH = 1500, 330
 	local hang = box(root, 0, 0, SW, SH, { anchor = { 0.5, 0 }, z = 5, name = "Hang" })
