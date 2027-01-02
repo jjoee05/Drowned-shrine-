@@ -113,7 +113,7 @@ local function finish(j)
 	local mine = Luck.of(State.data)
 	local luck = mine.total * Luck.skill(WandMath.skill(scores)) * (if tutorial then 2.5 else 1)
 	local r = Luck.roll(luck, Cast.rng)
-	if tutorial then r = math.max(r, 2) end -- nobody's first wand is a disappointment
+	if tutorial then r = 2 end -- nobody's first wand is a disappointment, and none is a marvel: he has asked for the worst one, and "Epic" over a hedge twig that does nothing made no sense. Luck begins with the second
 	local d = Luck.wand(r, Cast.rng, State.data)
 	if tutorial and j.design then -- the very first one is what they put into it: a feather in willow does not come out as a whisker in oak. Luck begins with the second
 		local q = j.design

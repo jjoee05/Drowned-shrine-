@@ -54,7 +54,7 @@ setmetatable(Ready, { __call = function(_, ui, parent, x, y, w, o)
 				if p.ready then
 					Theme.waxSeal(d, 28, 28, 56, { color = col, letter = string.upper(string.sub(p.name, 1, 1)), seed = i })
 					if old then
-						Theme.pop(d, 1.6, 0.3)
+						Theme.pop(Theme.centre(d), 1.6, 0.3)
 						Theme.sound("seal", { vol = 0.6 })
 					end
 				else -- a place kept for it

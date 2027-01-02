@@ -295,6 +295,11 @@ do
 end
 local pressed = false
 local WALK, turn_, rest_, forwarded = {}, 1, 20, 1
+local function cases() -- the marks of the glass cases get their number from the server while the hall runs: Roblox carries that over by itself, here it is done by hand
+	local by = {}
+	for _, d in S.workspace:GetDescendants() do local i = d:GetAttribute("Case") if i then by[d.Name] = i end end
+	for _, d in ws:GetDescendants() do local i = by[d.Name] if i and not d:GetAttribute("Case") then d:SetAttribute("Case", i) d:AddTag("WandCase") end end
+end
 if process.env.TEST then
 	local function gui(n) for _, g in W.playerGui._ch do local b = g:FindFirstChild(n, true) if b then return b end end return nil end
 	local function tap(n) return function() local b = gui(n) if not b then table.insert(W.errors, "no button " .. n) return end W.ev(b, "Activated"):Fire() end end
@@ -307,6 +312,7 @@ if process.env.TEST then
 	for i = 1, tonumber(process.env.ROUND) or 9 do
 		table.insert(WALK, { "next" .. i, card("next"), 10 })
 		if i == 3 then table.insert(WALK, { "do3", function() -- his own case, not the first on the wall
+			cases()
 			local n = S.require("src/server/WallCases.luau").take(first.player)
 			for _, d in S.workspace:GetDescendants() do
 				if d.ClassName == "ProximityPrompt" and d.Name == "CasePrompt" then
@@ -318,6 +324,18 @@ if process.env.TEST then
 			table.insert(W.errors, "his case has no prompt: " .. tostring(n))
 		end, 10 }) elseif DO[i] then table.insert(WALK, { "do" .. i, use(DO[i]), 10 }) end
 		if i == 5 then table.insert(WALK, { "fight", function() end, 26 }) end
+	end
+	if process.env.CASE then -- CASE=1: his glass case and the Clerk's orders
+		local function text_(t) return function() for _, g in W.playerGui._ch do for _, d in g:GetDescendants() do if d._c == "TextButton" then for _, x in d:GetDescendants() do if x._c == "TextLabel" and string.find(tostring(W.raw(x, "Text")), t, 1, true) then W.ev(d, "Activated"):Fire() return end end end end end table.insert(W.errors, "no button says " .. t) end end
+		WALK = { { "in", function() cases() end, 30 }, { "n1", card("next"), 6 }, { "n2", card("next"), 6 }, { "board", use("Who needs a hand"), 8 }, { "orders", text_("The Guild's orders"), 12 }, { "give", tap("Give1"), 16 }, { "after", function() end, 24 }, { "x", function() W.require("src/client/UI").close() end, 6 }, WALK[#WALK] }
+		table.remove(WALK)
+		table.insert(WALK, { "n3", card("next"), 8 })
+		table.insert(WALK, { "case", function() cases()
+			local n = S.require("src/server/WallCases.luau").take(first.player)
+			for _, d in S.workspace:GetDescendants() do if d.ClassName == "ProximityPrompt" and d.Name == "CasePrompt" then local m = d.Parent while m and m:GetAttribute("Case") == nil do m = m.Parent end if m and m:GetAttribute("Case") == n then d.Triggered:Fire(first.player) return end end end
+		end, 16 })
+		table.insert(WALK, { "casex", function() W.require("src/client/UI").close() end, 6 })
+		table.insert(WALK, { "empty", card("case"), 12 })
 	end
 	if process.env.HOST then -- HOST=1: his own carriage, and a seat in hers
 		local function first_(n) return function() for _, g in W.playerGui._ch do for _, d in g:GetDescendants() do if string.sub(d.Name, 1, #n) == n and d._c == "TextButton" then W.ev(d, "Activated"):Fire() return end end end table.insert(W.errors, "no button " .. n) end end
