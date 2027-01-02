@@ -100,7 +100,7 @@ function OF.candles(g)
 end
 -- ── THE GAMES OF DAY TWO AND THREE (craft, 2 Jan): the light shows each of them the first time it comes, as on day one; no card to read while the hands already wait.
 -- stick = on the pad: some of them are pushed there and tapped with a finger. Test: tools/tests/craft_lessons, somebody who does only what the light shows
-L.NEW = { tug = true, weave = true, brand = true, amber = true, birds = true, grow = true, mend = true, stitch = true, collar = true, charm = true, stars = true }
+L.NEW = { tug = true, weave = true, brand = true, amber = true, birds = true, grow = true, mend = true, stitch = true, collar = true, charm = true, stars = true, rebirth = true, heart = true, spiral = true, silver = true, surge = true }
 L.WORDS.tug = {
 	pull = { say = "Pull it up and away", touch = "Hold it, and pull it up and away" },
 	ease = { say = "Too hard! Ease off", touch = "Too hard! Ease off" },
@@ -226,6 +226,55 @@ end
 function OF.stitch(g)
 	if g.endAt or g.i > g.n then return nil end
 	return aimed(g, { "aim", "press" }, { g:hole(g.i) }, 0.2, { learned = g.i > 4 })
+end
+-- the great shops
+L.WORDS.rebirth = { catch = { say = "Catch the bright ones. Leave the ash", touch = "Slide to the bright ones. Leave the ash" } }
+L.WORDS.heart = { beat = { say = "{press} with every beat, as the ring closes", touch = "Tap with every beat, as the ring closes" } }
+L.WORDS.spiral = { line = { say = "Keep the knife on the chalk line", touch = "Slide the knife along the chalk line" } }
+L.WORDS.silver = { run = { say = "Tip the plate: the silver runs that way", touch = "Slide that way: the plate tips, and it runs" }, brake = { say = "Brake for the corner!", touch = "Brake for the corner!" } }
+L.WORDS.surge = { hold = { say = "Keep the light on the orb. It pulls!", touch = "Keep your finger on the orb. It pulls!" }, go = { say = "{press} to let it go!", touch = "Tap to let it go!" } }
+function OF.rebirth(g)
+	if g.phase then return nil end
+	local o, w = g.plane.o, g.lessonPiece
+	if not w or not table.find(g.fall, w) or w.y < -1.25 then
+		w = nil
+		for _, q in g.fall do if not q.ash and q.y < 1.9 and q.y > -0.9 and (w == nil or q.y < w.y) then w = q end end -- the lowest first: it is the next to be lost
+		g.lessonPiece = w
+	end
+	if not w then return nil end
+	return out(L.WORDS.rebirth, "catch", { how = "lead", a = o + V3(g.at.X, g.at.Y, 0), b = V3(w.p.X, math.clamp(w.p.Y - 0.25, o.Y - 1.25, o.Y + 0.75), o.Z), learned = g.got >= 4 })
+end
+function OF.heart(g)
+	if g.phase or not g.beats[g.i] then return nil end
+	local off = g.t - g.beats[g.i]
+	return out(L.WORDS.heart, "beat", { how = "press", a = V3(g.plane.o.X, 4.3, 0.4), now = abs(off) < 0.115 * (1 + 0.7 * g.easy), learned = g.trust > 0.6 })
+end
+function OF.spiral(g)
+	if g.endAt then return nil end
+	local o, x = g.plane.o, g.plane.x
+	return out(L.WORDS.spiral, "line", { how = "lead", a = o + x * g.at.X, b = o + x * g:line(g.s + 0.12), learned = g.run > 1.2 })
+end
+function OF.silver(g)
+	if g.endAt then return nil end
+	local o = g.plane.o
+	local i, q = g:where(g.s)
+	local d, v, n = q.d, g.v, g.seg[i + 1]
+	local words = "run"
+	if n then -- how quick may it be here, so that it can still be slow at the corner
+		local turn = 1 - q.d:Dot(n.d)
+		local limit = (if turn < 0.15 then 9 elseif turn < 0.7 then 1.35 elseif turn < 1.3 then 0.95 else 0.7) * 0.8
+		local left = max(0, q.s + q.l - g.s - max(0, v) * 0.3)
+		if left < 0.25 and limit < 9 then d = d:Lerp(n.d, 0.5) end -- already leaning into the next
+		if v > math.sqrt(limit * limit + 2 * 1.6 * left) then d, words = -q.d, "brake" end
+	end
+	if d.Magnitude < 0.05 then d = q.d end
+	d = d.Unit
+	return out(L.WORDS.silver, words, { how = "pull", a = o, b = o + g.plane.x * (d.X * 0.7) - g.plane.y * (d.Y * 0.7), hold = true, learned = words == "run" and g.far > 0.45 * g.total })
+end
+function OF.surge(g, stick)
+	if g.endAt then return nil end
+	if g.phase == "loose" then return out(L.WORDS.surge, "go", { how = "press", a = g:orb(), now = true }) end
+	return out(L.WORDS.surge, "hold", { how = "lead", a = g:aimed(), b = onto(g, g:orb()), learned = g.fill > 0.5 })
 end
 function OF.stars(g) -- only the very first star: the order is for him to remember
 	if g.phase ~= "draw" or g.round ~= 1 or g.k ~= 1 then return nil end
