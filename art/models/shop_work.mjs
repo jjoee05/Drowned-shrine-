@@ -5,6 +5,8 @@
 //   room_benchtop  blanks at every stage, gouges, glue pot, rag, shavings: lies on bench_plain_bench (top at y 3.01), same origin
 //   room_target    the boards new wands are tried on, 4.7 across, back on z = 0, middle at y 0
 //   room_vault_wall | room_vault_end   photographed blocks that truly stand out (art/scans/room_vault.json); room_vault_roof  the barrel of narrow stones, with three ribs; room_vault_door  dressed stones round the way in; room_plinth  3.15 high
+//   room_toolrail  a maker's own wall (front, 2 Jan): a board with pegs, on them a bow saw, three wand templates, a drawknife, a mallet, a hank of cord. 6.4 wide, back on z = 0, the board's middle at y 0
+//   room_drying    thirteen wand blanks drying on two posts of pegs, each another tree. 5.6 wide, 4.3 high, back on z = 0
 import fs from 'fs';import path from 'path';
 import {T,V,sin,cos,PI,abs,min,max,exp,floor,hypot,sqrt,lerp,cl,ss} from '../lib/kit.mjs';import {noise} from './_nature.mjs';import {Bag,along,candle} from './shop_real.mjs';
 const HM=JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname,'../scans/room_vault.json')));
@@ -148,4 +150,32 @@ export default k=>{const out=[];
   v2.grid((u,v)=>{const a=-v*2*PI,r=u*.68;return[cos(a)*r,3.05+.1*(1-u**3)-.05*exp(-((u/.35)**2))+.008*noise(cos(a)*r*7,1,sin(a)*r*7),sin(a)*r]},12,30,{uv:(u,v,p)=>[p.x/3,p.z/3],c:u=>lerp(1.05,.55,ss(.7,1,u))});
   const z=-.56;br.grid((u,v)=>[(v-.5)*.5,1.55+(u-.5)*.26,z-.012+.004*noise(u*4,v*6,1)],3,6,{flip:true,uv:(u,v)=>[v*.17,u*.09],c:(u,v)=>.9-.35*ss(.8,1,max(abs(u-.5),abs(v-.5))*2)});for(const x of[-.2,.2])rivet(br,x,1.55,z-.014,.016);
   mk('room_plinth',3.15,[['stone',B,{mat:'Limestone',color:'#c4baaa'}],['seat',v2,{mat:'Fabric',color:'#6e2230',shadow:false}],['plate',br,{mat:'Metal',shadow:false}]])}
+ { // ══ A MAKER'S WALL ══ the board and what hangs on it. Nothing hangs quite straight
+  const wd=new Bag('beam'),pale=new Bag('beam'),iron=new Bag('iron'),cord=new Bag('room_hide');
+  block(wd,0,0,-.09,6.4,.62,.17,7,{r:.04,am:.02,tile:4,n:9});
+  for(const[i,x]of[-2.95,-1.45,-.62,-.12,.4,1.25,2.02,2.75].entries())bar(wd,[[x,-.02,-.14],[x+.01,.03,-.4],[x,.1,-.64]],u=>.06-.012*u,{n:5,s:8,sd:i,c:1.1});
+  // the bow saw: two curved cheeks, a stretcher between them, the blade below, the twisted cord above that pulls it tight
+  { const X=-2.2,Y=-.72,Z=-.36,t=.05,at=(x,y,z=0)=>[X+x*cos(t)-y*sin(t),Y+x*sin(t)+y*cos(t),Z+z];
+   for(const e of[-1,1])bar(pale,[at(e*.98,-.78),at(e*.93,-.4),at(e*.88,0),at(e*.93,.36),at(e*1.04,.7)],u=>.05+.035*sin(PI*min(1,u*1.05)),{n:14,s:9,sd:3+e,c:.86});
+   bar(pale,[at(-.9,-.02),at(0,.0),at(.9,-.02)],.05,{n:8,s:8,sd:6,c:.8});
+   bar(cord,Array.from({length:25},(_,i)=>{const u=i/24;return at(lerp(-1,1,u),.66+.03*sin(u*60),.03*cos(u*60))}),.03,{n:60,s:6,c:1.1});bar(pale,[at(.02,.72,-.03),at(.05,.2,-.07)],.025,{n:4,s:6,c:.9});
+   const m=new T.Matrix4().compose(V(...at(0,-.74)),new T.Quaternion().setFromEuler(new T.Euler(.25,0,t)),V(1,1,1));block(iron,0,0,0,1.96,.13,.022,4,{r:.008,am:.004,tile:2,n:5,m});
+   for(const e of[-1,1])bar(pale,[at(e*.9,-.74),at(e*1.18,-.74),at(e*1.36,-.73)],u=>.05+.03*sin(PI*u),{n:7,s:8,sd:9+e,c:.75})}
+  // three templates, one for each pattern that sells: thin boards with a hole at the top, black from hands
+  for(const[i,[x,L,f]]of[[-.62,2.0,u=>.15-.07*u+.05*exp(-(((u-.24)/.05)**2))],[-.12,1.65,u=>.16-.1*u+.045*sin(u*19)*(1-u)],[.4,2.15,u=>.13-.06*u+.06*exp(-(((u-.3)/.09)**2))-.03*exp(-(((u-.42)/.04)**2))]].entries()){const a0=[.03,-.04,.02][i];
+   pale.grid((u,v)=>{const a=v*2*PI,w=f(u)*min(1,sqrt(min(u,1-u)*26)),k=cos(a),q=Math.sign(k)*abs(k)**.55*w,y=.06-u*L;return[x+q-y*a0,y,-.3-.035*sin(a)]},34,14,{flip:undefined,uv:(u,v)=>[v*.3+i*.37,u*L/4+i*.21],c:(u,v)=>lerp(.62,1,ss(0,.3,u))*(.9+.16*noise(u*5,v*3,i))})}
+  // the drawknife
+  { const X=1.25,Y=-.16;block(iron,X,Y-.1,-.34,1.15,.2,.035,12,{r:.012,am:.006,tile:2,n:4});for(const e of[-1,1]){bar(iron,[[X+e*.55,Y-.1,-.34],[X+e*.64,Y-.2,-.35],[X+e*.65,Y-.38,-.36]],.03,{n:6,s:6});bar(pale,[[X+e*.65,Y-.34,-.36],[X+e*.66,Y-.62,-.37],[X+e*.68,Y-.9,-.37]],u=>.055+.03*sin(PI*min(1,u*1.1)),{n:9,s:9,sd:14+e,c:.8})}}
+  // the mallet, by its handle; the faces are beaten in
+  bar(pale,[[2.02,.14,-.36],[2.03,-.5,-.35],[2.05,-1.02,-.34]],u=>.045+.02*u,{n:8,s:8,sd:17,c:.85});block(wd,2.06,-1.2,-.34,.78,.46,.42,18,{r:.07,am:.03,tile:2.5,n:4,c:p=>1.05-.3*ss(.3,.4,abs(p.x-2.06))});
+  // a hank of cord
+  for(let i=0;i<6;i++){const a0=.06*(i-2.5),ry=.56+.05*sin(i*2.3),rx=.2+.035*i;bar(cord,Array.from({length:17},(_,j)=>{const a=j/16*2*PI;return[2.75+sin(a)*rx*(1-.45*cos(a))+a0*.3,-.5+cos(a)*ry+.02*sin(i),-.27-.045*i+.03*sin(a*2+i)]}),.032,{n:34,s:6,caps:false,sd:i,c:.8+.07*i})}
+  for(let i=0;i<4;i++)bar(cord,Array.from({length:9},(_,j)=>{const a=j/8*2*PI;return[2.75+cos(a)*.24,-.3-.06*i+.01*sin(a),-.38+sin(a)*.17]}),.03,{n:16,s:5,caps:false,c:1});
+  mk('room_toolrail',2.6,[['board',wd,{color:'#a98d6c'}],['tools',pale,{color:'#dcbf94'}],['iron',iron,{mat:'Metal',color:'#b9b4ab'}],['cord',cord,{mat:'Fabric',color:'#c9b083',shadow:false}]])}
+ { // the blanks: split, rounded, hung up for a winter. Every one bends its own way
+  const wd=new Bag('beam'),a=new Bag('beam'),b=new Bag('beam'),R=rng(77);
+  for(const e of[-1,1]){block(wd,e*2.1,2.15,-.1,.3,4.3,.19,21+e,{r:.04,am:.025,tile:4,n:8,c:p=>lerp(.6,1,ss(0,.8,p.y))});for(let i=0;i<13;i++)bar(wd,[[e*2.1+.04*(R()-.5),.36+i*.3,-.16],[e*2.1,.37+i*.3,-.34],[e*2.1,.44+i*.3,-.52]],.045,{n:4,s:7,sd:i,c:.95})}
+  for(let i=0;i<13;i++){const y=.47+i*.3,l=2.35+.45*R(),o=(R()-.5)*.35,r=.055+.045*R(),k=.05*(R()-.5),sg=i%2?1:-1,q=R()*9;
+   bar(i%3==1?b:a,[[o-l,y+k,-.38],[o-l*.45,y+.02-k,-.37+k*.4],[o+l*.3,y-.02,-.39],[o+l,y+k*1.4,-.38]],u=>{const t=sg>0?u:1-u;return r*(1.25-.6*t)*(1+.1*noise(t*5+q,i,2))},{n:18,s:9,rough:.05,sd:i*1.7,tile:3,c:.82+.3*R()})}
+  mk('room_drying',4.3,[['posts',wd,{color:'#8f7557'}],['light',a,{color:'#ead2a6'}],['red',b,{color:'#b98258'}]])}
  return out};
