@@ -18,6 +18,7 @@ local Cast = require("./Cast")
 local Economy = require("./Economy")
 local Night = require("./Night")
 local Folk = require("./StrollFolk")
+local HallDoor = require("./HallDoor")
 local Stroll = { away = {} :: { [Player]: any }, FINDS = 3, LINGER = 25 }
 local D = State.data
 local busy = {} -- [player] = on the way just now
@@ -154,6 +155,7 @@ function Stroll.go(p: Player, id: any): (boolean, string?)
 	if type(id) ~= "string" or busy[p] or Night.live or Night.going then return false end
 	local from = Stroll.away[p]
 	if id == "home" or id == "road" or id == "lane" then return if from then Stroll.home(p) else false end
+	if id == "hall" then return if from then false else HallDoor.go(p) end -- another server: not a walk
 	local place = WM.byId[id]
 	if not place or (from and from.id == id) then return false end
 	local ok, why = WM.can(id, D, others(p))

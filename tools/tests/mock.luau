@@ -380,6 +380,7 @@ function Mock.new(opts)
 			end,
 		}
 	end
+	Inst.GetHashMap = function() local m = {} return { GetAsync = function(_, k) return m[k] end, SetAsync = function(_, k, v) m[k] = v return true end } end -- MemoryStore: nobody left a note (tools/tests/night_hall has a real one)
 	-- remotes ---------------------------------------------------------------------------------------------------
 	local function wire(v, path, depth) -- what survives a RemoteEvent
 		local t = typeof(v)
@@ -486,7 +487,7 @@ function Mock.new(opts)
 		m.Parent = mapsF
 	end
 	local function T(x, y, z, back) return CF.new(x, y, z) * (if back then CF.Angles(0, math.pi, 0) else CF.new()) end
-	local AREAS = { "Area_road", "Area_road2", "Area_road3", "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain" }
+	local AREAS = { "Area_road", "Area_road2", "Area_road3", "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_hall" }
 	local synthetic
 	function synthetic(name)
 		local r = {}

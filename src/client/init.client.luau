@@ -9,6 +9,13 @@ if require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForCh
 	table.insert(keep, 2, "Demo")
 	names = keep
 end
+if require(game:GetService("ReplicatedStorage").Shared:WaitForChild("HallMode")).on then -- the Guild Hall: no shop, no day, no night
+	local out = { Tour = true, ShopBuild = true, Visitors = true, Story = true, Thimbles = true, Jig = true }
+	local keep = {}
+	for _, n in names do if not out[n] then table.insert(keep, n) end end
+	table.insert(keep, "HallView")
+	names = keep
+end
 local mods = {}
 for _, n in names do
 	local s = script:FindFirstChild(n)
