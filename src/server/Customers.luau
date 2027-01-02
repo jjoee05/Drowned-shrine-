@@ -247,6 +247,7 @@ local function show(s)
 end
 local function speak(s, text: string, mood: string?, anim: string?)
 	if text == "" then return end
+	text = DayKinds.heard(s.case, text, mood, own())
 	Cast.say(if s.case.special == "hollow" then "hollow" else s.case.name, text, { actor = s.e.actor, mood = mood, anim = anim, wait = false })
 	s.lastText = text
 	said = os.clock()
@@ -269,7 +270,7 @@ local function crowd(kind: string)
 				spoke = true
 				said = os.clock()
 				task.wait(if kind == "bang" then 0.5 else 1.4)
-				if e.actor.Parent and not e.gone then Cast.say(e.case.name, Remarks.crowd(function() return own() end, kind, { used = used }), { actor = e.actor, anim = how, wait = false }) end
+				if e.actor.Parent and not e.gone then Cast.say(e.case.name, DayKinds.heard(e.case, Remarks.crowd(function() return own() end, kind, { used = used }), if kind == "bang" then "worried" else nil, own()), { actor = e.actor, anim = how, wait = false }) end
 			end
 			task.wait(3)
 			if e.actor.Parent and not e.gone and not e.busy and line[1] ~= e and e.actor:GetAttribute("Anim") == how then Actor.anim(e.actor, "idle") end
@@ -384,6 +385,7 @@ local function sell(s, wand, price, m, player)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
 	if s.remark and not c.forged then thanks = s.remark .. (if #thanks > 0 and #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
+	thanks = DayKinds.heard(c, thanks, if m > 0.55 then "jolly" else nil, own())
 	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
@@ -1052,6 +1054,7 @@ function Customers.runDay()
 			if a.goal == ga and b.goal == gb and running then
 				said = os.clock()
 				local text = Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
+				text = DayKinds.heard(a.case, text, nil, own())
 				Actor.anim(a.actor, "talk")
 				Cast.say(a.case.name, text, { actor = a.actor, wait = false })
 				task.wait(math.clamp(Cast.seconds(text) * 0.55, 1.4, 3.4))
@@ -1080,7 +1083,7 @@ function Customers.runDay()
 					Actor.anim(e.actor, l[math.max(1, math.ceil(rng() * #l))])
 					if #line == 2 and e.case.special == nil and os.clock() - said > 9 and rng() < 0.3 then -- somebody back there has an opinion
 						said = os.clock()
-						Cast.say(e.case.name, Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) }), { actor = e.actor, wait = false })
+						Cast.say(e.case.name, DayKinds.heard(e.case, Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) }), nil, own()), { actor = e.actor, wait = false })
 					end
 					task.delay(2.2, function() if e.actor.Parent and arrived(e) and not e.busy and line[1] ~= e then Actor.anim(e.actor, "idle") end end)
 				end

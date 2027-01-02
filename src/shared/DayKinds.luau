@@ -26,6 +26,14 @@ Kinds.PIP = {
 	wedding = "There's a wedding! The pair of them want two wands that MATCH! Look what we've got two of, and don't sell the second one!",
 }
 Kinds.MUFFLED = { "Mmf. Mm-mmf mmf.", "Mmmf? Mmf mmf. MMF.", "Mf mmf mmmf, mf mmf.", "Mmmf. (It goes into the fog, and does not come out.)", "Mm. Mmmf mmf, mm?" }
+-- whatever else they say in a fog: one hears how it is meant, never what it is (front, 2 Jan: they mumbled what they wanted, and then thanked us in the clearest English)
+Kinds.GLAD = { "MMF! Mmf mmf!", "Mmmf. (That was a thank you. It had a smile in it.)", "Mmf! (Somewhere in there, somebody is delighted.)", "Mm! Mmmf! MMF!" }
+Kinds.CROSS = { "Mmf. (That one was not a compliment.)", "Mm-mmf. (One can hear the frown.)", "Mmf mmf mmf." }
+function Kinds.heard(c: any, text: string, mood: string?, r: number): string
+	if not c.muffled or string.find(text, "^[Mm][Mm]*[Ff]") or string.find(text, "^Mm%W") then return text end
+	local l = if mood == "jolly" or mood == "warm" then Kinds.GLAD elseif mood == "sad" or mood == "angry" or mood == "worried" or mood == "dry" then Kinds.CROSS else Kinds.MUFFLED
+	return l[1 + math.floor(r * #l * 0.999)]
+end
 Kinds.HELLO = { "Mmf!", "Mmmf mmf.", "Mm? MM!" }
 Kinds.PAIR = {
 	{ hello = "We're getting married at eight! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one with the very same {thing}." },
