@@ -624,15 +624,21 @@ local function firstAsk(s, key: string)
 	Crafting.asked = true
 	State.patch({ tut = "asked" })
 	local a, bench = s.e.actor, Cast.spot("Bench")
-	a:SetAttribute("Aim", bench.Position + bench.LookVector * 2 + Vector3.new(0, 2.5, 0))
+	local there = bench.Position + bench.LookVector * 2 + Vector3.new(0, 2.5, 0)
+	a:SetAttribute("Aim", there)
 	Actor.anim(a, "solong") -- about so long: both hands show the wand he would like
 	local keenly = false
-	local t, said = 0, 0
+	local t, said, showed = 0, 0, -6
 	while #Line.free() == 0 and (t < 240 or Crafting.busy()) do
 		t += task.wait(0.25)
 		if Crafting.busy() ~= keenly and t > 3.7 then -- he cannot take his eyes off it
 			keenly = Crafting.busy()
+			a:SetAttribute("Aim", there) -- what he says takes it away
 			Actor.anim(a, if keenly then "keen" else "idle")
+		elseif not keenly and t - showed > 15 and t - said > 4 then -- nobody has gone to it yet: he looks at the bench, puts his arm out at it, and looks round at you. No words
+			showed = t
+			a:SetAttribute("Aim", there)
+			Actor.anim(a, "show")
 		end
 		if Crafting.busy() then said = t elseif t - said > 45 then -- nobody at the bench for a while: he says it once more, kindly
 			said = t
