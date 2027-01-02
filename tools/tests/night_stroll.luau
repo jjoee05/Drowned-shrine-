@@ -27,7 +27,7 @@ local function dusk() w.require("src/server/State.luau").patch({ phase = "Closin
 local board = Maps.marker("NightBoard", Cast.shop()) or Maps.marker("NightBoard", "Street")
 w.run(3)
 local post = Maps.markerPart("NightBoard", Cast.shop()) or Maps.markerPart("NightBoard", "Street")
-check(post:FindFirstChild("Signpost") ~= nil and post.Signpost.Enabled == true, "the signpost can be read in the morning")
+check(post:FindFirstChild("Signpost") ~= nil and post.Signpost.Enabled == (D.stage >= 2), "on the forest road nobody is sent for a walk (Jamie, 2 Jan)")
 put(a, board) put(b, board)
 local phase = D.phase
 check(go(a, "glade") == false, "not to a place nobody has been")
@@ -94,7 +94,7 @@ local opened = 0
 w.on(a, function(ev, panel) if ev == "Open" and panel == "Map" then opened += 1 end end)
 put(a, Maps.marker("QueueEnd", if D.stage >= 2 then "Street" else Cast.shop()))
 w.run(4)
-check(opened == 1, "at the end of the road the map opens " .. opened .. " times")
+check(opened == (if D.stage >= 2 then 1 else 0), "at the end of the road the map opens " .. opened .. " times")
 check(go(a, "wood") == true, "and one may set out from there")
 dusk()
 -- it gets dark while they are out, and the night goes to the very place one of them is standing in

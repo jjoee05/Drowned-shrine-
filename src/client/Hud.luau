@@ -175,7 +175,7 @@ local function stepGoal(dt)
 	goal.readT += dt
 	-- it rolls up once read; standing about for a while (or the first day) brings it back
 	goal.still = if Camera.body.speed < 0.5 and Controls.context == "play" then goal.still + dt else 0
-	local first = (ClientState.data.day or 0) <= 1
+	local first = (ClientState.data.day or 0) <= 5 or goal.mine ~= nil -- the first days, and on a walk, what to do stays to be read: a lone diamond says nothing (Jamie's phone, 2 Jan)
 	local reading = goal.readT < 9 + #goal.text * 0.05
 	if first or reading then rollTo(true) elseif goal.still > 7 then
 		rollTo(true)
