@@ -22,6 +22,7 @@ local Viewmodel = require("./Viewmodel")
 local Haptics = require("./Feel/Haptics")
 local Poses = require("./Feel/Poses")
 local Kit = require("./Feel/HudKit")
+local FirstDay = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").FirstDay)
 local DayGoal = require(Shared.DayGoal)
 local DayGuide = require("./DayGuide")
 local DayFair = require("./DayFair")
@@ -236,7 +237,9 @@ local function stepTopRight(dt)
 	end
 	local right = -margin.x - (if small then 76 else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
 	local up = margin.y - (1 - visible) * 300
-	put(sky.frame, "Position", UDim2.new(1, right - 148, 0, up))
+	local turn = FirstDay.shows(d) -- the first day: each thing comes when it is its turn
+	sky.out = (sky.out or (if turn.dial then 1 else 0)) + ((if turn.dial then 1 else 0) - (sky.out or (if turn.dial then 1 else 0))) * Maths.damp(5, dt)
+	put(sky.frame, "Position", UDim2.new(1, right - 148, 0, up - (1 - sky.out) * 300))
 	-- purse
 	local coins = if d.phase == "Hall" then Hud.hallCoins or 0 else d.coins or 0 -- in the hall: what is in my own save (Net "HallMe"), not what this server calls a shop
 	put(purse.frame, "Visible", d.phase ~= "Hall" or Hud.hallCoins ~= nil)
@@ -266,9 +269,9 @@ local function stepTopRight(dt)
 	end
 	put(purse.label, "Text", Maths.thousands(purse.shown))
 	purse.showT = math.max(0, purse.showT - dt)
-	local want = if has("Night") or has("Finale") then (if purse.showT > 0 then 1 else 0) else 1
+	local want = if not turn.purse then 0 elseif has("Night") or has("Finale") then (if purse.showT > 0 then 1 else 0) else 1
 	purse.out += (want - purse.out) * Maths.damp(8, dt)
-	put(purse.frame, "Position", UDim2.new(1, right - 260 + (1 - purse.out) * 340, 0, up + 166))
+	put(purse.frame, "Position", UDim2.new(1, right - 260 + (1 - purse.out) * 340, 0, up + 24 + 142 * sky.out))
 	-- saving
 	local g = if d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" then DayGoal.next(d) else nil
 	if g then
@@ -283,8 +286,8 @@ local function stepTopRight(dt)
 			if full then Theme.pop(save.frame, 1.15, 0.4) Me.sound("ui_ready", nil, { vol = 0.4, group = "UI" }) end
 		end
 	end
-	save.out += ((if g then 1 else 0) - save.out) * Maths.damp(6, dt)
-	put(save.frame, "Position", UDim2.new(1, right - 260 + (1 - save.out) * 340, 0, up + 250))
+	save.out += ((if g and turn.saving then 1 else 0) - save.out) * Maths.damp(6, dt)
+	put(save.frame, "Position", UDim2.new(1, right - 260 + (1 - save.out) * 340, 0, up + 108 + 142 * sky.out))
 	put(save.frame, "Visible", save.out > 0.02)
 	-- candle
 	local left = d.timer and d.timer - now
@@ -874,7 +877,7 @@ local function step(dt)
 	stepHarm(dt)
 	stepDot(dt)
 	-- once, when there is a quiet moment: what the wand in your hand can do
-	if not handsTold and Viewmodel.canPlay and Viewmodel.canPlay() and Controls.context == "play" and Camera.body.speed < 1 then
+	if not handsTold and FirstDay.shows(ClientState.data).tricks and ClientState.data.tut == nil and Viewmodel.canPlay and Viewmodel.canPlay() and Controls.context == "play" and Camera.body.speed < 1 then
 		handsT += dt
 		if handsT > 12 then
 			handsTold = true
@@ -941,6 +944,7 @@ function Hud.start()
 	DayStorm.start()
 	DayKeen.start()
 	DayChapter.start(canvas)
+	require("./FirstSteps").start(canvas, function() return visible, canvas.AbsoluteSize / scaler.Scale, scaler.Scale end)
 	DayGuide.start(canvas, function() return visible, canvas.AbsoluteSize / scaler.Scale, scaler.Scale end)
 end
 return Hud

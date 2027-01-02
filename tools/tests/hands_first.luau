@@ -1,0 +1,30 @@
+--!nocheck
+-- ../bin/lune run tools/tests/hands_first : the first day's screen: nothing before its turn, nothing that goes away again; looking and walking are taught once each. Owner: hands
+local process, fs = require("@lune/process"), require("@lune/fs")
+local F = require("../../src/shared/FirstDay")
+local n, bad = 0, 0
+local function ok(v, m) n += 1 if not v then bad += 1 print("FAIL " .. m) end end
+-- server/Game's own order, with the purse as it is then
+local DAY = { { "come", 0 }, { "asked", 0 }, { "made", 0 }, { "sold", 9 }, { "asked", 9 }, { "made", 9 }, { "sold", 21 }, { "cart", 21 }, { "cart", 0 }, { "spell", 0 }, { "night", 0 }, { nil, 12 } }
+local was = {}
+for i, s in DAY do
+	local v = F.shows({ tut = s[1], coins = s[2] })
+	for k in { purse = 1, dial = 1, book = 1, tricks = 1 } do
+		ok(type(v[k]) == "boolean", k .. " is yes or no")
+		if was[k] then ok(v[k], `{k} went away again at step {i} ({s[1]})`) end
+		was[k] = v[k]
+	end
+end
+local a = F.shows({ tut = "come", coins = 0 })
+ok(not a.purse and not a.saving and not a.dial and not a.book and not a.tricks, "one wakes up to an empty screen")
+ok(F.shows({ tut = "sold", coins = 9 }).purse and F.shows({ tut = "sold", coins = 9 }).saving, "the first coins are seen, and what they are for")
+for k, v in F.shows({}) do ok(v == true, "from day two on everything: " .. k) end
+for k, v in F.shows(nil) do ok(v == true, "nothing known: " .. k) end
+local src = ""
+for _, f in { "Game", "Customers" } do src ..= fs.readFile(`src/server/{f}.luau`) end
+for s in string.gmatch(src, 'tut = "(%w+)"') do local known = false for _, q in DAY do known = known or q[1] == s end ok(known, "a step nobody told me of: " .. s) end
+ok(F.step({ tut = "come" }, 0, 0) == "look" and F.step({ tut = "come" }, 1, 0) == "walk" and F.step({ tut = "come" }, 1, 9) == nil, "look, walk, done")
+ok(F.step({ tut = "come" }, 0, 30) == nil, "who walks off at once need not be told to look")
+ok(F.step({ tut = "asked" }, 0, 0) == nil and F.step({}, 0, 0) == nil and F.step(nil, 0, 0) == nil, "only then")
+print(if bad == 0 then `hands_first: all good, {n} checks` else `hands_first: {bad} of {n} FAILED`)
+process.exit(if bad == 0 then 0 else 1)
