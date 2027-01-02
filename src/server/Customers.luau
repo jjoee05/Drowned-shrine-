@@ -750,6 +750,18 @@ local function serve(e)
 		if s.stage == "talking" then
 			local slow = if Crafting.busy() then 0.45 else 1
 			s.patience -= dt / span * slow
+			if s.patience < 0.35 and D.flags.stirred ~= D.day and not c.special then -- THE PORRIDGE SPOON: once a day it stirs the tea of somebody who has had enough of waiting
+				for _, p in Players.list() do
+					local held = Players.wandOf(p)
+					if held and held.pattern == "spoon" then
+						D.flags.stirred = D.day
+						s.patience = 1
+						Cast.toast("spoon_stirs", { player = p.DisplayName }, "The spoon goes round in the cup by itself. Nobody is in a hurry any more.", "good", "wand")
+						show(s)
+						break
+					end
+				end
+			end
 			if math.abs(s.patience - (s.shownPatience or 1)) > 0.04 then show(s) end
 			local fed = if s.patience < 0.2 then 3 elseif s.patience < 0.4 then 2 elseif s.patience < 0.62 then 1 else 0 -- his foot begins to tap (client/Anim/folk_acts)
 			if s.fed ~= fed and e.actor.Parent then

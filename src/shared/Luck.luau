@@ -10,14 +10,14 @@
 local Items = require("./Items")
 local Luck = {}
 local M = Items.materials
-Luck.RARITY = {
-	{ id = "plain", name = "Plain", color = "#b9aa94", oneIn = 1 },
-	{ id = "fair", name = "Fair", color = "#8fbf6a", oneIn = 3 },
-	{ id = "rare", name = "Rare", color = "#5aa0e8", oneIn = 12 },
-	{ id = "epic", name = "Epic", color = "#b06af0", oneIn = 60 },
-	{ id = "legendary", name = "Legendary", color = "#ffb02e", oneIn = 500 },
-	{ id = "mythic", name = "Mythic", color = "#ff4a3a", oneIn = 5000 },
-	{ id = "impossible", name = "Impossible", color = "#f4f0ff", oneIn = 60000 },
+Luck.RARITY = { -- seven steps, five names (Jamie, 2 Jan: "five rarities"): the ids and the numbers are as they were
+	{ id = "plain", name = "Common", color = "#b9aa94", oneIn = 1 },
+	{ id = "fair", name = "Common", color = "#8fbf6a", oneIn = 3 },
+	{ id = "rare", name = "Uncommon", color = "#5aa0e8", oneIn = 12 },
+	{ id = "epic", name = "Rare", color = "#b06af0", oneIn = 60 },
+	{ id = "legendary", name = "Epic", color = "#ffb02e", oneIn = 500 },
+	{ id = "mythic", name = "Legendary", color = "#ff4a3a", oneIn = 5000 },
+	{ id = "impossible", name = "Legendary", color = "#f4f0ff", oneIn = 60000 },
 }
 -- what can come of each: woods and cores
 local POOL = {
@@ -118,15 +118,36 @@ end
 local function one(t, rng) return t[math.min(#t, 1 + math.floor(rng() * #t))] end
 -- how rare it was, in the words of the label: "1 in 500"
 function Luck.oneIn(r: number, luck: number): number return math.max(1, math.floor(1 / math.max(Luck.odds(luck)[r].chance, 1e-9) + 0.5)) end
+-- THE KIND (Items.patterns, talk/12_WANDS.md): only what has been learned. Mostly one of this very step; one in five a humbler shape in this step's good wood: from town on luck never stops low again, and without this
+-- eighteen Commons would be dead. Is nothing of the step learned yet, the best below it. Wood and core always come from the step that was rolled: what a wand is worth does not change by this
+Luck.HUMBLE, Luck.HOME = 0.2, 0.7
+function Luck.kinds(r: number, data): ({ any }, { any }) -- of this step, and humbler
+	local known, woods = (data.flags or {}).patterns or {}, POOL[r][1]
+	local own, low, top = {}, {}, 0
+	for _, q in Items.patterns do
+		if q.art and q.step and q.step <= r and (known[q.id] or next(q.learn) == nil) then
+			local fits = false
+			for _, w in woods do if Items.holds(w, q.id) then fits = true break end end
+			if fits then
+				table.insert(low, q)
+				top = math.max(top, q.step)
+			end
+		end
+	end
+	for i = #low, 1, -1 do if low[i].step == top then table.insert(own, 1, table.remove(low, i)) end end
+	return own, low
+end
 function Luck.wand(r: number, rng, data)
 	local p = POOL[r]
-	local wood, core = one(p[1], rng), one(p[2], rng)
+	local own, low = Luck.kinds(r, data)
+	local q = if #low > 0 and rng() < Luck.HUMBLE then one(low, rng) elseif #own > 0 then one(own, rng) else Items.pattern.twig
+	local woods = {}
+	for _, w in p[1] do if Items.holds(w, q.id) then table.insert(woods, w) end end
+	local wood, core = one(woods, rng), one(p[2], rng)
+	if q.step == r and q.home and rng() < Luck.HOME then wood, core = q.home.wood, q.home.core end
 	local runes = {}
-	for _, q in Items.runes do if q.id ~= "none" and (q.stage <= (data.stage or 1) or r >= 5 or data.phase == "Demo") then table.insert(runes, q.id) end end
-	local known, shapes = (data.flags or {}).patterns or {}, {}
-	for _, q in Items.patterns do if q.art and (known[q.id] or r >= 4) and Items.holds(wood, q.id) and q.row >= math.min(5, r - 1) then table.insert(shapes, q.id) end end
-	if #shapes == 0 then for _, q in Items.patterns do if q.art and known[q.id] and Items.holds(wood, q.id) then table.insert(shapes, q.id) end end end
-	return { wood = wood, core = core, rune = if r == 1 and rng() < 0.35 then "none" else one(runes, rng), pattern = if #shapes > 0 then one(shapes, rng) else "twig" }
+	for _, x in Items.runes do if x.id ~= "none" and (x.stage <= (data.stage or 1) or r >= 5 or data.phase == "Demo") then table.insert(runes, x.id) end end
+	return { wood = wood, core = core, rune = if r == 1 and rng() < 0.35 then "none" else one(runes, rng), pattern = q.id }
 end
 -- which bench brings which work. What has been brought home from a night comes earlier.
 Luck.TASK = {

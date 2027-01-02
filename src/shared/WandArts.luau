@@ -26,6 +26,30 @@ L.dragon_cinder_given = row({ name = "Hearth coal", text = "Heavy and warm.", dm
 L.dragon_tempest_given = row({ name = "Lucky fork", text = "Jumps to one more, and gives focus back on the third.", speed = 1.35, chain = { 1, 0.5, 14 }, focus = 0.05 }, { name = "Next Thursday's weather", text = "Lightning through all of them.", speed = 1.5, chain = { 6, 0.65, 19 } })
 L.dragon_pale_given = row({ name = "Touch", text = "Finds the weak place, gently.", speed = 1.45, size = 0.7, crit = 1.3, mend = 2 }, { name = "She shows you where", text = "Marks it for eight seconds, for everybody.", mark = 8, speed = 1.4, mend = 8, near = 20 })
 Arts.cores = L
+-- THE KINDS (Items.patterns; talk/12_WANDS.md, owner: wands): a kind with a row here fights its own way, whatever its core; the core gives colour, sound and numbers. No row = by its core, as above.
+--   stats = { rate, charge, cost } times what the wood and the grade give
+--   light, heavy: as above, and  lob = studs/s/s it falls (flies in an arc, over things)   pool = { r, dps, s } fire left where it lands   sound = true: nothing to see, goes through guards and wards
+--     reach = studs, then it is gone   fan = { r, cos, push? }: no bolt at all, everybody in front of you
+--   ward = { name, text, parry ×, drain ×, soak ×, out = s without fire after it, scream = studs: a parry staggers all of them, clear = studs: a parry sweeps every bolt out of the air,
+--     plant = { r, s, soak ×, cost }: it stands in the ground where you put it, and shields whoever is behind it }
+local K: { [string]: any } = {
+	candle = { stats = { rate = 0.95 }, light = { name = "Drip", text = "Leaves a small flame where it lands.", dmg = 0.86, speed = 1, pool = { r = 3, dps = 4, s = 3 } },
+		heavy = { name = "Knocked over", text = "A puddle of fire. Nobody likes to stand in it.", dmg = 0.86, speed = 0.95, burst = { r = 6, k = 0.35 }, pool = { r = 6, dps = 6, s = 5 } },
+		ward = { name = "Cupped hand", text = "Cheap to hold. It puts the candle out.", drain = 0.65, soak = 0.9, out = 3 } },
+	spoon = { stats = { rate = 0.72 }, light = { name = "Dollop", text = "Over the top of everything, and heavy when it lands.", dmg = 1.75, speed = 0.64, size = 1.5, poise = 1.7, lob = 58 },
+		heavy = { name = "The whole pot", text = "Lands on all of them, and sticks.", dmg = 1.15, speed = 0.6, size = 1.8, lob = 52, burst = { r = 9, k = 0.6 }, chill = { 0.6, 3 }, poise = 1.5 },
+		ward = { name = "The lid", text = "The thickest block on the road. It will not be hurried.", parry = 0.7, soak = 1.45 } },
+	whistle = { stats = { rate = 1.2, charge = 0.85 }, light = { name = "Peep", text = "You cannot see it. No guard stops it.", dmg = 0.76, speed = 1.9, size = 0.4, sound = true },
+		heavy = { name = "The long note", text = "Goes through all of them, and they hold their ears.", dmg = 0.68, speed = 1.5, sound = true, pierce = 8, poise = 3.4, cost = 0.4 },
+		ward = { name = "Shrill", text = "Thin. But catch a blow in time and everybody near staggers.", soak = 0.6, parry = 1.15, scream = 13 } },
+	peg = { stats = { rate = 0.85, charge = 1.1 }, light = { name = "Knock", text = "Short, blunt and honest.", dmg = 1.12, speed = 0.85, size = 1.2, poise = 1.6, reach = 48 },
+		heavy = { name = "Driven home", text = "Nails his feet to the ground.", dmg = 1.15, speed = 0.9, size = 1.4, poise = 2.6, chill = { 0.15, 2.2 }, reach = 60 },
+		ward = { name = "Hammered in", text = "It stands by itself. You are free behind it, and so are your friends.", plant = { r = 3.4, s = 12, soak = 1.1, cost = 0.34 } } },
+	broom = { stats = { rate = 0.95 }, light = { name = "Sweep", text = "Everybody in front of you, a little.", dmg = 1.08, fan = { r = 14, cos = 0.5 }, pierce = 9 },
+		heavy = { name = "Out of the door", text = "All of them, and backwards.", dmg = 0.85, fan = { r = 19, cos = 0.25, push = 30 }, pierce = 12, poise = 2.6 },
+		ward = { name = "A cloud of dust", text = "In time, it sweeps every bolt out of the air.", drain = 1.1, clear = 16 } },
+}
+Arts.kinds = K
 local RUNE: { [string]: any } = {
 	mending = { text = "A perfect release mends you.", perfectMend = 8 }, spark = { text = "Gathers faster.", charge = 0.85 }, needle = { text = "The heavy goes through one more.", pierce = 1 },
 	clover = { text = "The third beat gives focus back.", focus = 0.07 }, leaf = { text = "Focus comes back faster.", refill = 1.3 }, grin = { text = "What staggers, staggers longer.", stun = 0.6 },
@@ -53,18 +77,25 @@ function Arts.of(wand: any): any
 	st.ward, st.charge = math.clamp(st.ward, 20, 160), math.clamp(st.charge, 0.35, 2)
 	local g = math.clamp((wand and wand.grade or 30) / 100, 0, 1)
 	local rune = wand and RUNE[wand.rune] or {}
-	local a = L[wand and wand.core or "none"] or L.none
+	local kind = wand and wand.pattern and K[wand.pattern]
+	local a = kind or L[wand and wand.core or "none"] or L.none
+	local ward = a.ward or {}
+	for k, v in a.stats or {} do st[k] *= v end
+	st.rate = math.clamp(st.rate, 0.8, 6)
 	st.charge = math.clamp(st.charge * (rune.charge or 1), 0.35, 2)
 	st.perfect = 0.13 + 0.1 * g + (rune.perfect or 0) -- seconds after the flash in which a release is perfect
 	st.parry = 0.2 + 0.07 * g -- seconds after the ward goes up
+	st.parry *= ward.parry or 1
+	st.ward = math.clamp(st.ward * (ward.soak or 1), 20, 190)
 	st.cost = a.heavy.cost or 0.34 -- of the focus bar
-	st.refill, st.drain, st.stun, st.perfectMend, st.beatFocus = rune.refill or 1, rune.drain or 1, rune.stun or 0, rune.perfectMend or 0, (rune.focus or 0) + (a.light.focus or 0)
+	st.refill, st.drain, st.stun, st.perfectMend, st.beatFocus = rune.refill or 1, (rune.drain or 1) * (ward.drain or 1), rune.stun or 0, rune.perfectMend or 0, (rune.focus or 0) + (a.light.focus or 0)
 	local core = Items.materials[wand and wand.core or "none"]
-	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, grade = wand and wand.grade or 30, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
+	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), ward = ward, kind = if kind then wand.pattern else nil, rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, grade = wand and wand.grade or 30, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
 	cache[wand or BARE] = out
 	return out
 end
 -- THE RHYTHM. A light falls in time when the button goes down just as the wand is ready again: from EARLY before to LATE after. Three in time: the third is the big one
+Arts.RINGFIRE, Arts.RINGPLANT = 0.6, 0.14 -- there a blow is small and there is one foe: fire on the ground bites a little more, a planted block holds a little less
 Arts.RING = 0.42 -- how fast a spell flies in the ring of the Guild Hall, beside the night: at sixteen paces one must be able to see it coming, and raise a ward or step aside
 Arts.EARLY, Arts.LATE, Arts.THIRD = 0.07, 0.19, 1.7
 function Arts.inTime(gap: number, rate: number, slack: number?): boolean
