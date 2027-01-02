@@ -3,6 +3,7 @@
 -- Save.load(userId) → data?, ok      Save.write(data?) → bool     Save.collect = fn() → data (set by Economy)
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
+local Receipt = require("./TradeReceipt")
 local Save = {}
 Save.VERSION = 1
 Save.collect = nil :: (() -> any)?
@@ -57,10 +58,10 @@ function Save.load(userId: number): (any, boolean)
 					return nil -- still open in another server: leave it alone and ask again
 				end
 				old.lock = { job = jobId, at = os.time() }
-				got = old.data
+				got = old
 				return old
 			end)
-			return got
+			return (Receipt.settle(store, got)) -- a trade in the Guild Hall that was cut off half way: done, or not done (server/TradeReceipt)
 		end, 3)
 		if not ok then
 			warn("[Save] load failed: " .. tostring(res))
@@ -100,7 +101,7 @@ function Save.write(final: boolean?): boolean
 					lost = true
 					return nil
 				end
-				old.data = data
+				old.data, old.pending = data, nil
 				old.lock = if final then nil else { job = jobId, at = os.time() }
 				return old
 			end)

@@ -19,6 +19,8 @@ Net.names = {
 	"Teleported", -- (areaKey) client fades back in, sets atmosphere
 	"Loading", -- ({on|need|keys|go, id}) the loading screen: server/LoadGate ↔ client/Loading
 	"Haggle", -- ({offer, patience, beat, max})
+	"Case", -- the Wand Wall, both ways, see server/WallCases
+	"Trade", -- the Guild Hall's trading table, both ways. server → (view | false), see server/TradeTable; client → (action, {..}), see Shared/TradeRules
 	"Open", -- (panel, data?) a world prompt asks this player's client to open a panel: "Craft" | "Catalogue" | "Jobs" | "Newspaper" | "Papers" | "Customer" | "Journal"
 	-- client → server
 	"Loaded", -- ("hello" | id)

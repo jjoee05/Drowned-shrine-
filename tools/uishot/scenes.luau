@@ -375,6 +375,31 @@ local function fin(secs, act) return function(W)
 	W.step(secs) if act then act(W) end
 end end
 L.ending, L.endingroles, L.endingaccount = fin(33), fin(11), fin(3, function(W) W.press("Back") W.step(7) end)
+local function trade(x, act) return function(W)
+	boot(W, { phase = "Day", day = 5, players = two })
+	local function w(id, name, pat, wood, core, tier, g) return { id = id, name = name, pattern = pat, wood = wood, core = core, rune = "none", handle = "cord", tier = tier, grade = g, maker = "Jo" } end
+	local a, b = w("w1", "Second Thoughts", "fern", "willow", "feather", "Fine", 61), w("w9", "The Long Apology", "cat", "yew", "whisker", "Masterly", 84)
+	local v = { id = "t", rev = 4, state = "open", name = "Jo", other = "Marlow", outLeft = 400, left = nil, bag = { coins = 640, mats = { oak = 9, willow = 4, feather = 3, whisker = 1, yew = 2 }, wands = { w1 = a, w2 = w("w2", "Good Enough", "twig", "oak", "feather", "Plain", 30), w3 = w("w3", "Gran's Elbow", "chair", "ash", "none", "Decent", 44) } },
+		mine = { uid = "1", coins = 120, sealed = false, things = { { kind = "wand", id = "w1", wand = a }, { kind = "mat", id = "oak", n = 4 } } }, theirs = { uid = "2", coins = 0, sealed = false, things = { { kind = "wand", id = "w9", wand = b }, { kind = "mat", id = "whisker", n = 2 } } } }
+	for k, q in x or {} do v[k] = q end
+	if x and x.sealed then for i, k in { "mine", "theirs" } do v[k].sealed = x.sealed[i] end end
+	W.fire("Trade", v)
+	W.step(1.2)
+	if act then act(W, v) end
+end end
+L.trade, L.tradewait = trade(), trade({ state = "waiting", mine = false, theirs = false })
+L.tradeseal = trade({ state = "cooling", left = 2.4, sealed = { true, true } })
+local function case(mine, x) return function(W)
+	boot(W, { phase = "Day", day = 5, players = two })
+	local WM, k, own = W.require("src/shared/WandMath"), 0, {}
+	local function w(name, pat, wood, core, sk, by, no) k += 1 local q = WM.make({ id = "w" .. k, pattern = pat, wood = wood, core = core, rune = "none", scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = by, roll = k * 0.21 % 1 }) q.name, q.no = name or q.name, no table.insert(own, q) return q end
+	local a = w(nil, "fern", "willow", "feather", 0.95, "Jimponio", 14)
+	w(nil, "cat", "yew", "whisker", 0.8, "Jimponio", 9) w(nil, "twig", "oak", "feather", 0.5, "Marlow", 3) w(nil, "chair", "ash", "none", 0.3, "the assistant", nil) w(nil, "twig", "oak", "none", 0.2, "Jimponio", 1)
+	W.UI.open("Case", { i = "3", mine = mine, own = if mine then own else nil, e = { uid = "1", name = "Jimponio", rank = "Journeyman", wand = if x == "empty" then nil else a, best = if x == "best" then 1 else nil } })
+	W.step(1.2)
+end end
+L.case, L.casemine, L.casebest, L.caseempty = case(false), case(true), case(false, "best"), case(false, "empty")
+L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
 	W.env.workspace.GetAttribute = function() return "look" end
