@@ -43,7 +43,9 @@ local function sheet(d, modal)
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Position = UDim2.new(0.5, 0, 1, if modal then -44 else -150)
 	if not modal and UI.current == "Reveal" then -- a new wand is up and its label is at the bottom: words go above it
-		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 182 else 150)
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 232 else 150)
+	elseif not modal and UI.current == "Bench" then -- hands are at work, and what they are to do is written at the bottom: whoever talks now is heard from above, under the name of the step
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 118 else 108)
 	end
 	local name, col = speaker(d.speaker)
 	local p = Theme.slate(root, 0, 0, w, h, { tone = if d.speaker == "hollow" then "grey" elseif d.speaker == "hushed" then "grey" else "cream", seed = #name + 3, z = 2, mug = false })
