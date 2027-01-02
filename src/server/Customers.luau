@@ -186,11 +186,12 @@ local function enter(case)
 end
 -- the first day: he sets out while the wand is still being made, and stands at the edge of the light until it is done. Nobody looks at an empty road for a quarter of a minute (day, 31 Dec)
 local soon = {} :: { [any]: any }
-function Customers.early(case, far: number?)
+function Customers.early(case, far: number?, where: CFrame?) -- where: he waits just there (before the door of a shop)
 	if not case or soon[case] then return end
 	local e = enter(case)
 	soon[case] = e
 	e.speed *= 1.45 -- he has seen a light, the first in nine miles: he does not stroll. Eighteen first games: up to 15 s from the open shop to the first word before, see tools/tests/day_first
+	if where then e.goal = where return end
 	local at, from = Cast.spot("Customer"), e.actor.Position
 	local way = (from - at.Position) * FLAT
 	if way.Magnitude < (far or 17) + 6 then return end
@@ -1214,6 +1215,7 @@ function Customers.runDay()
 		task.wait(if e.case.quick then 0.2 else 1.2)
 	end
 	running = false
+	if Customers.over then task.spawn(Customers.over) end -- Game: whoever comes in the evening may set out
 	Line.release()
 	State.patch({ customersLeft = 0 })
 end
@@ -1230,6 +1232,7 @@ function Customers.queue() return line end
 function Customers.hurry(): boolean return cur ~= nil and cur.case.quick == true end
 function Customers.current(): any return cur end -- tests and other server modules only
 function Customers.plan(cases: { any })
+	for case, e in table.clone(soon) do if not table.find(cases, case) then soon[case] = nil leave(e) end end -- we have moved since: he had come for the old list
 	Customers.today = cases
 	State.patch({ customersLeft = #cases })
 end
