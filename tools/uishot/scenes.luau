@@ -561,6 +561,11 @@ L.maphall = function(W) L.map(W) W.ev(W.panel().root:FindFirstChild("Place_hall"
 L.mapfirst = map({ phase = "Day", day = 1, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = {} })
 L.mapday2 = map({ phase = "Dawn", day = 2, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 1, tries = 1 } }, moot = { ["1"] = 1 } } }) -- the morning after the first night, when the map is first given
 L.mapday2wood = function(W) L.mapday2(W) local q = W.panel().root:FindFirstChild("Place_wood", true) W.ev(q, "Activated"):Fire() W.step(0.4) end
+-- day two of a new game, with the market cart: what the book, the map and the catalogue say to somebody who knows nothing yet
+local DAY2 = { phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 8, objective = "Make wands: 0 of 2. Then ring the bell", materials = { ash = 2, oak = 1, feather = 1 }, upgrades = { cart2 = true }, players = { ["1"] = two["1"] }, wands = {}, flags = { firstMade = true, firstWand = true, missions = { oak = { n = 1, tries = 1 } }, patterns = { twig = 1 } } }
+for _, t in { "today", "signs", "people", "places", "story", "wands", "woods" } do L["new_" .. t] = function(W) boot(W, table.clone(DAY2)) W.fire("Open", "Journal", { tab = t }) W.step(1.6) end end
+L.new_map = map(table.clone(DAY2))
+L.new_shop = function(W) boot(W, table.clone(DAY2)) W.fire("Open", "Catalogue", {}) W.step(1.8) end
 L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
 L.maproad = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { road = { woods = { "willow", "stormpine" }, cores = { "feather", "dragon_tempest" } }, missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "road")
 function S.run(name, w, h, device)
