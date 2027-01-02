@@ -517,9 +517,12 @@ function nextNote()
 	task.delay(2.9 + n * 0.055, dropNote, note)
 	nextNote()
 end
+local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
 function Hud.toast(t)
 	if type(t) == "string" then t = { text = t } end
 	if type(t) ~= "table" or type(t.text) ~= "string" or t.text == "" then return end
+	local said = string.gsub(t.text, "%[(%a+)%]", function(k) local w = KEYS[k] return if w then w[Theme.device()] or w.keyboard else nil end)
+	if said ~= t.text then t = { text = said, tone = t.tone, icon = t.icon } end
 	for _, l in { notes, waiting } do for _, o in l do if o.text == t.text then return end end end -- never say it twice at once
 	if #waiting >= 5 then table.remove(waiting, 1) end
 	table.insert(waiting, { text = t.text, tone = t.tone or "info", icon = t.icon })
