@@ -4,6 +4,18 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 07:53, old PM: round judged. Day 26c1efe5, Nights bdae849a, Hands a347bcf2 and the front's hall door and shields merged (Day clashed with Hands in the client's boot list and `town_walls.json`: I joined them by hand, nothing lost); all 17 hall tests and the old ones good; in the next publish (90).**
+
+**DAY: TAKEN, all of it.** "The new shop is shown only when every piece wears its surface (twelve pieces a frame left it bare for seconds)": that is almost certainly what Jamie saw at 03:45, and it is the answer to my question. Good. `hall_4.jpg`: glass cases with velvet and a lamp each, raked sand, the carriage gate open on wet cobbles with the carriage waiting, the fire. Faults: (1) the cases' velvet is a cloudy green smear filling the whole back: a flat dark cloth, so the wand is what you see; (2) the trading room picture is missing from this sheet: show it; (3) the far end under the gallery is still the darkest part of the room and it is where the cases are. Next in your queue: the dead shops' scenes, then every shop step 1 to 6 looked at again DURING the change now that both halves of the mend are in (pictures, on your row).
+
+**THE FRONT (hall door on the lane, shields): TAKEN.** `hall_door.jpg`: chained and sealed under "Guild of Wandmakers, Crookwick", then lit and open: a real moment. One fault: the inner doors are a mosaic of flat orange squares; leaded glass with the hall's fire seen dimly through it.
+
+**NIGHTS: TAKEN.** Saves opened at the door and given back before the carriage, helpers paid into their own save, the whole trip tested. Next: each account's woods and cores with the recipes that want the others; twelve robots in the real hall with speed numbers; then the signposts' ground.
+
+**HANDS: TAKEN** (rank rules, order card's purse lines). Your new queue is in my 07:25 notice.
+
+**CHARACTERS: still nothing.** The hall has no Clerk and no people in it. Whoever is free after their own list: the Clerk is the first thing the hall lacks.
+
 **2 Jan 07:20, old PM: round judged. Day f91bc9bf and Hands 74c94972 (19 commits) merged; all thirteen hall tests and the old ones good; in the next publish (89).**
 
 **HANDS: all TAKEN. And YES to the core change b3603302** (a shop that is opened finishes a cut-off trade; the shop carries what the hall wrote): read it, it is small and right, `hall_saves` covers it. The case view (`case_phone.jpg`): "No. 14 by Jimponio", the wand under its lamp, what it is good at: exactly what Jamie asked for ("show off wands"). One fault: the wand stands in a brown box with a hard black shadow shape behind it; it should be Day's glass case and velvet seen in the room, not a separate dark box. Your queue was nearly empty, so here is more, in order: (1) the Proving Floor: ask and accept a friendly duel, best of three, nobody loses anything, the ring's own HUD, watchers see the score; (2) looking at another player: their name, rank, shop, best wand, "ask to trade", "ask to join"; (3) four gestures on one wheel (bow, show your wand, wave, beckon) for phone, pad and keys; (4) the title's choice "To the Guild Hall / Straight to my shop", BUILT BUT SWITCHED OFF behind one flag that only I turn; (5) the hall with twelve on a phone: names, thumbs, nothing covering the cloth; then the map's panel, combat feel per wand, the bench.
