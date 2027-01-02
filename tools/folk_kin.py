@@ -163,10 +163,11 @@ def ambrose():
     for q in range(5): # roots that close round the crystal
         a=q*2*np.pi/5+.3;u=np.linspace(0,1,14);o=.055+.135*np.sin(u*np.pi*.80);L.append((np.stack([wx[-1]+o*np.cos(a+u*1.1),wy[-1]+o*np.sin(a+u*1.1),-(2.95+u*.62)],1),.030*(1-.72*u),1.));T.append(1.1)
     P,I,U,Q=tubes(L,7);P=P+G;b.add('staff_Leather','boots_Leather',P,I,lin('#6a4c30')*(np.array(T)[Q]*(.80+.28*np.sin(np.arange(len(P))*1.7)))[:,None],{'GripL':np.ones(len(P))})
-    c0=np.array([wx[-1],wy[-1],-3.33]);kv=[];ks=6 # the crystal: six sides, a point at each end
-    for z,q in ((-.24,0.),(-.13,.075),(.12,.088),(.29,0.)):
-        for g in range(ks): kv.append(c0+[q*np.cos(g*np.pi/3+z),q*np.sin(g*np.pi/3+z),-z])
-    kv=np.array(kv);ki=np.array([[a*ks+g,a*ks+(g+1)%ks,(a+1)*ks+g] for a in range(3) for g in range(ks)]+[[a*ks+(g+1)%ks,(a+1)*ks+(g+1)%ks,(a+1)*ks+g] for a in range(3) for g in range(ks)]);fv=kv[ki].reshape(-1,3)+G;fi=np.arange(len(fv)).reshape(-1,3);b.add('crystal_Eyes','eyes_Eyes',fv,fi,np.repeat(np.linspace(.75,1.25,len(ki))[:,None],3,0)*np.array([.52,.86,.74]),{'GripL':np.ones(len(fv))})
+    c0=np.array([wx[-1],wy[-1],0]);pr=[(0,3.02),(.075,3.02),(.078,3.10),(.071,3.20),(.074,3.29),(.066,3.335),(.050,3.325),(.030,3.300),(.011,3.300),(.011,3.37),(.008,3.43),(0,3.435)];ks=14;kv=[];kc=[] # his name is Wick: the stub of a candle, run down on one side, and out. (A green crystal until 2 Jan: every wizard has one)
+    for z,(r_,y_) in enumerate(pr):
+        for g in range(ks): a=g*2*np.pi/ks;run=1+.16*np.exp(-((a-1.9)/.45)**2)*(2<=z<=5)+.09*np.exp(-((a-4.4)/.35)**2)*(1<=z<=4);kv.append(c0+[r_*run*np.cos(a),r_*run*np.sin(a),-(y_-.05*(z in(5,6))*np.exp(-((a-1.9)/.6)**2))]);kc.append([.055,.045,.04] if z>=8 else [.82,.70,.47] if z<6 else [.60,.47,.28])
+    kv=np.array(kv)+G;ki=np.array([[a*ks+g,a*ks+(g+1)%ks,(a+1)*ks+g] for a in range(len(pr)-1) for g in range(ks)]+[[a*ks+(g+1)%ks,(a+1)*ks+(g+1)%ks,(a+1)*ks+g] for a in range(len(pr)-1) for g in range(ks)])
+    f=np.cross(kv[ki[:,1]]-kv[ki[:,0]],kv[ki[:,2]]-kv[ki[:,0]]);o=kv[ki].mean(1)-G-c0;o[:,2]=0;ki=ki if (f*o).sum()>0 else ki[:,::-1];b.add('candle_Eyes','eyes_Eyes',kv,ki,np.array(kc),{'GripL':np.ones(len(kv))})
     b.renormal('robe','cloak','lining')
     for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
     b.scale(1.03);b.save('ambrose')
@@ -208,17 +209,25 @@ def brack():
     for s,c in (('wool','#22314f'),('jumper','#27395c'),('cloak','#1a2742'),('lining','#7c1526'),('hat','#1a2742'),('boots','#17130f'),('clasp','#d9a648'),('hair','#7a3b1f'),('brow','#5e2d17')): b.paint(s,c,.95)
     b.scale(1.15);b.save('brack')
 def pip():
-    b=Body('nib');newhead(b,Body('fenella'),.90)
-    h=b.B['Head'];young=face(b,1.13,.89,-.030,-.012) # a child's face: round, short, a small nose, big eyes
+    b=Body('nib');newhead(b,Body('ivy'),.90,('eyes','brow','head'));b.drop('hair','locks');b.borrow(Body('fenella'),'hair','Neck',.90) # Ivy's open face, Fenella's hair. (Until 2 Jan all of Fenella's: a grown man looked out of it, and grinned)
+    h=b.B['Head'];girl=face(b,1.08,.90,-.016,-.006) # a child's face: round, short, a small nose, big eyes, a small mouth
+    eR,mY=b.B['EyeR'].copy(),b.B['MouthR'][1]
+    def young(p):
+        q=p.copy();y=p[:,1];z=ss(eR[2]+.16,eR[2]+.02,p[:,2]) # front of the face only
+        k=np.exp(-((y-mY)/.075)**2)*ss(.17,.07,np.abs(p[:,0]))*z;q[:,0]*=1-.25*k # the mouth
+        q[:,1]+=.060*ss(eR[1]-.12,mY-.14,y)*ss(h[1]-.50,h[1]-.25,y)*z # less chin
+        q[:,0]*=1-.10*ss(mY+.02,mY-.13,y)*ss(h[1]-.50,h[1]-.25,y)*z # and narrower
+        c=np.exp(-((np.abs(p[:,0])-.115)/.06)**2-((y-eR[1]+.13)/.07)**2)*z;q[:,2]-=.014*c;q[:,0]+=.012*c*np.sign(p[:,0]) # cheeks
+        return girl(q)
     e0=b.B['EyeR'].copy();b.shape(young,'head','brow','hair','hands','eyes')
     for n in FB:
         if n not in('Head','HairB'): b.bone(n,young(b.B[n][None])[0])
     def eyes(p):
         q=p.copy()
         for s_ in (1,-1):
-            c=b.B['EyeR']*[s_,1,1];d=np.sqrt(((p-c)**2).sum(1));k=np.exp(-(d/.075)**2)*.16;q+=(p-c)*k[:,None]*[1,1,.0]
+            c=b.B['EyeR']*[s_,1,1];d=np.sqrt(((p-c)**2).sum(1));k=np.exp(-(d/.075)**2)*.24;q+=(p-c)*k[:,None]*[1,1,.0]
         return q
-    b.shape(eyes,'head','hands','eyes');hy=b.M['hat_Tweed']['POSITION'][:,1].min();b.shape(lambda p:p+[0,-.03,.0],'hat')
+    b.shape(eyes,'head','hands','eyes');by=b.M['brow_Hair']['POSITION'][:,1].mean();b.shape(lambda p:np.stack([p[:,0]*.94,by+.006+(p[:,1]-by)*.62,p[:,2]-.004],1),'brow');hy=b.M['hat_Tweed']['POSITION'][:,1].min();b.shape(lambda p:p+[0,-.03,.0],'hat')
     b.cut('hair',lambda p:p[:,1]>h[1]-.09-.10*ss(-.02,.16,p[:,2]-h[2])) # the rest is drawn into the plaits
     def nape(p): k=ss(h[1]+.10,h[1]-.10,p[:,1])*.22;q=p.copy();q[:,0]*=1-k*.6;q[:,2]=h[2]+(p[:,2]-h[2])*(1-k);return q
     b.shape(nape,'hair');b.renormal('hair');L=[];T=[];r=np.random.default_rng(5)
