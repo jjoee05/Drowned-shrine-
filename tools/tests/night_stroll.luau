@@ -78,6 +78,17 @@ check(go(b, "oak") == false, "nobody leaves an open shop empty")
 dusk()
 put(b, board)
 check(go(b, "oak") == true and #finds(Maps.get("Area_oak")) == 0, "nothing grows twice in a day")
+-- the end of the road leads on by itself: the map opens once, and one may go from there
+w.spawn(function() S.home(a) S.home(b) end)
+w.run(10)
+dusk()
+local opened = 0
+w.on(a, function(ev, panel) if ev == "Open" and panel == "Map" then opened += 1 end end)
+put(a, Maps.marker("QueueEnd", if D.stage >= 2 then "Street" else Cast.shop()))
+w.run(4)
+check(opened == 1, "at the end of the road the map opens " .. opened .. " times")
+check(go(a, "wood") == true, "and one may set out from there")
+dusk()
 -- it gets dark while they are out, and the night goes to the very place one of them is standing in
 local Game = w.require("src/server/Game.luau")
 w.require("src/server/State.luau").patch({ phase = "Night" })
