@@ -1068,7 +1068,7 @@ function Candles:step(dt, inp)
 	end
 	if n >= #self.set and not self.phase then
 		self.phase, self.tp, self.took = "wake", 0, self.t
-		self.prompt = "Now once more, for the whole room"
+		self.prompt = "Now once more, every one of them"
 		self:say("full", { praise = "Every one" })
 	end
 	if self.t > 50 then self.done = true end
@@ -1136,7 +1136,7 @@ function Birds.new(c)
 	local self = aimBase("birds", c, Birds)
 	self.n = min(10, 4 + self.level // 2 + (if self.level >= 8 then 1 else 0))
 	self.birds, self.sent, self.got, self.gone, self.next = {}, 0, 0, 0, 0.5
-	self.prompt = "{press} to hit the paper birds before they get out"
+	self.prompt = "{press} to hit the paper birds before they get away"
 	return self
 end
 local function flight(b, t)
@@ -1197,7 +1197,7 @@ function Birds:step(dt, inp)
 		end
 	end
 	for i = 1, 6 do self.flames[i] = near(self.flames[i], if i <= self.got * 6 / self.n then 1 else 0, dt, 8) end
-	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 2.4 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
+	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 2.4 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got away" }) end end
 	if self.endAt and self.t > self.endAt then self.done = true end
 	return self:take()
 end
