@@ -49,6 +49,21 @@ function Luck.cupboard(data): number
 	end
 	return x
 end
+-- what a night brought home is good for, in one line, or nil when it changed next to nothing. had = Luck.had(data) before the night
+function Luck.had(data)
+	local cores = {}
+	for _, q in Luck.TASK.core do cores[q[1]] = ((data.materials or {})[q[1]] or 0) > 0 or q[2] <= Luck.level(data) end
+	return { luck = Luck.cupboard(data), cores = cores }
+end
+function Luck.brought(had, data): string?
+	local n = math.floor((Luck.cupboard(data) / had.luck - 1) * 100 + 0.5)
+	local new = nil
+	for _, q in Luck.TASK.core do if not had.cores[q[1]] and ((data.materials or {})[q[1]] or 0) > 0 then new = M[q[1]].name end end -- on the bench before its time
+	if n < 1 and not new then return nil end
+	local say = if n >= 1 then `{n}% more luck in every wand from now on.` else ""
+	if new then say = `New at the bench: {string.lower((string.gsub(new, " %(.-%)", "")))}. ` .. say end
+	return say
+end
 local function round(x) return if x >= 20 then math.floor(x + 0.5) elseif x >= 3 then math.floor(x * 10 + 0.5) / 10 else math.floor(x * 100 + 0.5) / 100 end
 function Luck.of(data)
 	local bench, cup = Luck.BENCH[Luck.level(data)], round(Luck.cupboard(data))

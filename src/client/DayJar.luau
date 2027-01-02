@@ -89,8 +89,17 @@ local function show(w, level)
 	w.level = level
 	for i, p in w.tiers do p.Transparency = if i < level then 0 else 1 end
 end
+local lying = nil
+function Jar.gather(places, gone): boolean -- the next coins that come in do not come from the customer's hand but lie at these places (client/FirstPay). false: no jar here
+	if not up or up.tip then return false end
+	lying = { at = places, gone = gone, by = os.clock() + 4 }
+	return true
+end
 local function throw(w, gain, level)
 	local n = Plan.count(gain)
+	local l = lying
+	lying = nil
+	if l and os.clock() < l.by then n = #l.at else l = nil end
 	for i = 1, n do
 		local p = Instance.new("Part")
 		p.Shape, p.Material, p.Color, p.Reflectance = Enum.PartType.Cylinder, Enum.Material.Metal, Color3.fromHex(if i % 3 == 0 then "#cf8f4e" else "#e6bd62"), 0.22
@@ -98,7 +107,7 @@ local function throw(w, gain, level)
 		p.Size = V3(0.025, 0.21, 0.21)
 		p.CFrame = CF(0, -300, 0)
 		p.Parent = w.folder
-		table.insert(w.coins, { p = p, t = -(i - 1) * Plan.EACH, seed = w.seen * 0.37 + i * 3.1, last = i == n })
+		table.insert(w.coins, { p = p, t = -(i - 1) * Plan.EACH, seed = w.seen * 0.37 + i * 3.1, last = i == n, from = l and l.at[i], go = l and function() l.gone(i) end })
 	end
 	w.t, w.n, w.want, w.old = 0, n, level, math.max(0, w.level)
 end
@@ -164,11 +173,12 @@ local function step(dt)
 		for i = #w.coins, 1, -1 do
 			local c = w.coins[i]
 			c.t += dt
+			if c.go and c.t > 0 then c.go() c.go = nil end
 			if c.t >= Plan.WAY then
 				c.p:Destroy()
 				table.remove(w.coins, i)
 				if c.last or #w.coins % 2 == 0 then sound(w, "coin", 0.3, 0.95 + 0.25 * math.random()) end
-			elseif c.t > 0 then c.p.CFrame = Plan.fly(w.from, to, c.t / Plan.WAY, c.seed) end
+			elseif c.t > 0 then c.p.CFrame = Plan.fly(c.from or w.from, to, c.t / Plan.WAY, c.seed) end
 		end
 		inside = w.n - #w.coins
 		if inside > 0 then show(w, math.floor(w.old + (w.want - w.old) * inside / w.n + 0.5)) end
