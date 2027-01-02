@@ -100,10 +100,28 @@ function LISTS.wands(D)
 	table.sort(r, function(a, b) if (a.wand.grade or 0) ~= (b.wand.grade or 0) then return (a.wand.grade or 0) > (b.wand.grade or 0) end return tostring(a.id) < tostring(b.id) end)
 	for _, e in r do e.head = "In the shop" end
 	-- on top, always: every pattern there is, the ones still to be learned as a dark shape and what they cost
-	local know, all = table.clone((D.flags or {}).patterns or {}), {}
-	local n = 0
-	for _, q in Draw.items().patterns do if q.art then table.insert(all, q) if next(q.learn) == nil then know[q.id] = know[q.id] or 1 end if know[q.id] then n += 1 end end end
-	table.insert(r, 1, { id = "patterns", title = `Patterns: {n} of {#all}`, text = "", patterns = all, know = know, head = "What we can make" })
+	-- by how rare the shape is (talk/12_WANDS.md): one leaf of the book for each of the five, for fifty do not go on one page (wands, 2 Jan)
+	local know = table.clone((D.flags or {}).patterns or {})
+	local RANK = { "Common", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Legendary" }
+	local leaf, order = {}, { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
+	for _, q in Draw.items().patterns do
+		if q.art then
+			if next(q.learn) == nil then know[q.id] = know[q.id] or 1 end
+			local k = RANK[q.step or 1]
+			local l = leaf[k] or { all = {}, n = 0 }
+			leaf[k] = l
+			table.insert(l.all, q)
+			if know[q.id] then l.n += 1 end
+		end
+	end
+	local at = 1
+	for i, k in order do
+		local l = leaf[k]
+		if l then
+			table.insert(r, at, { id = if i == 1 then "patterns" else "patterns_" .. k, title = `{k}: {l.n} of {#l.all}`, text = "", patterns = l.all, know = know, head = "What we can make" })
+			at += 1
+		end
+	end
 	return r
 end
 function LISTS.woods(D, J)

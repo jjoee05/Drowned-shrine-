@@ -179,6 +179,8 @@ function Crafting.working(j, p): boolean
 	for _, s in j.roles[Players.uid(p)] or {} do if not j.done[s] then return true end end
 	return false
 end
+local partTold: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local PART = { carve = "the shaping", core = "the core", bind = "the handle", flick = "the first spell" }
 -- lobby over: hand out the steps
 local function launch(j)
 	if jobs[j.id] ~= j or not j.lobby then return end
@@ -191,6 +193,10 @@ local function launch(j)
 		local mine = {}
 		for _, k in split[i] do table.insert(mine, STEPS[k]) end
 		j.roles[Players.uid(p)] = mine
+		if i > 1 and not partTold[p] and mine[1] then -- he was walking about, and all at once his hands are at a bench: once he is told why
+			partTold[p] = true
+			Cast.toast("craft_part", { maker = j.makerName, part = PART[mine[1]] or "the next part" }, "{maker} began a wand, and we all make it. You do {part}.", "info", "wand", { p })
+		end
 		begin(j, p, mine)
 	end
 	publish()

@@ -60,12 +60,26 @@ function Economy.newDay()
 	Economy.bought = {}
 end
 -- ── numbers ────────────────────────────────────────────────────────────────────────────────────────────────
+-- what the wands people carry do for the shop (Items.patterns: gift). Two of one kind do no more than one
+function Economy.carried(key: string): number
+	local sum, seen = 0, {}
+	for _, p in Players.list() do
+		local w = Players.wandOf(p)
+		local q = w and Items.pattern[w.pattern]
+		if q and q.gift and q.gift[key] and not seen[q.id] then
+			seen[q.id] = true
+			sum += q.gift[key]
+		end
+	end
+	return sum
+end
 function Economy.effect(key: string): number
 	local sum = 0
 	for _, u in Items.upgrades do
 		if D.upgrades[u.id] and u.effect[key] then sum += u.effect[key] * (if u.repeatable then D.flags.lamps or 1 else 1) end
 	end
 	if D.flags.thirteen then sum += DayMakers.GIFT[key] or 0 end -- all the lamps of the Lane burn: people come, and they do not mind waiting
+	sum += Economy.carried(key)
 	local b = D.flags.boons
 	if b and b.day == D.day and b[key] then sum += b[key] end
 	return sum
