@@ -79,6 +79,7 @@ function Night.play(def): any
 	flags.missions = flags.missions or {}
 	local log = flags.missions[def.id] or { n = 0, tries = 0 }
 	flags.missions[def.id] = log
+	if not def.home then Night.going = def.area end -- it is ours until we are home (server/Stroll leaves it alone)
 	if not def.home then Gate.cover(def.title, nil, if def.tour then { def.tour } else nil) end
 	local map = if def.home then Maps.get(def.area) else Maps.load(def.area)
 	if not def.home then -- everybody stands there, held still, until all of it has arrived on every screen. Only then does the clock start (server/LoadGate)
@@ -306,6 +307,7 @@ local function goHome(def)
 			if a:IsA("BasePart") and Cast.away(a.Position) then a:Destroy() end
 		end
 		Maps.unload(def.area)
+		Night.going = nil
 	end
 end
 -- A LOOK AT ONE NIGHT JOB, for the owner's LEVELS tab. Safe at any time: it plays the whole job for that one player with the wand in his hand, on copies of everything, and leaves no trace: no goods, no coins,
@@ -338,6 +340,7 @@ function Night.tour(p: Player, id: string?): boolean
 	task.wait(0.3)
 	for _, a in Actor.folder():GetChildren() do if a:IsA("BasePart") and Cast.away(a.Position) then a:Destroy() end end
 	Maps.unload(def.area)
+	Night.going = nil
 	Gate.settle({ Cast.shop() }, { p }, 8)
 	Gate.lift({ p })
 	return true

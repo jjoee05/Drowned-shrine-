@@ -1,0 +1,27 @@
+--!nonstrict
+-- A walk to a place one has been before (server/Stroll): its own sky, its moon, and now and then a word. No mission. Owner: nights.
+local WM = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").WorldMap)
+local V3 = Vector3.new
+local MOON = { -- where she stands over each place: as on the nights themselves
+	wood = { V3(0.34, 0.5, 1), 17, "#2b3a42", "#b4c8cc" }, bridge = { V3(0.3, 0.46, -1), 20, "#33415f", "#c6d2ea" }, glade = { V3(0.16, 0.42, -0.9), 24, "#38476c", "#d6e0f6" },
+	church = { V3(-0.62, 0.52, -1), 19, "#35494f", "#c6dcdc" }, cliffs = { V3(0.3, 0.3, 1), 21, "#4c5d85", "#cdd8ee" }, dragon = { V3(0.42, 0.44, -1), 20, "#4a4a62", "#d3d2e2" },
+}
+return function(C)
+	local place = WM.byArea[C.area or ""]
+	local m = place and MOON[place.id]
+	if not m then return end -- the oak keeps its dusk
+	local above = require("./_nightsky")(C, { moon = m[1], size = m[2], clouds = 6, tint = m[3], lit = m[4] })
+	if place.id == "cliffs" then -- her road on the sea
+		local shine, shore = require("./_moonwater")(C), nil
+		C:frame(function(_, t)
+			if not shore then
+				local map = workspace:FindFirstChild("Area_cliffs", true)
+				local mk = map and map:FindFirstChild("Markers")
+				local a = mk and mk:FindFirstChild("Arrive1")
+				if not a then return end
+				shore = a.Position * V3(1, 0, 1) + V3(0, 0.9, 19)
+			end
+			shine(t, true, above.dir, shore.Y, function(at) return at.Z > shore.Z end, true)
+		end)
+	end
+end

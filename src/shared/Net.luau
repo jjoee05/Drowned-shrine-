@@ -36,6 +36,7 @@ Net.names = {
 	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1
 	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
 	"ChooseJob", -- (jobId)
+	"Stroll", -- (placeId | "home") take the road to a place we have been (server/Stroll)
 	"EquipWand", -- (wandId)
 	"MissionInput", -- (kind, payload)
 	"Cast", -- ({origin: Vector3, dir: Vector3, charge: number})
