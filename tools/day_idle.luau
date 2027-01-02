@@ -1,5 +1,5 @@
 --!nocheck
--- lune run tools/day_idle [days] 1 [seed] Dawn|Day|Closing|Night : the same record of somebody who does NOTHING in that part of the day from day 2 on. Owner: day.
+-- lune run tools/day_idle [days] 1 [seed] Dawn|Day|Closing|Night|Wrong (gives the worst fit)|Mean (never buys) : the same record of somebody who does NOTHING in that part of the day from day 2 on. Owner: day.
 -- The first bot reads at a child's pace: it presses "next" when a line has been up as long as it takes to read.
 local process = require("@lune/process")
 local Mock, Bots = require("./tests/mock"), require("./tests/core_bots")
@@ -12,7 +12,7 @@ local words, lines, talk = 0, 0, 0
 local function say(s) print(string.format("%3d:%02d  %s", (w.now() - (t0 or w.now())) // 60, (w.now() - (t0 or w.now())) % 60, s)) end
 local on, bot = w.on, nil
 w.on = function(p, fn) if not bot then bot = fn end return on(p, fn) end
-for i = 1, n do Bots.add(w, team, ({ "Ada", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.7 }) end
+for i = 1, n do Bots.add(w, team, ({ "Ada", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.7, wrong = process.args[4] == "Wrong", mean = process.args[4] == "Mean" }) end
 local D = w.require("src/server/State.luau").data
 on(team.bots[1].player, function(ev, a, x)
 	w.task.spawn(bot, ev, a, x)
