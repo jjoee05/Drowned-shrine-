@@ -216,7 +216,7 @@ local function released(action)
 	if action == "Cast" then
 		local st = stats()
 		local held = chargeFrom and os.clock() - chargeFrom or 0
-		chargeFrom, queued = nil, 0
+		chargeFrom = nil -- what waits for the wand to be ready goes on waiting: whoever taps a touch early has let go long before
 		Viewmodel.charge(nil)
 		Camera.setFov("charge", nil)
 		Controls.speed("charge", nil)

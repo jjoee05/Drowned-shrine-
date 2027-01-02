@@ -83,7 +83,7 @@ local extra = { CurrentCamera = cam, Terrain = W.inst("Folder") }
 local wsp = setmetatable({}, { __index = function(_, k)
 	if extra[k] then return extra[k] end
 	if k == "GetServerTimeNow" then return function() return W.now + 1e6 end end
-	if k == "Raycast" then return function(_, o, d) if d.Y < -0.5 then return { Position = R.Vector3.new(o.X, 0, o.Z), Normal = R.Vector3.new(0, 1, 0), Instance = extra.floor, Material = R.Enum.Material.Wood, Distance = o.Y } end return nil end end
+	if k == "Raycast" then return function(_, o, d) if d.Y < -0.5 then local k = math.max(0, o.Y / -d.Y) return if k <= 1 then { Position = o + d * k, Normal = R.Vector3.new(0, 1, 0), Instance = extra.floor, Material = R.Enum.Material.Wood, Distance = d.Magnitude * k } else nil end return nil end end
 	if k == "BulkMoveTo" then return function(_, ps, cs)
 		if #ps ~= #cs then error(`BulkMoveTo: {#ps} parts, {#cs} CFrames`, 2) end
 		for i, p in ps do
@@ -273,6 +273,11 @@ local function sync()
 		end
 		if c.CFrame ~= a.CFrame then c.CFrame = a.CFrame end
 		for k, v in a:GetAttributes() do if c:GetAttribute(k) ~= v then c:SetAttribute(k, v) end end
+		do -- a tag that comes later: he steps into the ring and is a foe
+			local is = S.env.game:GetService("CollectionService"):HasTag(a, "Enemy")
+			local was = tags.Enemy ~= nil and tags.Enemy[c] == true or tags.Enemy ~= nil and tags.Enemy[c] ~= nil
+			if is and not was then c:AddTag("Enemy") elseif was and not is then tagSignal("Enemy", "removed"):Fire(c) tags.Enemy[c] = nil end
+		end
 		for k in c:GetAttributes() do if a:GetAttribute(k) == nil then c:SetAttribute(k, nil) end end
 	end
 	for a, c in mirror do
@@ -295,6 +300,14 @@ do
 end
 local pressed = false
 local WALK, turn_, rest_, forwarded = {}, 1, 20, 1
+local function post() -- what the client has said goes to the server
+	while forwarded <= #W.sent do
+		local m = W.sent[forwarded]
+		forwarded += 1
+		local ok, err = pcall(S.send, first.player, m[1], table.unpack(m, 2))
+		if not ok then table.insert(W.errors, "SEND " .. tostring(m[1]) .. ": " .. tostring(err)) end
+	end
+end
 local function cases() -- the marks of the glass cases get their number from the server while the hall runs: Roblox carries that over by itself, here it is done by hand
 	local by = {}
 	for _, d in S.workspace:GetDescendants() do local i = d:GetAttribute("Case") if i then by[d.Name] = i end end
@@ -325,6 +338,25 @@ if process.env.TEST then
 		end, 10 }) elseif DO[i] then table.insert(WALK, { "do" .. i, use(DO[i]), 10 }) end
 		if i == 5 then table.insert(WALK, { "fight", function() end, 26 }) end
 	end
+	if process.env.FIGHT then -- FIGHT=1: a duel with Oswin, real presses, the real server judges
+		local function aim() -- as a thumb would: the wand towards him
+			local r, o = first.player.Character:FindFirstChild("HumanoidRootPart"), nil
+			for _, x in S.workspace.Actors:GetChildren() do if x.Name == "mate_oswin" then o = x end end
+			if r and o then root.CFrame = r.CFrame W.require("src/client/Camera").face(o.Position + R.Vector3.new(0, 2.6, 0) - (r.Position + R.Vector3.new(0, 1.6, 0))) end
+		end
+		local function hold(k, secs) return function() for _ = 1, 1 do aim() W.key(k) local t = 0 while t < secs do S.run(0.05) sync() W.step(0.05, 1 / 60) post() aim() for kk, v in first.player:GetAttributes() do if lp:GetAttribute(kk) ~= v then lp:SetAttribute(kk, v) end end t += 0.05 end W.key(k, false) end end end
+		local function taps(n) return function() for _ = 1, n do hold("ButtonR2", 0.05)() for _ = 1, 9 do S.run(0.05) sync() W.step(0.05, 1 / 60) post() aim() end end end end
+		WALK = { { "in", function() end, 20 } }
+		for i = 1, 5 do table.insert(WALK, { "n" .. i, card("next"), 4 }) end
+		table.insert(WALK, { "step", use("A friendly duel"), 24 })
+		for i = 1, 3 do
+			table.insert(WALK, { "light" .. i, taps(6), 1 })
+			table.insert(WALK, { "heavy" .. i, hold("ButtonR2", 1.25), 1 })
+			table.insert(WALK, { "ward" .. i, hold("ButtonL2", 1.2), 1 })
+			table.insert(WALK, { "dodge" .. i, hold("ButtonB", 0.1), 1 })
+		end
+		table.insert(WALK, { "end", function() end, 20 })
+	end
 	if process.env.CASE then -- CASE=1: his glass case and the Clerk's orders
 		local function text_(t) return function() for _, g in W.playerGui._ch do for _, d in g:GetDescendants() do if d._c == "TextButton" then for _, x in d:GetDescendants() do if x._c == "TextLabel" and string.find(tostring(W.raw(x, "Text")), t, 1, true) then W.ev(d, "Activated"):Fire() return end end end end end table.insert(W.errors, "no button says " .. t) end end
 		WALK = { { "in", function() cases() end, 30 }, { "n1", card("next"), 6 }, { "n2", card("next"), 6 }, { "board", use("Who needs a hand"), 8 }, { "orders", text_("The Guild's orders"), 12 }, { "give", tap("Give1"), 16 }, { "after", function() end, 24 }, { "x", function() W.require("src/client/UI").close() end, 6 }, WALK[#WALK] }
@@ -348,12 +380,7 @@ if process.env.TEST then
 end
 local function walk()
 	for k, v in first.player:GetAttributes() do if lp:GetAttribute(k) ~= v then lp:SetAttribute(k, v) end end
-	while forwarded <= #W.sent do
-		local m = W.sent[forwarded]
-		forwarded += 1
-		local ok, err = pcall(S.send, first.player, m[1], table.unpack(m, 2))
-		if not ok then table.insert(W.errors, "SEND " .. tostring(m[1]) .. ": " .. tostring(err)) end
-	end
+	post()
 	rest_ -= 1
 	if rest_ > 0 then return end
 	local q = WALK[turn_]
@@ -362,6 +389,15 @@ local function walk()
 		fs.writeFile(`build/shots/day_t{q[1]}.json`, require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() }))
 		local rt = first.player.Character and first.player.Character:FindFirstChild("HumanoidRootPart")
 		print("shot t" .. q[1], rt and rt.Position)
+		if process.env.FIGHT then
+			local v = W.require("src/client/DuelView").v
+			local n, h = 0, 0
+			for _, m in W.sent do if m[1] == "Cast" then n += 1 elseif m[1] == "MissionInput" and m[2] == "hit" then h += 1 end end
+			local foes = game and 0 or 0
+			for l in tags.Enemy or {} do foes += 1 end
+			print("    casts " .. n .. " hits claimed " .. h .. " foes known " .. foes)
+			if type(v) == "table" and v.a then print("   ", v.state, v.a.name, v.a.hp, v.a.wins, v.b and v.b.name, v.b and v.b.hp, v.b and v.b.wins, "ready " .. tostring(W.require("src/client/Combat").active)) end
+		end
 		turn_ += 1
 		rest_ = 1
 	else q.done = true q[2]() rest_ = q[3] end
