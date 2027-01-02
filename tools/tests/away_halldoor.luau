@@ -29,6 +29,7 @@ local S, b = D.debug()
 check(b ~= nil, "the door is found in the Street: " .. tostring(warned[1]))
 if b then
 	check(#b.lights == 5 and b.chain ~= nil and #b.inside > 8 and #b.flames == 1, `parts: {#b.lights} lights, {#b.inside} inside, {#b.flames} flames`)
+	check(#b.names == 1 and b.names[1].Transparency > 0.9, "before the letter nobody reads of a Guild")
 	local function dark() for _, l in b.lights do if l.l.Enabled then return false end end return true end
 	local function hidden() for _, o in b.inside do if o.p.Transparency < 1 then return false end end return true end
 	local leaf = b.leaves[1].list[1]
@@ -39,6 +40,7 @@ if b then
 	run(7)
 	check(events[2] == "open" and (leaf.CFrame.Position - shut.Position).Magnitude > 1.5, "open at the end")
 	check(leaf.CFrame.Position.X < shut.Position.X - 1, "the leaves swing in, not out over the steps")
+	check(#b.names == 1 and b.names[1].Transparency < 0.01, "the Guild's name can be read when the door is open")
 	check(#b.notice > 0, "the notice is found") for _, o in b.notice do check(if o.g then not o.g.Enabled else o.p.Transparency == 1, "CLOSED still hangs beside an open door") end
 	check(not dark() and not hidden() and b.chain.list[1].Transparency == 1, "lit, and the chain is gone")
 	local wide = leaf.CFrame

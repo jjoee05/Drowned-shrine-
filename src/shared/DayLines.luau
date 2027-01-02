@@ -12,7 +12,7 @@ L.LIST = {
 		"I had a feeling. I get them in the knee.", "Then I'll be back. You've not seen the last of this coat.",
 	},
 	sold_out = {
-		"Sold out? On this road? I'll be first in the queue tomorrow, then.", "Not one? Well, good for you. Bad for me. Good for you, though.", "Empty! I've never seen anything so empty look so pleased.",
+		"Sold out? Already? I'll be first in the queue tomorrow, then.", "Not one? Well, good for you. Bad for me. Good for you, though.", "Empty! I've never seen anything so empty look so pleased.",
 		"All gone? I only stopped to do up my boot!", "I'll have to tell them at home that I nearly had one.", "Can I look at where they were?", "Make one more tomorrow. Put my hat on it.",
 		"Serves me right for having breakfast.", "Then I'll go home and look forward to it.", "I heard you were good. I should have heard it faster.",
 	},

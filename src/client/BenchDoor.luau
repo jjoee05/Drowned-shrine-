@@ -9,21 +9,35 @@ local Camera = nil
 local function smooth(k) k = math.clamp(k, 0, 1) return k * k * (3 - 2 * k) end
 -- the bench one stands at: where its marker is, and which way it looks. maps = what is in the world
 function M.find(at: Vector3, maps: { Instance })
-	local best, bd = nil, M.NEAR
+	local best, bd, cart = nil, M.NEAR, nil
 	for _, m in maps do
 		local marks = (string.match(m.Name, "^Shop%d") or string.match(m.Name, "^Area_road")) and m:FindFirstChild("Markers")
 		if marks then for i = 1, 4 do
 			local p = marks:FindFirstChild(if i == 1 then "Bench" else "Bench" .. i)
 			if p then
 				local d = (p.CFrame.Position - at).Magnitude
-				if d < bd then best, bd = p.CFrame, d end
+				if d < bd then
+					best, bd, cart = p.CFrame, d, nil
+					if not string.match(m.Name, "^Shop[3-6]") then -- a cart or a wagon IS the bench (Shared/WorkPlace): one turns to it, and not to the stump beside the fire
+						local c = marks:FindFirstChild("Cart") or marks:FindFirstChild("Bell")
+						cart = c and c.CFrame.Position
+					end
+				end
 			end
 		end end
 	end
-	return best
+	return best, cart
 end
 -- the eye at time t of the lean, from where it was
-function M.eye(from: CFrame, bench: CFrame, t: number): CFrame
+function M.eye(from: CFrame, bench: CFrame, t: number, cart: Vector3?): CFrame
+	if cart then
+		local foot = bench.Position
+		local way = (cart - foot) * V3(1, 0, 1)
+		if way.Magnitude > 0.5 then
+			local near = math.clamp(way.Magnitude - 4.5, 0, 1.6)
+			return from:Lerp(CFrame.lookAt(foot + way.Unit * near + V3(0, 5, 0), foot + way + V3(0, 3.6, 0)), smooth(t / M.LEAN))
+		end
+	end
 	local flat = bench.LookVector * V3(1, 0, 1)
 	flat = if flat.Magnitude > 0.1 then flat.Unit else V3(0, 0, -1)
 	local foot = bench.Position
@@ -46,12 +60,13 @@ end
 local busy = false
 function M.enter(open: () -> ())
 	local root = Players.LocalPlayer and Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-	local bench = root and M.find(root.Position, workspace:GetChildren())
+	local bench, cart = nil, nil
+	if root then bench, cart = M.find(root.Position, workspace:GetChildren()) end
 	if busy or not bench or not Camera or not Camera.cutscene or Camera.mode ~= "play" then return open() end
 	busy = true
 	local from = Camera.cframe or workspace.CurrentCamera.CFrame
 	local veil, t, opened, con = dark(), 0, false, nil
-	local lead = Camera.cutscene(function(s) return M.eye(from, bench, s), nil end, { hold = true, blend = 0, sway = 0.2 })
+	local lead = Camera.cutscene(function(s) return M.eye(from, bench, s, cart), nil end, { hold = true, blend = 0, sway = 0.2 })
 	con = RunService.Heartbeat:Connect(function(dt)
 		t += dt
 		if not opened then
