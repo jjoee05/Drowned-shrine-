@@ -401,6 +401,12 @@ end
 local votes: { [string]: string } = {}
 local function choose(p, id)
 	if D.phase ~= "Night" or Night.live or type(id) ~= "string" then return end
+	if id == "wait" then -- "Wait, not yet": his name comes off the board and the lantern stays (Jamie, 2 Jan 16:29: nothing that cannot be taken back)
+		if votes[Players.uid(p)] == nil then return end
+		votes[Players.uid(p)] = nil
+		State.patch({ votes = votes })
+		return
+	end
 	for _, j in D.jobs do
 		if j.id == id and j.unlocked then
 			votes[Players.uid(p)] = id
@@ -414,13 +420,15 @@ local function waitVote(): string
 	votes = {}
 	Night.deadline = workspace:GetServerTimeNow() + Balance.time.board
 	State.patch({ votes = votes, timer = if D.day > 1 then Night.deadline else State.NIL })
-	local goAt = nil :: number?
+	local goAt, had = nil :: number?, 0
 	while true do
 		task.wait(0.25)
 		local now = workspace:GetServerTimeNow()
 		local n, l = 0, Players.present()
 		for _, p in l do if votes[Players.uid(p)] then n += 1 end end
-		if n == 0 then goAt = nil elseif n >= #l then goAt = math.min(goAt or math.huge, now + 1.5) elseif n * 2 >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.countdown) else goAt = goAt or now + 60 end
+		if n < had then goAt = nil end -- somebody took his name off: the count begins again
+		had = n
+		if n == 0 then goAt = nil elseif n >= #l then goAt = math.min(goAt or math.huge, now + 5) elseif n * 2 >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.countdown) else goAt = goAt or now + 60 end
 		if (goAt and math.floor(goAt)) ~= Night.shownGo then
 			Night.shownGo = goAt and math.floor(goAt)
 			State.patch({ countdown = goAt and { at = goAt, label = "Setting off", ready = n, need = #l } or State.NIL })

@@ -26,6 +26,7 @@ function T.go(p: Player, from: string?): boolean -- from = "demo": the first scr
 		return false
 	end
 	T.going = true
+	if from == "demo" then Net.fire(p, "Demo", { sub = "Opening the test hall. This takes a few seconds" }) end
 	Gate.cover("The Guild Hall (test)", "Nothing you do there is kept.", { p })
 	local Save = if from == "demo" then {} else require("./Save") :: any
 	if Save.key ~= nil and Save.key == "shop_" .. Players.uid(p) then Save.write() end -- as at the hall's own door (server/HallDoor)

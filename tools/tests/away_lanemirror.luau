@@ -64,7 +64,7 @@ do
 	-- reach the insides through a copy of the module that hands them out
 	srcs = string.gsub(srcs, "LaneMirror%._ = {", "LaneMirror._ = { inside = function(f, b, c) folder = f table.insert(beds, b) for _, q in c do table.insert(copies, q) end end, left = function() return #copies, folder end,", 1)
 	local N = luau.load(srcs, { debugName = "LaneMirror2", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, workspace = { FindFirstChild = function() return nil end }, warn = print, task = task, Instance = R.Instance,
-		game = { GetService = function() return { FindFirstChildOfClass = function() return nil end, ClockTime = 17.6 } end } } })()
+		game = { GetService = function() return { FindFirstChildOfClass = function() return nil end, GetAttribute = function() return nil end, ClockTime = 17.6 } end } } })()
 	for i = 1, 100 do parts[i] = made("Part") end
 	N._.inside(made("Folder"), beds2[1], parts)
 	for _ = 1, 60 * 20 do N._.step(1 / 60) end

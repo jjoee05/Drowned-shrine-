@@ -57,7 +57,7 @@ Moods.list = {
 	Area_glade = mood({ clock = 0.2, bright = 2.3, exposure = 0.52, diffuse = 0.75, specular = 1, ambient = "#35436c", outdoor = "#5d74b0", density = 0.27, haze = 1.2, glare = 0, air = "#33446e", decay = "#1c2747", sun = "#c3d4ff", sat = -0.03, contrast = 0.16, tint = "#f1f5ff", bloom = 1, bloomAt = 1.1, soft = 0.4, rays = 0 }),
 	Area_church = mood({ clock = 22.8, bright = 1.2, exposure = 0.45, ambient = "#566f78", outdoor = "#83a0ac", density = 0.45, haze = 1.6, air = "#54707c", decay = "#1c2c34", sat = -0.12, contrast = 0.12, tint = "#eaf6f6", bloom = 0.8, bloomAt = 1.2, soft = 0.4, rays = 0 }),
 	Area_cliffs = mood({ exposure = 0.9, clock = 18.6, bright = 2.2, ambient = "#66748f", outdoor = "#8496bb", density = 0.3, haze = 1.5, air = "#3d4d70", decay = "#161c2a", sat = -0.14, contrast = 0.16, tint = "#eef2fb", soft = 0.95, rays = 0 }),
-	Area_mountain = mood({ exposure = 0.36, clock = 19.2, bright = 1.25, ambient = "#6c6a84", outdoor = "#9b9ac0", density = 0.38, haze = 1.6, glare = 0.3, air = "#8088a6", decay = "#a85a3a", tint = "#fdf1e8", bloom = 0.7, bloomAt = 1.3, soft = 0.45 }),
+	Area_mountain = mood({ exposure = 0.36, clock = 19.2, bright = 1.25, ambient = "#6c6a84", outdoor = "#9b9ac0", density = 0.38, haze = 1.6, glare = 0.3, air = "#4a5272", decay = "#a85a3a", tint = "#fdf1e8", bloom = 0.7, bloomAt = 1.3, soft = 0.45 }),
 	-- the Guild Hall (world/Area_hall, day): a room, so the air is clear; the hour in the windows is the evening outside, the light is fire, candles and lanterns
 	Area_hall = mood({ clock = 18.4, bright = 0.3, exposure = 0.14, diffuse = 0.75, specular = 1, ambient = "#373c52", outdoor = "#3c4564", density = 0.1, haze = 0.3, glare = 0, sat = 0.02, contrast = 0.1, tint = "#fffaf4", bloom = 0.55, bloomAt = 1.2, soft = 0.5, rays = 0, decay = "#3a3038", air = "#333c58", sun = "#9db0e6" }),
 	-- the close-up stages are built four times life size in the dark: no weather, thin air, one lamp and its shadow. Softness is the size of the lamp.
@@ -92,6 +92,9 @@ function Moods.mix(a: Mood, b: Mood, k: number): Mood
 	return o
 end
 -- progress 0..1 = how much of the shop day is behind us: the sun crosses as the queue shortens
+-- The engine blackens every sky after 18:00 and before 6:00 (and dims it for an hour round that): client/Atmosphere keeps its clock at AFTERNOON for those hours and the sun at MOON of what the mood says.
+Moods.AFTERNOON, Moods.MOON = 14.6, 0.4
+function Moods.dark(clock: number): boolean return clock >= 17 or clock < 6 end
 function Moods.pick(phase: string, area: string?, progress: number?): (string, Mood)
 	if area and string.sub(area, 1, 5) == "Area_" and Moods.list[area] then return area, Moods.list[area] end
 	if phase == "Hall" then return "Area_hall", Moods.list.Area_hall end -- the Guild Hall is a server of its own: nobody is ever teleported into it, the phase is all there is

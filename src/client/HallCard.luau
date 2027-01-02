@@ -27,7 +27,7 @@ function Card.start()
 	local C, F = Theme.C, Theme.F
 	local function build()
 		if Card.gui or not Me:GetAttribute("TourOK") then return end
-		local gui = Theme.new("ScreenGui", { Name = "HallTest", ResetOnSpawn = false, DisplayOrder = 50, IgnoreGuiInset = true })
+		local gui = Theme.new("ScreenGui", { Name = "HallTest", ResetOnSpawn = false, DisplayOrder = 50, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets }) -- clear of the notch (2 Jan: half of TEST would have been under it)
 		Card.gui = gui
 		gui.Parent = Me:WaitForChild("PlayerGui")
 		local canvas = Theme.canvas(gui, "HallCard")
@@ -38,7 +38,14 @@ function Card.start()
 		local said = Theme.text(slate, "Only you are here, and nothing you do here is kept.", 36, 80, Card.W - 72, 78, { font = F.body, size = 29, color = C.cream, v = "m", wrap = true, scaled = true, min = 20, z = 5 })
 		said.Name = "Said"
 		local first, open, tab = nil, false, nil
+		local function aside() -- on glass Roblox's own buttons have the top left: the list stands to the right of them
+			local okBar, free = pcall(function() return (GuiService :: any).TopbarInset end)
+			local k = canvas.AbsoluteSize.X / math.max(1, canvas.Size.X.Offset)
+			local x = if Theme.device() == "touch" and okBar and typeof(free) == "Rect" and k > 0 then (free.Min.X - gui.AbsolutePosition.X) / k + 16 else 218
+			box.Position = UDim2.new(0, math.clamp(x, 218, math.max(218, canvas.Size.X.Offset - Card.W - 20)), 0.5, 0)
+		end
 		local function show(on)
+			if on then aside() end
 			if on == open and box.Visible == on then return end
 			open = on
 			if on then Theme.open(box, "pop") else Theme.close(box, "pop", function() if not open then box.Visible = false end end) end
@@ -48,7 +55,7 @@ function Card.start()
 		end
 		for i, row in Card.ROWS do
 			local a = Card.at(i)
-			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], text = if row[1] == "home" and workspace:GetAttribute("HallFrom") == "demo" then "Back to the first screen" else row[2], size = 34, color = row[6], z = 6, on = function()
+			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], hold = row[1] == "home", text = if row[1] == "home" and workspace:GetAttribute("HallFrom") == "demo" then "Back to the first screen" else row[2], size = 34, color = row[6], z = 6, on = function()
 				local what = row[1]
 				local UI = require(script.Parent.UI)
 				if what == "next" and UI.current and UI.current ~= "Trade" then UI.close() end -- a page that is up would hide where he is led (from the table the server lets him rise)

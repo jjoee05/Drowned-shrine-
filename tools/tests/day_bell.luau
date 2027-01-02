@@ -16,6 +16,9 @@ for id in D.wands do D.wands[id] = nil end
 S.tap = function(_, name, m) if name == "Toast" and string.find(tostring(m and m.text), "Nothing on the shelf") then told += 1 end end
 local P, me = S.require("src/server/Players.luau"), team.bots[1].player
 P.clearReady()
+local b = 0 while S.require("src/server/Crafting.luau").busy() and b < 300 do S.run(1) b += 1 end -- he may have begun a wand before he was sent to sleep
+for id in D.wands do D.wands[id] = nil end
+P.clearReady()
 check(D.phase == "Dawn" and D.day == 2, "not the second morning: " .. D.phase)
 S.send(me, "RingBell") S.run(1)
 check(told == 1, `told {told} times`) check(not P.info(me).ready and D.phase == "Dawn", "it opened with nothing at the first ring")

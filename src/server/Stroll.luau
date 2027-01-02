@@ -240,8 +240,8 @@ local function posts()
 			Prompt.make(part, { action = "Read the signpost", object = "Where to?", dist = 12, name = "Signpost" }, function(p) Net.fire(p, "Open", "Map", { go = true }) end)
 		end
 		local q = part and part:FindFirstChild("Signpost")
-		if q then q.Enabled = WM.free(D) and WM.count(D) > (if (D.stage or 1) >= 2 then 2 else 1) end -- as soon as there is one place to go to
-		if q and q.Enabled and D.flags and not D.flags.mapTold and D.day >= 2 and D.phase == "Dawn" and #Players.list() > 0 then -- once: there is a map, and a road
+		if q then q.Enabled = (D.stage or 1) >= 2 and WM.free(D) and WM.count(D) > 2 end -- as soon as there is one place to go to
+		if q and q.Enabled and D.flags and not D.flags.mapTold and D.day >= (D.flags.movedDay or 0) + 2 and D.phase == "Dawn" and #Players.list() > 0 then -- once: there is a map, and a road
 			D.flags.mapTold = true
 			State.patch({ flags = D.flags })
 			task.delay(6, function() Cast.toast("map_told", {}, "We have drawn a map. [Map] opens it. Or read the signpost, and take a walk.", "good", "book") end)
@@ -251,7 +251,7 @@ end
 local asked = {} -- [player] = the map has opened by itself at this end of the road; again when he has been away from it
 local function watch()
 	posts()
-	local open = WM.free(D) and WM.count(D) > (if (D.stage or 1) >= 2 then 2 else 1)
+	local open = (D.stage or 1) >= 2 and WM.free(D) and WM.count(D) > 2 -- not from the forest road: on day two Jamie was led from his new cart to the felled oak, in the dark, and nothing there told him what to do (his picture, 2 Jan 16:08)
 	for _, p in Players.list() do
 		if not Stroll.away[p] and not busy[p] then
 			local now = open and atEnd(p)
@@ -293,7 +293,7 @@ function Stroll.init()
 end
 -- once for every shop, on the first free morning: what this road grows, for good. Kept in the save, where the map and the Guild Hall read it
 function Stroll.road()
-	if D.flags.road or not Save.key or D.phase ~= "Dawn" or D.day < 4 then return end -- one new thing at a time: by then one has picked things up, and made something of them
+	if D.flags.road or not Save.key or D.phase ~= "Dawn" or D.day < 6 then return end -- one new thing at a time: by then one has picked things up, and made something of them
 	local id = tonumber(string.match(Save.key, "(%d+)$"))
 	if not id then return end
 	D.flags.road = Road.of(id)

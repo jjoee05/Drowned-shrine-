@@ -196,7 +196,7 @@ return function(ui, d)
 				if stage then stage.close() end
 				ui.open("Craft")
 			end
-			local more = Theme.brassButton(label, W / 2 - 590, 874, 370, 94, { text = "Make another", size = 42, name = "Again", on = again })
+			local more = Theme.brassButton(label, W / 2 - 590, 874, 370, 94, { text = "Make another", hold = true, size = 42, name = "Again", on = again })
 			local carry = Theme.brassButton(label, W / 2 - 185, 874, 370, 94, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
 				if wand.id then ui.send("EquipWand", wand.id) end
 				ui.close()

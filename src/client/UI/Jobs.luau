@@ -77,7 +77,7 @@ return function(ui, d)
 	local side = Theme.slate(root, 1240, 20, 592, 640, { seed = 31, tone = "cream", rot = 0.5, z = 3, lift = 14, mug = false })
 	Theme.nail(side, 296, 22, 26, 8)
 	local face = box(side, 0, 0, 592, 640, { name = "Read" })
-	local go = Theme.brassButton(root, 1262, 676, 548, 92, { name = "Go", text = "I'll go", action = nil, color = "green", size = 46, sound = "seal", z = 6, on = function() p.vote() end })
+	local go = Theme.brassButton(root, 1262, 676, 548, 92, { name = "Go", hold = true, text = "I'll go", action = nil, color = "green", size = 46, sound = "seal", z = 6, on = function() p.vote() end })
 	-- Tansy, under her lantern
 	local talk = Theme.slate(root, 1240, 818, 592, 172, { seed = 12, tone = "green", rot = -0.5, z = 4, mug = false, stain = false })
 	text(talk, "Mother Tansy", 138, 8, 420, 38, { font = F.head, size = 32, color = hex("#4c5a24"), v = "m" })

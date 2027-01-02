@@ -49,7 +49,7 @@ local function ask(p, job)
 	open[p] = o
 	InspectStage.hold()
 	task.delay(Morning.longest, function() if o.held then let(p, o) end end)
-	Net.fire(p, "Open", j.panel, { id = serial, seed = serial * 31 + State.data.day * 7 })
+	Net.fire(p, "Open", j.panel, { id = serial, seed = ((tonumber(uid) or 0) % 99991) * 31 + State.data.day * 7 + #job }) -- the same log for the same man all morning: leaving it is no way to be dealt a better one
 end
 Morning.ask = ask -- the stump by the cart asks for it (server/Game)
 local function done(p, d)
@@ -65,6 +65,8 @@ local function done(p, d)
 	if o.job == "split" then -- what the stump promises: new wood brings luck, to every wand of this morning
 		local f = State.data.flags
 		local n = Split.lengths(q)
+		local held = Players.wandOf(p)
+		if held and held.pattern == "butter" then n = math.min(3, n + 1) end -- the butter-knife opens it clean: one good length more
 		local was = if type(f.log) == "table" and f.log.day == State.data.day then f.log.n else 0
 		if n > was then
 			f.log = { day = State.data.day, n = n }
@@ -77,6 +79,18 @@ function Morning.start()
 	Net.on("Morning", function(p, d)
 		if type(d) ~= "table" or type(d.job) ~= "string" or not Players.info(p) then return end
 		Players.touch(p)
+		if d.leave == true then -- opened by mistake and put away untouched: it is still there for him (Jamie, 2 Jan 16:29)
+			local o = open[p]
+			if not o or d.id ~= o.id or d.job ~= o.job then return end
+			let(p, o)
+			local m = State.data.morning
+			if m and m.day == State.data.day then
+				local did = table.clone(m.did)
+				did[Players.uid(p) .. o.job] = nil
+				State.patch({ morning = { day = m.day, did = did } })
+			end
+			return
+		end
 		if d.id == nil then ask(p, d.job) else done(p, d) end
 	end)
 	game:GetService("Players").PlayerRemoving:Connect(function(p) if open[p] then let(p, open[p]) end end)

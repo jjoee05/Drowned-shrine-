@@ -64,7 +64,7 @@ return function(ui, d)
 		return false
 	end
 	if Players.LocalPlayer:GetAttribute("TourOK") == true and D().phase ~= "Hall" then -- the owner's second way into his test hall (Jamie, 2 Jan 16:02: he could not find the first). Nobody else sees it; the server asks again who he is
-		Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", z = 20, on = function()
+		Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", hold = true, z = 20, on = function()
 			ui.send("Tour", "hall")
 			ui.close()
 		end })
@@ -81,12 +81,14 @@ return function(ui, d)
 			-- the thirteen: as they are found, the lamp is lit and the name is written in. One column, as big as the slip allows
 			text(slipBox, `The dead shops: {Makers.lit(D().flags)} of 13 lamps lit`, 34, 160, 344, 76, { font = F.hand, size = 35, color = C.inkRed, v = "m", scaled = true, min = 24, z = 3 })
 			local m = D().flags and D().flags.makers or {}
+			local lit = false -- THE LAMPLIGHTER, carried by anybody: what hangs under each sign that is still dark
+			for _, q in D().players or {} do local w = q.wandId and D().wands and D().wands[q.wandId] if w and w.pattern == "lamp" then lit = true end end
 			for i, e in Makers.LIST do
 				local y = 240 + (i - 1) * 50
 				local on = m["m" .. i] ~= nil
 				if on then box(slipBox, 32, y + 7, 36, 36, { color = C.lantern, trans = 0.6, corner = 0.5, z = 2 }) end
 				box(slipBox, 38, y + 13, 24, 24, { color = if on then C.lantern else Theme.hex("#8d7a5c"), corner = 0.5, stroke = 2, strokeColor = INK, z = 3, trans = if on then 0 else 0.6 })
-				text(slipBox, if on then e.sign else "?", 84, y, 294, 50, { font = F.hand, size = 42, color = if on then INK else C.inkFaint, v = "m", scaled = true, min = 30, z = 3, name = "Maker" .. i })
+				text(slipBox, if on then e.sign elseif lit then e.left .. "?" else "?", 84, y, 294, 50, { font = F.hand, size = 42, color = if on then INK else C.inkFaint, v = "m", scaled = true, min = 30, z = 3, name = "Maker" .. i })
 			end
 			return
 		end
@@ -107,7 +109,7 @@ return function(ui, d)
 		-- may one go there now, and how
 		local there = out()
 		local function go(words, id)
-			goBtn = Theme.brassButton(slipBox, 34, 770, 344, 104, { text = words, color = "green", size = 42, name = "Go", on = function()
+			goBtn = Theme.brassButton(slipBox, 34, 770, 344, 104, { text = words, color = "green", size = 42, name = "Go", hold = true, on = function()
 				ui.send("Stroll", id)
 				ui.close()
 			end })

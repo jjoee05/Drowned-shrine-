@@ -93,7 +93,7 @@ return function(ui, d)
 			text(right, "Your carriage", 44, 26, 440, 70, { font = F.title, size = 54, v = "m" })
 			Theme.rule(right, 44, 112, 522)
 			text(right, "Take up to three others along to your own shop. They help out for the day, and everything in the shop stays yours.", 44, 140, 522, 220, { font = F.body, size = 34, color = C.inkSoft, wrap = true })
-			local b = Theme.brassButton(right, 40, 730, 530, 112, { name = "Call", text = "Call my carriage", size = 42, color = "green", z = 6, on = function() send("call") end })
+			local b = Theme.brassButton(right, 40, 730, 530, 112, { name = "Call", hold = true, text = "Call my carriage", size = 42, color = "green", z = 6, on = function() send("call") end })
 			Theme.brassButton(right, 40, 864, 530, 100, { name = "Away", text = "Step back", action = "Back", size = 36, color = "dark", z = 6, on = function() ui.close() end })
 			p.first = b
 			return
@@ -126,7 +126,7 @@ return function(ui, d)
 			local late = {}
 			for _, x in m.folk do if not x.ready then table.insert(late, x.name) end end
 			local say = if m.going then "Off we go" elseif m.may then (if #m.folk > 1 then "Drive off together" else "Drive off alone") else "Waiting for " .. (if #late == 1 then late[1] else `{#late} of them`)
-			go = Theme.brassButton(right, 40, 752, 530, 104, { name = "Go", text = say .. (if not m.may and m.wait then ` ({m.wait})` else ""), size = 38, color = if m.may then "green" else "dark", z = 6, on = function() send("go") end })
+			go = Theme.brassButton(right, 40, 752, 530, 104, { name = "Go", hold = true, text = say .. (if not m.may and m.wait then ` ({m.wait})` else ""), size = 38, color = if m.may then "green" else "dark", z = 6, on = function() send("go") end })
 			Theme.enable(go, m.may and not m.going)
 			if not m.may then
 				goText = Theme.label(go)
