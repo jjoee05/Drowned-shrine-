@@ -328,6 +328,8 @@ local function draw(dt)
 	local flick = 0.86 + 0.09 * math.sin(s.clock * 11.3) + 0.07 * math.sin(s.clock * 17.1 + 1)
 	local glow, at, col = 0, wand.Position, s.coreColor
 	if o.runeHot > 0.02 then glow, col = 2.4 * o.runeHot, WARM elseif o.core > 0 and s.t < s.STEP.core[2] then glow, at = 1.6 * (1 - 0.6 * o.sealed), (wand * CF(0, 0, (0.42 - 3.1 * o.core) * s.S)).Position end
+	local sink = o.sink
+	if sink then glow, at = 3.4 * sink.b, (wand * CF(0, 0, sink.z * s.S)).Position + V3(0, -0.3 * s.S, -0.02 * s.S) end -- only light: it runs down just before the wood, so that the grain itself lights up as it passes (a thing that shines looked stuck on)
 	if s.props.iron and s.props.iron.seen and o.props.iron and s.t > s.STEP.bind[1] and o.heat > 0.3 then glow, at, col = 2 * o.heat, (o.props.iron.cf * CF(0, -1.6 * s.S, -0.4 * s.S)).Position, WARM end
 	if o.lamp then
 		s.glowPart.CFrame = CF(o.lamp.p)

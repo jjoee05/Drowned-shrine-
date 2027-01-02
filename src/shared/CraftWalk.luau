@@ -588,6 +588,12 @@ function W:at(t)
 	-- the core, the rune, the fire
 	o.core = if t < K0 + 4.7 then 0 else self:depth(t)
 	o.sealed = smooth((t - K0 - 10.5) / 0.5)
+	-- IT TAKES: once the thumb has been over the hole the core does not just lie there, it goes down through the wood. A light under the skin of it, slow past the rings, quick along the shaft, out at the tip
+	local sink = (t - K0 - 11.3) / 1.9
+	if sink > 0 and sink < 1 then
+		local u = sink < 0.35 and 0.45 * smooth(sink / 0.35) or 0.45 * 1 + 0.55 * ((sink - 0.35) / 0.65) ^ 1.7
+		o.sink = { z = 0.30 - 3.15 * u, b = smooth(sink / 0.12) * (1 - smooth((sink - 0.9) / 0.1)), r = 0.098 - 0.052 * u, long = 0.34 + 0.5 * u }
+	end
 	o.heat = 1 - 0.75 * smooth((t - B0 - 6.6) / 2.6)
 	o.rune = smooth((t - B0 - 5.6) / 0.5)
 	o.runeHot = o.rune * (1 - smooth((t - B0 - 13.35) / 1.0))
@@ -637,7 +643,7 @@ function W:events(t0, t1)
 		for i = 1, 4 do add(C0 + 0.75 + i * 2.25, "roll", 0.2, 1.1) end
 		add(self.strokes[6][1] + 1.7, "land", 0.4, 1.3) add(self.rub[1] + 0.1, "cloth", 0.4, 0.8)
 		for _, b in { 0, K0 - 3.0, B0 - 2.7, F0 - 2.7 } do for i = 0, 3 do add(b + 0.15 + i * 0.62, "step", 0.5, 1 + 0.06 * (i % 2)) end end
-		add(K0 + 1.45, "land", 0.6, 1.1) add(K0 + 2.3, "ember", 0.5, 1) add(K0 + 4.7, "hum", 0.6, 1) add(K0 + 6.15, "ember", 0.6, 1.3) add(K0 + 9.7, "bloom", 0.8, 1) add(K0 + 10.55, "seal", 0.8, 1)
+		add(K0 + 1.45, "land", 0.6, 1.1) add(K0 + 2.3, "ember", 0.5, 1) add(K0 + 4.7, "hum", 0.6, 1) add(K0 + 6.15, "ember", 0.6, 1.3) add(K0 + 9.7, "bloom", 0.8, 1) add(K0 + 10.55, "seal", 0.8, 1) add(K0 + 11.35, "hum", 0.35, 1.25)
 		add(B0 + 0.9, "land", 0.6, 0.9) add(B0 + 1.2, "bellows", 0.7, 1) add(B0 + 2.7, "iron", 0.7, 1) add(B0 + 5.58, "brand", 1, 1) add(B0 + 7.0, "hiss", 0.5, 1) add(B0 + 13.5, "quench", 1, 1) add(F0 + 0.4, "land", 0.5, 1)
 		for _, e in Handling:events(-1, 99) do add(e[1] + F0 + 0.45, e[2], e[3], e[4]) end
 		for i = 1, 6 do add(F0 + 0.45 + Handling.T.flick + 0.55 + i * 0.13, "light", 0.5, 0.9 + i * 0.05) end

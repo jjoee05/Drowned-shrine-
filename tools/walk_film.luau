@@ -22,7 +22,9 @@ for i = 0, math.floor((T1 - T0) * FPS) do
 	local o = w:at(t)
 	local props = {}
 	for n, p in o.props do props[n] = { flat(p.cf), p.scale and { p.scale.X, p.scale.Y, p.scale.Z } or 1, p.show or 1, p.model } end
-	table.insert(frames, { t = t, cam = flat(o.cam), fov = o.fov, st = o.station, r = hand(o.right), l = hand(o.left), props = props, bark = o.bark, pale = o.pale, paleK = o.paleK, oil = o.oil, core = o.core, sealed = o.sealed, rune = o.rune, hot = o.runeHot, heat = o.heat, blow = o.blow, flames = o.flames, candle = o.candle and { o.candle.X, o.candle.Y, o.candle.Z } })
+	local seep = nil
+	if o.sink then local p = (o.props.wand.cf * R.CFrame.new(0, 0, o.sink.z * 4)).Position + R.Vector3.new(0, 0, 0.28 * 4) seep = { { p.X, p.Y, p.Z }, { 1, 0.5, 0.16 }, 1.5 * o.sink.b } end -- the light that goes down through the wood (client/CraftStage)
+	table.insert(frames, { lamp = seep, t = t, cam = flat(o.cam), fov = o.fov, st = o.station, r = hand(o.right), l = hand(o.left), props = props, bark = o.bark, pale = o.pale, paleK = o.paleK, oil = o.oil, core = o.core, sealed = o.sealed, rune = o.rune, hot = o.runeHot, heat = o.heat, blow = o.blow, flames = o.flames, candle = o.candle and { o.candle.X, o.candle.Y, o.candle.Z } })
 	for _, e in w:events(t - 1 / FPS, t) do table.insert(ev, { i, e[2], e[3], e[4] }) end
 end
 local wicks = {}
