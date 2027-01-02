@@ -34,7 +34,7 @@ Dialogue.scenes = {
 		{ speaker = "hollow", mood = "cold", anim = "bow", text = "Good evening. Hollow, Inspector, from the Guild of Wandmakers. Please do not get up.", choices = {
 			{ id = "tea", text = "Cup of tea, Inspector?", reply = { { speaker = "hollow", mood = "cold", anim = "shake", text = "You are kind. No. It would only go cold." } } },
 			{ id = "guild", text = "Which Guild?", reply = { { speaker = "hollow", mood = "flat", text = "The Wandmakers'. There was only ever the one." } } },
-			{ id = "stool", text = "We can't get up. It's the only stool.", reply = { { speaker = "hollow", mood = "flat", text = "Then we shall both remember this evening as the small beginning of something." } } },
+			{ id = "stool", text = "We can't get up. We haven't got a chair.", reply = { { speaker = "hollow", mood = "flat", text = "Then we shall both remember this evening as the small beginning of something." } } },
 		} },
 		{ speaker = "hollow", mood = "cold", text = "I shall come each day at six. I count what you have made, I sign for it, and you are paid." },
 		{ speaker = "hollow", mood = "gentle", anim = "nod", text = "You need only improve." },
@@ -61,7 +61,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "warm", text = "Well, I'll be off. I like to be home before the lamps. It's a rule of mine. I've only the one." },
 	},
 	c1_closing2 = {
-		{ speaker = "hollow", mood = "cold", first = { anim = "peer", secs = 1.6 }, show = "Stool", text = "Good evening. There is a hat-mark on your stool. A wide one. You have a regular customer." },
+		{ speaker = "hollow", mood = "cold", first = { anim = "peer", secs = 1.6 }, show = "Till", text = "Good evening. There is a hat-mark on your cart. A wide one. You have a regular customer." },
 		{ speaker = "hollow", mood = "flat", text = "He does not stay to be inspected, I notice.", choices = {
 			{ id = "shy", text = "He likes to be home by lamp-lighting.", reply = { { speaker = "hollow", mood = "gentle", text = "Yes. I imagine he does." } } },
 			{ id = "name", text = "Shall we introduce you?", reply = { { speaker = "hollow", mood = "cold", text = "Do not trouble him. I am sure he has enough to remember." } } },

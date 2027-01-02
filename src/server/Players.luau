@@ -19,11 +19,14 @@ local infos: { [Player]: any } = {}
 local order: { Player } = {}
 local Looks = nil :: any
 local queued = false
+local guests: { [any]: boolean } = {} -- the stand-ins of the hall's test (server/HallMates): they can be found and asked, and are in no list and no save
+function Players.guest(g, info) infos[g], guests[g] = info, if info then true else nil end
 function Players.uid(p: Player): string return tostring(p.UserId) end
 function Players.list(): { Player } return table.clone(order) end
 function Players.info(p: Player): any return infos[p] end
 function Players.byUid(uid: string): Player?
 	for _, p in order do if Players.uid(p) == uid then return p end end
+	for g in guests do if Players.uid(g) == uid then return g end end
 	return nil
 end
 function Players.root(p: Player): BasePart?

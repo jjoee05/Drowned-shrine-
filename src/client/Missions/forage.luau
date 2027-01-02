@@ -15,14 +15,13 @@ return function(C)
 	C:every(1.4, function()
 		local actors, eye = workspace:FindFirstChild("Actors"), C:eye()
 		if not actors then return end
-		local best, bd = nil, 46
+		-- every patch within sight, not one of them now and then: "gather what glints" has to be true wherever one looks (2 Jan)
 		for _, a in actors:GetChildren() do
 			if a.Name == "patch" or a.Name == "find" then
 				local d = (a.Position - eye).Magnitude
-				if d < bd and d > 5 and math.random() < 0.6 then best, bd = a, d end
+				if d < 75 and d > 4 then C:after(math.random() * 1.2, function() if a.Parent then C:fx("sparkle", CFrame.new(a.Position + V3(0, 1.4, 0)), { n = if d > 30 then 4 else 2, size = if d > 30 then 1.1 else 0.7, color = "#ffe2a8" }) end end) end
 			end
 		end
-		if best then C:fx("sparkle", CFrame.new(best.Position + V3(0, 1.4, 0)), { n = 3, size = 0.7, color = "#ffe2a8" }) end
 	end)
 	C:on("fo_pick", function(d)
 		C:fx("leafburst", CFrame.new(d.at), { n = 7, size = 0.8 })

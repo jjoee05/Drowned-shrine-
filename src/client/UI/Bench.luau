@@ -237,7 +237,7 @@ return function(ui, job)
 	local startStep, finishAll
 	-- over the long bench nothing ever waits for a card: what comes next is said along the bottom while the eye walks there, and it is gone soon after the hands can begin
 	local function teachWalking(first, go)
-		if led > 0 or not first then return go() end -- told once in a visit is enough. The very first wand: no card, the hand of light shows it (UI/Lesson)
+		if led > 0 or V.lesson or not first then return go() end -- told once in a visit is enough. The very first wand: no card, the hand of light shows it (UI/Lesson)
 		local t, mine = V.teach, V
 		local f = box(area, AW / 2, AH - 128, 1240, 128, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
 		local c = Theme.slate(f, 0, 0, 1240, 128, {})
@@ -508,8 +508,14 @@ return function(ui, job)
 		brace.hit = function() fin(true) end
 		brace.miss = function() fin(false) end
 	end
+	local told, born = os.clock(), os.clock()
 	ui.bin:add(RunService.RenderStepped:Connect(function(dt)
 		dt = math.min(dt, 1 / 20)
+		local now = os.clock()
+		if not over and now - told > 7 and now - math.max(pointer.at or 0, axisAt or 0, p.acted or 0, born) < 14 then -- slow, but here: nobody takes the work away (server/Crafting.working)
+			told = now
+			ui.send("CraftStart", { at = job.jobId })
+		end
 		if V then
 			if running then
 				local inp = gather()
@@ -575,6 +581,7 @@ return function(ui, job)
 		end
 	end
 	function p.action(a)
+		p.acted = os.clock()
 		if a == "Extra" then return p.toggleAssist() end
 		if a == "Alt" and brace then return brace.hit() end
 		if not running then
@@ -616,6 +623,14 @@ return function(ui, job)
 			over, running, p.sent = true, false, true
 			Theme.sound("bad", { vol = 0.4 })
 			ui.close()
+			return
+		end
+		local j = (ui.data.crafting or {})[job.jobId]
+		if not over and j and not j.lobby and type(j.roles) == "table" and next(j.roles) and j.roles[ui.me] == nil then -- we were away too long and somebody has taken our part (server/Crafting): no work for nothing
+			over, running, p.sent = true, false, true
+			ui.close()
+			local H = script.Parent.Parent:FindFirstChild("Hud")
+			if H then require(H).toast({ text = "You were a while. Somebody has finished your part.", tone = "info", icon = "wand" }) end
 			return
 		end
 		drawRail()

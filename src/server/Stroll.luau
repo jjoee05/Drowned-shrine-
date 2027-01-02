@@ -299,7 +299,7 @@ function Stroll.road()
 	D.flags.road = Road.of(id)
 	State.patch({ flags = D.flags })
 	local what = Road.words(D.flags.road, D.stage)
-	if what then task.delay(20, function() Cast.toast("road_grows", {}, `Have you noticed? We find more {what} than anybody. Other roads grow other things.`, "info", "leaf") end) end
+	if what then task.delay(20, function() Cast.toast("road_grows", {}, `Plenty of {what} round here: you will find more of it than other players do.`, "info", "leaf") end) end
 end
 function Stroll.start()
 	task.spawn(function() while not D.flags.road do task.wait(2) Stroll.road() end end)
