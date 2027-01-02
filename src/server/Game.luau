@@ -372,6 +372,7 @@ end
 -- ── the morning ────────────────────────────────────────────────────────────────────────────────────────────
 local CAP = { 28, 38, 50, 60, 70, 78 } -- what an order may ask for at each stage
 local letterSince = 0
+local makerDay, makerSince = 0, 0
 local function forged() -- one morning in chapter 2 an order hangs over the counter that nobody we know has written
 	D.flags.forgedMan = nil
 	if D.flags.forged == "here" and D.order and D.order.forged then D.flags.forgedDay = D.day end -- he never got to the counter yesterday: it hangs there still
@@ -577,7 +578,11 @@ dawnGoal = function()
 		return Cast.goal("letter", {}, DayLetter.GOAL.read)
 	end
 	-- the first free moment in town: there is something to look at, straight across from us. It is said once, and it stands in nobody's way
-	if D.stage >= 2 and DayMakers.lit(D.flags) == 0 and (D.flags.chapterDay or 1) <= 2 and D.phase == "Dawn" and not Crafting.busy() and D.chapter == 2 then
+	if D.stage >= 2 and DayMakers.lit(D.flags) == 0 and (D.flags.chapterDay or 1) <= 2 and D.phase == "Dawn" and not Crafting.busy() and D.chapter == 2 and (makerDay ~= D.day or os.clock() - makerSince < 40) then
+		if makerDay ~= D.day then -- forty seconds of a morning; then it is the wands again. It used to come back after every wand, and nobody was told how many were still wanted
+			makerDay, makerSince = D.day, os.clock()
+			task.delay(41, function() if D.phase == "Dawn" and not Crafting.busy() then dawnGoal() end end)
+		end
 		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
 	end
 	for _ in D.wands do n += 1 end
