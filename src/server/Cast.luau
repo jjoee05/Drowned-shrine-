@@ -195,7 +195,8 @@ function Cast.bring(who: string, spot: any, from: string?): BasePart
 		local enter = Cast.spot(from or (if who == "hollow" then "HollowEnter" elseif who == "pip" then "PipSpot" elseif who == "brack" then "BrackSpot" elseif who == "tansy" then "TansySpot" else "QueueStart"))
 		p = Cast.spawn(who, enter)
 	end
-	if ((p.Position - to.Position) * Vector3.new(1, 0, 1)).Magnitude > 0.6 then Cast.walk(p, to, SPEED[who] or 7) end
+	local far = ((p.Position - to.Position) * Vector3.new(1, 0, 1)).Magnitude
+	if far > 0.6 then Cast.walk(p, to, (SPEED[who] or 7) * (if who == "hollow" and far > 26 then 1.35 else 1)) end -- a long way he walks a little faster: nobody is to stand and wait for him
 	return p
 end
 function Cast.remove(who: string)

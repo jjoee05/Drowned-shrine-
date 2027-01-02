@@ -606,6 +606,7 @@ local function onHisWay(case, after: number)
 	end)
 end
 -- the morning's goal counts: how many wands there are, how many people are coming
+local earlyDay = 0
 dawnGoal = function()
 	local n = 0
 	if D.order and D.order.forged and D.flags.forged == "here" and not D.flags.letterRead and D.phase == "Dawn" and not Crafting.busy() and os.clock() - letterSince < 45 then -- said once; who has other plans is left in peace
@@ -622,7 +623,15 @@ dawnGoal = function()
 	for _ in D.wands do n += 1 end
 	local come = #(Customers.today or {})
 	local k = math.min(come, D.day + #Players.list() - 1, math.clamp(math.ceil(come * 0.75), 3 + #Players.list(), 5 + #Players.list())) -- enough to open with. Selling out is a triumph, not a mistake
-	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else Cast.goal("dawn_open", {}, "Ring the bell to open") end
+	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else
+		Cast.goal("dawn_open", {}, "Ring the bell to open")
+		local one = (Customers.today or {})[1]
+		if D.day > 1 and one and not one.special and not one.forged and not one.collect and not one.from and earlyDay ~= D.day then -- the first of them is on his way already: who rang the bell stood before an empty road for seventeen seconds, every morning (tools/day_waits)
+			earlyDay = D.day
+			local door = D.stage >= 3 and Cast.has("Door") and Cast.spot("Door") or nil
+			Customers.early(one, 15, if door then CFrame.lookAt(door.Position * Vector3.new(1, 0, 1) + Vector3.new(0, 0, -7.5), door.Position * Vector3.new(1, 0, 1)) else nil)
+		end
+	end
 end
 local function dawn()
 	if not Game.resumed then
@@ -901,6 +910,22 @@ local function evening(who: string?)
 	alone()
 end
 -- THE CASE WITH SEVEN HOLLOWS (Shared/DaySeven): of every legend we have come home from he takes one sliver. Our own core stays ours. It is what the game counts in, so it is seen, not said
+local function inspector() -- does he come tonight, and what for
+	local core = if D.flags.endless then nil else DaySeven.due(D.flags)
+	if core == "dragon" then core = nil end -- the seventh stays in our vault (the journal says so): that is why he has to come for it
+	local opening = D.flags.opened == D.day and not D.flags.endless
+	local due = D.flags.certFirst ~= true or D.day % 4 == 0 or core ~= nil or opening
+	pcall(function() due = due or #Dialogue.forEvent("Closing", D.chapter, D.flags.chapterDay or 1, D.flags) > 0 end)
+	return due, core, opening
+end
+local coming = false
+Customers.over = function() -- the last of them has turned to go: he sets out now, and not when the door is shut
+	if D.phase == "Day" and not first() and inspector() then
+		coming = true
+		pcall(Cast.bring, if D.flags.endless then "brack" else "hollow", "HollowSpot")
+		coming = false
+	end
+end
 local function closing()
 	Game.setPhase("Closing")
 	Customers.clear()
@@ -909,11 +934,7 @@ local function closing()
 	wordOut()
 	updatePrompts() -- the takings are in: what they buy (treat)
 	-- he comes when he has something to say. Every other evening the takings are a line, and the evening is yours at once
-	local core = if D.flags.endless then nil else DaySeven.due(D.flags)
-	if core == "dragon" then core = nil end -- the seventh stays in our vault (the journal says so): that is why he has to come for it
-	local opening = D.flags.opened == D.day and not D.flags.endless
-	local due = D.flags.certFirst ~= true or D.day % 4 == 0 or core ~= nil or opening
-	pcall(function() due = due or #Dialogue.forEvent("Closing", D.chapter, D.flags.chapterDay or 1, D.flags) > 0 end)
+	local due, core, opening = inspector()
 	if not due then
 		Economy.certificate(false, true)
 		Economy.dayDone = true
@@ -923,7 +944,9 @@ local function closing()
 	end
 	Cast.goal("closing_wait", {}, "The Inspector is on his way")
 	local who = if D.flags.endless then "brack" else "hollow"
-	Cast.bring(who, if who == "hollow" then "HollowSpot" else "HollowSpot")
+	local t = 0
+	while coming and t < 30 do t += task.wait(0.1) end -- two walks at once for one man: he never got anywhere
+	Cast.bring(who, "HollowSpot")
 	local first = D.flags.certFirst ~= true
 	if first then
 		Cast.flag("certFirst", true)
