@@ -95,6 +95,15 @@ function Luck.skill(s: number): number
 	s = math.clamp(s, 0, 1)
 	return if s < 0.5 then 0.6 + 0.8 * s elseif s < 0.9 then 1 + (s - 0.5) * 2 else 1.8 + (s - 0.9) * 7
 end
+-- what good work was worth, said on the wand itself: it multiplies the luck by up to two and a half, and nobody was ever told. nil = nothing worth saying
+function Luck.workLine(skill: number?, wands: number?): string?
+	local k = math.floor((skill or 1) * 10 + 0.5) / 10
+	if k >= 1.8 then return `Beautifully made: {k} times the luck.` end
+	if (wands or 99) > 12 then return nil end -- the rest is known by then
+	if k >= 1.2 then return `Well made: {k} times the luck.` end
+	if k < 1 then return "The better it is made, the more luck it has." end
+	return nil
+end
 local function atLeast(r, luck) return if r == 1 then 1 else math.min(1, luck / Luck.RARITY[r].oneIn) end
 function Luck.odds(luck: number)
 	local t = {}

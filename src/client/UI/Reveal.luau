@@ -156,9 +156,14 @@ return function(ui, d)
 			if tenth then
 				tell = text(label, tenth, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Tenth", scaled = true, min = 24 })
 			end
+			local made, work = (ui.data.flags or {}).wandsMade or 99, nil
+			local worth = if made > 1 then Luck.workLine(q.skill, made) else nil -- the very first has enough to say
+			if worth then
+				work = text(label, worth, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = if (q.skill or 1) >= 1.2 then C.honey else C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Work", scaled = true, min = 24 })
+			end
 			-- one line at a time in the same place, four and a half seconds each; the last one stays
 			local turn = {}
-			for i, l in { odd or false, tell or false, arts or false } do if l then table.insert(turn, l) end end
+			for i, l in { work or false, odd or false, tell or false, arts or false } do if l then table.insert(turn, l) end end
 			for i, l in turn do
 				l.Visible = i == 1
 				if i > 1 then task.delay(4.5 * (i - 1), function()

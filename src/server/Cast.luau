@@ -40,8 +40,11 @@ function Cast.shop(): string return if State.data.stage == 1 then Items.roads[Ca
 function Cast.onRoad(): boolean return State.data.stage == 1 end
 -- somebody at home is never swept up after a night's work: the forest road lies as far out as the night places do
 function Cast.away(at: Vector3): boolean return at.Z > 2000 and not (Cast.onRoad() and (at - Cast.spot("Till").Position).Magnitude < 260) end
+local STANDS = { Customer = true, Queue1 = true, Queue2 = true, Queue3 = true, QueueStart = true, QueueEnd = true, PipSpot = true, PipCall = true, AmbroseSpot = true, TansySpot = true, BrackSpot = true, HollowSpot = true, HollowEnter = true }
 function Cast.spot(name: string): CFrame
-	return Maps.marker(name, Cast.shop()) or Maps.marker(name, "Street") or FALLBACK[name] or CFrame.new(0, 0, -10)
+	local cf = Maps.marker(name, Cast.shop()) or Maps.marker(name, "Street") or FALLBACK[name] or CFrame.new(0, 0, -10)
+	if STANDS[name] and Cast.onRoad() then cf += Vector3.new(0, Cast.crown(cf.Position), 0) end -- who stands on the road stands on top of it
+	return cf
 end
 function Cast.has(name: string): boolean return (Maps.marker(name, Cast.shop()) or Maps.marker(name, "Street")) ~= nil end
 function Cast.indoors(): boolean return State.data.stage >= 3 end
@@ -77,7 +80,8 @@ function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 	table.insert(r, to)
 	return r
 end
--- the modelled road lies on the plain ground, its crown a hand higher (world/lib/ground floor_road_*; it cannot be stood on by itself): how much higher it is here
+-- the modelled road lies on the plain ground, its crown a hand higher (world/lib/ground floor_*, leaves and moss too; none of it can be stood on by itself): how much higher it is here
+local LIFT = { road = 0.17, leaf = 0.15, moss = 0.12, mud = 0.06 }
 local crowns = {} -- [map] = the pieces
 function Cast.crown(pos: Vector3): number
 	local m = Maps.get(Cast.shop())
@@ -85,7 +89,8 @@ function Cast.crown(pos: Vector3): number
 	if not crowns[m] then
 		local l = {}
 		for _, p in m:GetDescendants() do
-			if p.Name == "soil" and p:IsA("BasePart") and string.find(tostring(p:GetAttribute("Mesh")), "floor_road", 1, true) then table.insert(l, { cf = p.CFrame, s = p.Size }) end
+			local up = p.Name == "soil" and p:IsA("BasePart") and LIFT[string.match(tostring(p:GetAttribute("Mesh")), "^floor_(%a+)") or ""]
+			if up then table.insert(l, { cf = p.CFrame, s = p.Size, up = up }) end
 		end
 		for k in crowns do if not k.Parent then crowns[k] = nil end end
 		crowns[m] = l
@@ -93,9 +98,9 @@ function Cast.crown(pos: Vector3): number
 	local best = 0
 	for _, c in crowns[m] do
 		local d = c.cf:PointToObjectSpace(pos)
-		best = math.max(best, math.clamp(math.min(c.s.X / 2 - math.abs(d.X), c.s.Z / 2 - math.abs(d.Z)) / 1.6, 0, 1))
+		best = math.max(best, c.up * math.clamp(math.min(c.s.X / 2 - math.abs(d.X), c.s.Z / 2 - math.abs(d.Z)) / 1.6, 0, 1))
 	end
-	return 0.17 * best
+	return best
 end
 -- the same way, but round the puddles: nobody walks through a sky if they can help it
 local wet = {} -- [map] = { {at, r} }

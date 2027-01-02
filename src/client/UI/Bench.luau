@@ -329,7 +329,7 @@ return function(ui, job)
 		ui.bin:add(con)
 	end
 	-- how it went, said in passing: a line of gold at the top that comes and goes while the feet are already moving
-	local function passing(score)
+	local function passing(score, why)
 		local f = box(stage, 940, 150, 760, 92, { anchor = { 0.5, 0.5 }, z = 46, name = "Passing" })
 		f:SetAttribute("Glass", true)
 		box(f, 0, 0, 760, 92, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.15, 0.15, 1 }, z = 0 })
@@ -337,10 +337,15 @@ return function(ui, job)
 		local set = Theme.meter(f, 190, 62, 380, 26, { color = if score >= 0.84 then C.brassLight elseif score >= 0.5 then C.lantern else C.ash })
 		set(0, true)
 		set(score)
+		if why then -- and what would have made it better
+			local g = box(f, 380, 130, 760, 56, { anchor = { 0.5, 0.5 }, z = 1, name = "Why" })
+			box(g, 0, 0, 760, 56, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.15, 0.15, 1 }, z = 0 })
+			text(g, why, 0, 4, 760, 48, { font = F.hand, size = 42, color = C.cream, align = "c", v = "m", scaled = true })
+		end
 		Theme.pop(f, 0.86, 0.35)
 		Theme.sound(if score >= 0.84 then "perfect" else "tick", { vol = 0.7 })
 		kit.rumble(0.25 + 0.3 * score, 0.3, 0.12)
-		task.delay(1.9, function() if f.Parent then Theme.tween(f, 0.4, { Position = f.Position + UDim2.fromOffset(0, -330) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) task.delay(0.42, function() f:Destroy() end) end end)
+		task.delay(if why then 3.2 else 1.9, function() if f.Parent then Theme.tween(f, 0.4, { Position = f.Position + UDim2.fromOffset(0, -330) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) task.delay(0.42, function() f:Destroy() end) end end)
 	end
 	local tagOfStep
 	local function stampStep(id, score, done)
@@ -446,7 +451,8 @@ return function(ui, job)
 			ui.send("CraftDone", { jobId = job.jobId, [id] = p.scores[id], marks = Chain.finish(work).marks })
 		end
 		if walking and walking.live and V.game then -- straight on: the walk is the breath between two games
-			passing(sc)
+			local okW, why = pcall(function() return require(Shared.CraftLesson).why(V.game, sc) end)
+			passing(sc, if okW then why else nil)
 			local beat = Link.after[id]
 			if beat then
 				Chain.setup(work, beat, Draw.items())
@@ -533,7 +539,7 @@ return function(ui, job)
 						V.event(e)
 					end
 				end
-				if job.coop and #steps < 4 then
+				if job.coop and #steps < 4 and led == 0 and not walking then -- over the long bench nobody is asked to "Brace!" every four seconds in the middle of a game: it covered the work on a phone, gave nothing, and cost nothing but the thread
 					if brace then
 						brace.t -= dt
 						if brace.t <= 0 then brace.miss() end
