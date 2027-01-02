@@ -31,12 +31,16 @@ for name,maps,road,inside in [(f'Area_road{i}',[f'Area_road{i}'],1,0) for i in('
     M={}
     for n in reversed(maps): M.update({m['name']:np.array(m['cf'][:3:2]) for m in load(n)['markers']})
     S=[s for n in maps for s in solids(load(n))];hit=collections.defaultdict(lambda:[9,set()]);Q=['Customer','Queue1','Queue2','Queue3']
-    for a,b in [(x,q) for x in('QueueStart','QueueEnd') for q in Q]+[('Queue3','Queue2'),('Queue2','Queue1'),('Queue1','Customer'),('Customer','QueueStart'),('Customer','QueueEnd'),('HollowEnter','HollowSpot')]:
-        L=path(M,M[a],M[b],road,inside);lo,hi=L.min(0)-1,L.max(0)+1
+    N=[f'WalkA{i}' for i in range(1,7)]
+    strolls=[(a+' stroll to '+b+f' {dx:+.1f}',walk([M[a]+[dx,dz],M[b]+[dx,dz]])) for a,b in zip(N[:-1],N[1:]) for dx,dz in((0,0),(0,1.3),(0,-1.3))] if name in('Area_road','Area_road2','Area_road3','wagon in the Lane') else []
+    story=[(a,b) for a in('PipSpot','BrackSpot','TansySpot') for b in('Customer','AmbroseSpot')]+[('QueueEnd','PipSpot'),('QueueEnd','BrackSpot'),('QueueStart','TansySpot'),('AmbroseSpot','QueueEnd'),('QueueStart','AmbroseSpot')]
+    for a,b in strolls+[(x,q) for x in('QueueStart','QueueEnd') for q in Q]+[('Queue3','Queue2'),('Queue2','Queue1'),('Queue1','Customer'),('Customer','QueueStart'),('Customer','QueueEnd'),('HollowEnter','HollowSpot')]+story:
+        if isinstance(b,str): L=path(M,M[a],M[b],road,inside);a=a+' to '+b
+        else: L=b;lo,hi=L.min(0)-1,L.max(0)+1
         for s in S:
             c,h=s[1],s[4]
             if c[0]+h[0]<lo[0] or c[0]-h[0]>hi[0] or c[2]+h[2]<lo[1] or c[2]-h[2]>hi[1]: continue
             g=gap(L,s)
-            if g<CLEAR: k=(s[0].split('__')[0],round(c[0]),round(c[2]));t=hit[k];t[0]=min(t[0],g);t[1].add(a+' to '+b)
+            if g<CLEAR: k=(s[0].split('__')[0],round(c[0]),round(c[2]));t=hit[k];t[0]=min(t[0],g);t[1].add(a)
     for k,(g,w) in sorted(hit.items(),key=lambda x:x[1][0]): bad+=1;print(f'{name}: {k[0]} at {k[1]}, {k[2]}: {g:.2f} from '+', '.join(sorted(w)[:3])+(f' and {len(w)-3} more' if len(w)>3 else ''))
 print('FOLK PATHS OK' if not bad else f'{bad} things stand in the way');sys.exit(bool(bad))

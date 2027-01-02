@@ -63,7 +63,7 @@ local function around(e) -- whom he must not walk through
 	end
 	for _, a in Cast.actors do if typeof(a) == "Instance" and a.Parent and a ~= e.actor then table.insert(l, { pos = (a :: any).Position, vel = Vector3.zero }) end end
 	for a, m in passing do
-		if not a.Parent then passing[a] = nil elseif a ~= e.actor and os.clock() - m.at < 0.3 then table.insert(l, { pos = a.Position, vel = m.vel }) end
+		if not a.Parent then passing[a] = nil elseif a ~= e.actor and Actor.mate[a] ~= e.actor and os.clock() - m.at < 0.3 then table.insert(l, { pos = a.Position, vel = m.vel }) end
 	end
 	for _, p in Service:GetPlayers() do
 		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -82,6 +82,8 @@ Actor.steer = function(p, dir, v, dt, o)
 	end
 	local me = passing[p] or {}
 	passing[p] = me
+	local mate = Actor.mate[p]
+	if o then o.mid = if mate and mate.Parent then p.Position:Lerp(mate.Position, 0.5) else nil end
 	local pos, real = FolkWay.step(p.Position, dir, v, dt, l, o)
 	me.vel, me.at = (pos - p.Position) / math.max(dt, 1e-3), os.clock()
 	return pos, real
