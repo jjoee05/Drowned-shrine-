@@ -230,7 +230,7 @@ local function everyoneHome(key: string?)
 	for i, p in Players.list() do Players.teleport(p, wake(i) or Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
 end
 -- ── ready up: all = go, half = countdown, anybody = a minute ───────────────────────────────────────────────
-local emptyAsked, buyAskedDay = -99, 0
+local emptyAsked = -99
 function Game.ready(p: Player, on: boolean)
 	if D.phase ~= "Dawn" and D.phase ~= "Closing" and D.phase ~= "Ending" then return end
 	if on and D.phase == "Dawn" and D.day > 1 then -- a bell wants to be rung, and with an empty shelf that is a whole day thrown away: said once, and whoever means it rings again
@@ -240,15 +240,6 @@ function Game.ready(p: Player, on: boolean)
 			emptyAsked = os.clock()
 			Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
 			Cast.toast("bell_empty", {}, "Nothing on the shelf yet! Make a wand first. Or ring again, and we open with nothing.", "info", "bell", { p })
-			return
-		end
-	end
-	if on and D.phase == "Closing" and (D.flags.buyAsked or 0) < 3 and buyAskedDay ~= D.day then -- the next cart or shop can be paid for, and he is about to go to bed without it: said, three evenings at most
-		local g = DayGoal.next(D)
-		if g and g.afford and not D.building and not Economy.pendingStage then
-			buyAskedDay = D.day
-			D.flags.buyAsked = (D.flags.buyAsked or 0) + 1
-			Cast.toast("buy_first", { name = g.full or g.name, coins = g.cost }, "{name} can be ours tonight, for {coins} coins. Close again if you'd rather save.", "good", "coin", { p })
 			return
 		end
 	end
@@ -1206,7 +1197,9 @@ end
 -- THE FLICK-THROUGH (Jamie, 28 Dec 15:33: "a flick through on the left hand side where I can see all of the levels myself without having to play through the game").
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
-local function owner(p: Player): boolean return require("./HallTest").may(p) end
+local function owner(p: Player): boolean
+	return require("./Owner").is(p)
+end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
 	if to == "hall" then -- the test hall, a server of its own (server/HallTest). First everything back as it was, so that his own shop is what is written down when he leaves
