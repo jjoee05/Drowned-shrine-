@@ -207,7 +207,8 @@ return function(C)
 		if not seam.id then return end
 		seam.k = math.min(1, seam.k + dt * 3)
 		local beat = 0.75 + 0.25 * math.sin(t * 5.2)
-		lamp.Brightness = seam.k * (1.5 + 0.9 * beat)
+		lamp.Range = if C.firstCut then 9 else 20 -- the first one is seen from where you arrive
+		lamp.Brightness = seam.k * (1.5 + 0.9 * beat) * (if C.firstCut then 1 else 1.8)
 		for p, c in tint do p.Color = c:Lerp(AMBER, seam.k * 0.4 * beat) end
 		for _, s in seam.strokes do s.p.Transparency = 1 - seam.k * (0.55 + 0.45 * math.sin(t * 5.2 - s.off)) end
 	end)
@@ -363,7 +364,18 @@ return function(C)
 		if d then press() end
 	end)
 	C:keep(release)
-	C:after(3, function() if not C.firstCut and tree == "stand" then C:hint("Cast", "Hold: aim at the light") end end)
+	-- one thing at a time, in the order it is done: walk up to it; and only where the wand reaches, the button (2 Jan: the button was named sixty paces off, where it does nothing)
+	local told, toldAt = nil, C:now() + 1.2
+	C:frame(function(_, t)
+		if C.firstCut or tree ~= "stand" or not foot or C.late or t < toldAt then return end
+		local r = C:me()
+		if not r then return end
+		local far = ((r.Position - foot) * V3(1, 0, 1)).Magnitude
+		local say = if far > (if told == "near" then 47 else 41) then "far" else "near"
+		if say == told then return end
+		told, toldAt = say, t + 0.5
+		if say == "far" then C:hint("Move", "Walk up to the oak") else C:hint("Cast", "Hold: aim at the light") end
+	end)
 	C:frame(function(dt)
 		if down and tree == "stand" and os.clock() >= nextAt then press() end
 		local on = false
