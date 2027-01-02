@@ -3,7 +3,7 @@
 -- The hall (server/Hall, nights) gives it:
 --   Cases.saveOf = fn(uid) → that player's save as it is now, or nil      Cases.keep = fn(uid, wandId) → remembers the choice in his save (save.case); may refuse with false
 -- and calls:
---   Cases.init()    Cases.place(list, best?)   list = the cases' marks in order, best = up to three plinths: { Part }, looking out of the glass. Attribute Scale = how large the wand hangs (2.6)
+--   Cases.init()    Cases.place(list, best?)   list = the cases' marks in order, best = up to three plinths: { Part }, looking out of the glass (world/Hall: Case1-12 and Plinth1-3)
 --   Cases.take(player) → number?   he gets the first free case and keeps it until Cases.drop(player)      Cases.refresh()   after a trade, a sale, a new rank
 -- Nobody has chosen yet: his best wand hangs there, so the wall is never a row of empty glass. A wand that has left his save leaves the case with it.
 -- Net "Case" → client: ("wall", { [i] = { uid, name, rank, wand, best } }), ("open", { i, mine, own })      client → ("put", wandId)
@@ -93,6 +93,9 @@ local function open(player, i: number)
 end
 function Cases.place(list: { BasePart }, best: { BasePart }?)
 	marks, plinths = list, best or {}
+	local function tag(m, i) m:SetAttribute("Case", i) game:GetService("CollectionService"):AddTag(m, "WandCase") end
+	for i, m in list do tag(m, i) end
+	for k, m in plinths do tag(m, Cases.BEST + k) end
 	for i, m in list do Prompt.make(m, { action = "Look closer", object = "Case", dist = 8, name = "CasePrompt" }, function(p) if owner[i] then open(p, i) end end) end
 	for k, m in plinths do Prompt.make(m, { action = "Look closer", object = "Best in the hall tonight", dist = 9, name = "CasePrompt" }, function(p) open(p, Cases.BEST + k) end) end
 end
