@@ -823,7 +823,10 @@ local function beatClock(dt) -- every frame: the clock, the thumb on the button
 		for i, r in ring do r.BackgroundTransparency = if i <= n then 0 else 0.85 end
 	end
 	if film.held >= HOLD then
-		if not film.wait then return Story.stop(true) end
+		if not film.wait then
+			Net.send("FilmLeft", film.id)
+			return Story.stop(true)
+		end
 		if not film.asked then -- not yet: the place we would come out in is still being put up. It is remembered
 			film.asked = true
 			sound("ui_tick", 0.5, 1.3)

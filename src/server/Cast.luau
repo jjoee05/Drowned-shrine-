@@ -464,7 +464,21 @@ function Cast.bark(key: string, vars: any?, fallback: string?): string
 	local s = Dialogue.bark(Cast.rng, key, vars)
 	return if s ~= "" then s else Util.fill(fallback or "", vars)
 end
+-- A FILM THAT EVERYBODY HAS LEFT IS OVER (Jamie, 2 Jan: "everything begun can be left"): until now the screen came back and the evening stood still until the film would have ended
+local leftAt: { [Player]: number } = {}
+function Cast.untilLeft(seconds: number, done: (() -> boolean)?): boolean -- true = all of us have left it
+	local from = os.clock()
+	while os.clock() - from < seconds do
+		if done and done() then return false end
+		local n, gone = 0, 0
+		for _, p in Players.list() do n += 1 if (leftAt[p] or -1) >= from - 0.5 then gone += 1 end end
+		if n > 0 and gone == n then return true end
+		task.wait(0.1)
+	end
+	return false
+end
 function Cast.init()
+	Net.on("FilmLeft", function(player) leftAt[player] = os.clock() end)
 	local l = Shared:FindFirstChild("Looks")
 	if l then
 		local ok, m = pcall(require, l)

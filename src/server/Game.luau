@@ -873,7 +873,7 @@ local function alone()
 			Cast.anim(a, q.act)
 			a:SetAttribute("AnimT0", workspace:GetServerTimeNow() - (q.skip or 0))
 		end
-		task.wait(q.long - 0.1)
+		Cast.untilLeft(q.long - 0.1)
 		Cast.remove(q.who)
 	end)
 	if not ok then warn("[Game] alone: " .. tostring(e)) end

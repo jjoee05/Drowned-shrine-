@@ -51,6 +51,7 @@ Net.names = {
 	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
 	"ChooseJob", -- (jobId)
 	"Stroll", -- (placeId | "home") take the road to a place we have been (server/Stroll)
+	"FilmLeft", -- (film id) he has held the button: the server need not wait for the end either (Cast.untilLeft)
 	"EquipWand", -- (wandId)
 	"MissionInput", -- (kind, payload)
 	"Cast", -- ({origin: Vector3, dir: Vector3, charge: number})

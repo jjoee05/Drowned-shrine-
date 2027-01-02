@@ -166,7 +166,14 @@ function Hooks.play(Cast: any, n: number): boolean
 	local play = PLAYS[n]
 	if not play then return false end
 	local out: { BasePart } = {}
-	local ok, e = pcall(play, Cast, require(Shared.Looks), out)
+	local ok, e, over = true, nil, false
+	local th = task.spawn(function()
+		ok, e = pcall(play, Cast, require(Shared.Looks), out)
+		over = true
+	end)
+	if Cast.untilLeft then
+		if Cast.untilLeft(30, function() return over end) and not over then pcall(task.cancel, th) end
+	else while not over do task.wait(0.1) end end
 	if not ok then warn(`[Hooks] {n}: {e}`) end
 	for _, a in out do if a.Parent then a:Destroy() end end
 	return ok
