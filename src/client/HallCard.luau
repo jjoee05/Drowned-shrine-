@@ -32,7 +32,7 @@ function Card.start()
 		gui.Parent = Me:WaitForChild("PlayerGui")
 		local canvas = Theme.canvas(gui, "HallCard")
 		local box = Theme.box(canvas, 0, 0, Card.W, Card.H, { name = "List", z = 20 })
-		box.AnchorPoint, box.Position, box.Visible = Vector2.new(0, 0.5), UDim2.new(0, 132, 0.5, 0), false
+		box.AnchorPoint, box.Position, box.Visible = Vector2.new(0, 0.5), UDim2.new(0, 218, 0.5, 0), false
 		local slate = Theme.slate(box, 0, 0, Card.W, Card.H, { seed = 9, z = 1 })
 		Theme.text(slate, "The test hall", 36, 18, Card.W - 72, 62, { font = F.title, size = 52, color = C.brassLight, v = "m", z = 5 })
 		local said = Theme.text(slate, "Only you are here, and nothing you do here is kept.", 36, 80, Card.W - 72, 78, { font = F.body, size = 29, color = C.cream, v = "m", wrap = true, scaled = true, min = 20, z = 5 })
@@ -48,7 +48,7 @@ function Card.start()
 		end
 		for i, row in Card.ROWS do
 			local a = Card.at(i)
-			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], text = row[2], size = 34, color = row[6], z = 6, on = function()
+			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], text = if row[1] == "home" and workspace:GetAttribute("HallFrom") == "demo" then "Back to the first screen" else row[2], size = 34, color = row[6], z = 6, on = function()
 				local what = row[1]
 				local UI = require(script.Parent.UI)
 				if what == "next" and UI.current and UI.current ~= "Trade" then UI.close() end -- a page that is up would hide where he is led (from the table the server lets him rise)
@@ -57,9 +57,9 @@ function Card.start()
 			end })
 			first = first or b
 		end
-		tab = Theme.brassButton(canvas, 0, 0, 104, 104, { name = "Tab", text = "Test", size = 32, z = 21, on = function() show(not open) end })
+		tab = Theme.brassButton(canvas, 0, 0, 190, 124, { name = "Tab", text = "TEST", size = 46, color = "green", z = 21, on = function() show(not open) end })
 		tab.AnchorPoint, tab.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.42, 0)
-		local key = Theme.text(tab, "D-pad left", -20, 104, 144, 34, { font = F.body, size = 24, color = C.cream, align = "c", v = "m", stroke = 2, strokeColor = C.shadow })
+		local key = Theme.text(tab, "D-pad left", 0, 124, 190, 34, { font = F.body, size = 24, color = C.cream, align = "c", v = "m", stroke = 2, strokeColor = C.shadow })
 		key.Visible = Theme.device() == "gamepad"
 		local function page() local UI = require(script.Parent.UI) return UI.current ~= nil end -- on a page the D-pad steers, and the tab would lie over it
 		task.spawn(function() while gui.Parent do tab.Visible = open or not page() task.wait(0.15) end end)
