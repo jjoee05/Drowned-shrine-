@@ -66,6 +66,10 @@
    "hash": "92c6b6dc9e7575c11b2f3d1a7615743cd43822da",
    "id": 98202271625061
   },
+  "map_fog": {
+   "hash": "00ebff09f05c320696cd702ecadf8313f877f3b3",
+   "id": 106260386258010
+  },
   "night_clouds": {
    "hash": "982bbe2a77eda80c8945fc5609f7014f625d7dc8",
    "id": 96413293444972
@@ -361,6 +365,10 @@
   "ui_wood_v": {
    "hash": "024d1b6c510a8157d0dd673c8d0b1de098a678c9",
    "id": 125295355138289
+  },
+  "world_map": {
+   "hash": "a6ddb60fcae0e022a2785a444c04a80737a2a5f5",
+   "id": 114752161966840
   }
  },
  "named": true,
@@ -2217,5 +2225,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 83
+ "version": 84
 }
