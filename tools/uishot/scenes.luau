@@ -445,10 +445,10 @@ local function person(k) return function(W)
 	W.step(3)
 	local w = W.require("src/shared/WandMath").make({ id = "w1", pattern = "cat", wood = "yew", core = "whisker", rune = "none", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "Marlow", roll = 0.3 })
 	w.no = 31
-	W.UI.open("Person", if k == "new" then { uid = "2", name = "Sorrel_the_Unready", can = { duel = false }, join = "invite" } else { uid = "2", name = "Marlow", rank = 4, rankName = "Master", shop = { stage = 5, day = 31, n = 88 }, wand = w, can = { trade = true, duel = true, join = true }, join = "ask" })
+	W.UI.open("Person", if k == "new" then { uid = "2", name = "Sorrel_the_Unready", can = { duel = false }, join = "invite" } else { uid = "2", name = "Marlow", rank = 4, rankName = "Master", shop = { stage = 5, day = 31, n = 88 }, wand = w, can = { trade = true, duel = true, join = true, teach = true }, join = "ask", teach = if k == "teach" then "learns" else nil })
 	W.step(1.2)
 end end
-L.person, L.personnew = person(), person("new")
+L.person, L.personnew, L.personteach = person(), person("new"), person("teach")
 L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
 L.titlehall = function(W) W.require("src/shared/HallWay").TITLE = true L.title(W) end
 local crowd = {}
