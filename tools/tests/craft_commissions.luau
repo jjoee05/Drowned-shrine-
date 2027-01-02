@@ -56,6 +56,15 @@ b["c1_1"] = D0 - 30 b["junk"] = "x"
 C.bring(C.board(D0 + 1), b, C.orders(D0 + 1)[1], 2, make(C.orders(D0 + 1)[1], 1, "feather"), now + 86400)
 check(b["c1_1"] == nil and b["junk"] == nil and b[o.id] == D0, "the ledger stays short")
 check(C.left(now) == 82800, "time left")
+-- what the card offers from his bag
+local hoard = { wands = { dear = make(o, 1, plainest(o)), cheap = make(o, 0.95, plainest(o)), dud = make(o, 0.1, plainest(o)), other = WandMath.make({ wood = "twig", core = "none", rune = "none", pattern = "twig", maker = "r", scores = { carve = 1, core = 1, bind = 1, flick = 1 } }) } }
+local off = C.offer(hoard, o)
+check(#off == 2 and off[1].id == "cheap" and off[1].ok, "the least dear that answers comes first")
+hoard.wands.dear.keep = true hoard.wands.cheap = nil
+off = C.offer(hoard, o)
+check(#off == 1 and off[1].id == "dud" and not off[1].ok, "nothing answers: the nearest, and what it lacks")
+hoard.wands.dud = nil
+check(#C.offer(hoard, o) == 0 and #C.offer(nil, o) == 0, "nothing near")
 for i = 0, 2 do for _, q in ipairs(C.orders(D0 + i)) do print(q.from .. " | " .. q.title .. " | purse " .. q.purse .. " | " .. q.text) end end
 print(n .. " different orders in two years")
 print(if fails == 0 then "craft_commissions: ok" else "craft_commissions: " .. fails .. " FAILED")

@@ -11,7 +11,8 @@
 --        reason = "old" | "done" | "story" | "unfit"
 --   C.settle(save, board, orderId, wandId, uid, now) -> newSave, log | nil, reason     the whole thing on a COPY of a save ({ coins, wands = { [id] = wand }, guild }): nothing given is touched.
 --        Write newSave; only if that is safe call C.won(board, log). newSave.guild = { rank = points, orders = ledger }. reason may also be "gone" (no such order or wand)
---   C.view(board, save, now, nameOf) -> what the board in the hall is told: { left, orders = { order + { won = name|nil, done = true|nil } } }
+--   C.offer(save, order) -> { { id, wand, ok, why } }   his wands for this order: those that answer it, the least dear first, six at most; if none does, the one that comes nearest. {} = nothing near
+--   C.view(board, save, now, nameOf) -> what the board in the hall is told: { left, orders = { order + { won = name|nil, done = true|nil, offer = C.offer(..) } } }
 -- A wand somebody traded for counts: that is the point of the table. It is used up, so it counts once.
 local Items = require("./Items")
 local WandMath = require("./WandMath")
@@ -146,6 +147,28 @@ function C.settle(save, board, orderId, wandId, uid, now)
 	return new, { id = orderId, uid = uid, wand = wandId, first = r.first, coins = r.coins, purse = r.purse, rank = r.rank }
 end
 function C.won(board, log) if log.first then board.won[log.id] = log.uid end end
+function C.offer(save, order)
+	local yes, near, most = {}, nil, 0
+	for id, w in pairs(save and save.wands or {}) do
+		if not (w.keep or w.story) then
+			local ok, why = C.fits(order, w)
+			local n = 0
+			for _, y in ipairs(why) do if y.ok then n = n + 1 end end
+			local e = { id = id, wand = w, ok = ok, why = why }
+			if ok then table.insert(yes, e)
+			elseif why[1].ok or (order.core and why[2].ok) then -- a good grade alone is not near
+				if n > most or (n == most and near and ((w.grade or 0) > (near.wand.grade or 0) or ((w.grade or 0) == (near.wand.grade or 0) and id < near.id))) then near, most = e, n end
+			end
+		end
+	end
+	table.sort(yes, function(a, b)
+		if a.wand.grade ~= b.wand.grade then return a.wand.grade < b.wand.grade end
+		return a.id < b.id
+	end)
+	for i = #yes, 7, -1 do yes[i] = nil end
+	if #yes == 0 and near then return { near } end
+	return yes
+end
 function C.view(board, save, now, nameOf)
 	local done = save and type(save.guild) == "table" and save.guild.orders or {}
 	local v = { left = C.left(now), orders = C.orders(board.day) }
@@ -153,6 +176,10 @@ function C.view(board, save, now, nameOf)
 		local w = board.won[o.id]
 		o.won = if w then nameOf(w) or "somebody who has gone home" else nil
 		o.done = if done[o.id] then true else nil
+		local _, needs = C.fits(o, {}) -- the words on the card, in the order of `why`
+		o.needs = {}
+		for k, y in ipairs(needs) do o.needs[k] = y.text end
+		o.offer = if o.done then {} else C.offer(save, o)
 	end
 	return v
 end

@@ -5,6 +5,7 @@
 --   Desk.write  = fn(new, log) → true only when the save is safely written; may yield. new = { [uid] = whole save } with ONE player in it. On true, saveOf answers with the new one from then on
 --   Desk.blocked = fn(uid) → true while something else is writing his save (TradeTable.isBusy)          and TradeTable must ask Desk.isBusy(uid) the same way
 --   Desk.near   = fn(player) → bool   optional: is he standing at the board?
+--   Desk.show(player)   he steps up to the board: opens the cards on his screen
 --   Desk.init()   Desk.step() once a second or so: turns the board over at midnight UTC
 -- Net "Commission": client → { look = true } | { order, wand }        → client: Commissions.view(...) + { paid = { first, coins, purse, rank }? } | { refused = reason }
 -- The first place is held while his save is being written, so two people with the right wand in the same second cannot both be first.
@@ -33,6 +34,7 @@ local function tell(p, extra)
 	for k, x in pairs(extra or {}) do v[k] = x end
 	Net.fire(p, "Commission", v)
 end
+function Desk.show(p) tell(p, { open = true }) end
 function Desk.isBusy(uid: string): boolean return writing[uid] == true end
 function Desk.bring(p, orderId, wandId)
 	local uid = Players.uid(p)
@@ -62,7 +64,7 @@ function Desk.init()
 		local uid, t = Players.uid(p), os.clock()
 		if t - (pressed[uid] or -9) < 0.25 then return end
 		pressed[uid] = t
-		if d.look then return tell(p) end
+		if d.look then return tell(p, { open = true }) end
 		if type(d.order) ~= "string" or type(d.wand) ~= "string" or #d.order > 24 or #d.wand > 64 then return end
 		local ok, r = Desk.bring(p, d.order, d.wand)
 		if not p.Parent then return end -- he left while it was being written; it stands
