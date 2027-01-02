@@ -67,7 +67,7 @@ local function scene(o)
 		end
 		return l
 	end
-	S.boon, S.coins, S.gift = Economy.boon, Economy.coins, Economy.give
+	S.boon, S.coins, S.gift = Economy.boon, Economy.coins, Economy.gift
 	function S.thank(n) Economy.rep(n or 0.6) end
 	return S
 end

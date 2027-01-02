@@ -26,6 +26,33 @@ local function bring(name: string)
 		pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
 	end
 end
+-- WHO WAITS BEHIND THE BENCH (characters, 2 Jan; the bodies stand in world/Workcart as Wait1..4): only people who are really there. Wait1 is Ambrose: the first wand is for him
+function InspectStage.who(d: any): { [number]: boolean }
+	local r = {} :: { [number]: boolean }
+	if d.phase ~= "Day" then return r end -- in the morning one works for the shelf
+	if type(d.customer) == "table" and d.customer.id == "ambrose" then
+		r[1] = true
+		return r
+	end
+	for i = 1, math.clamp((tonumber(d.customersLeft) or 0) + (if type(d.customer) == "table" then 1 else 0), 0, 3) do r[1 + i] = true end
+	return r
+end
+function InspectStage.waiting()
+	local m = if InspectStage.place then Maps.get(InspectStage.place) else nil
+	if not m then return end
+	local r = InspectStage.who(State.data)
+	for i = 1, 4 do
+		local g = m:FindFirstChild("Wait" .. i, true)
+		if g then
+			for _, p in g:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.Transparency = if r[i] then 0 else 1
+					p.CastShadow = r[i] == true
+				end
+			end
+		end
+	end
+end
 function InspectStage.want()
 	last = os.clock()
 	local place = WorkPlace.of(State.data) -- where they make it: at the cart or in the shop
@@ -37,6 +64,7 @@ function InspectStage.want()
 	if up then
 		task.spawn(function()
 			bring(place)
+			InspectStage.waiting()
 			bring(InspectStage.stump)
 		end)
 		return
@@ -49,6 +77,7 @@ function InspectStage.want()
 		end
 		if up then
 			bring(InspectStage.place)
+			InspectStage.waiting()
 			bring(InspectStage.stump)
 		end
 	end)
@@ -56,6 +85,7 @@ end
 function InspectStage.hold()
 	holds += 1
 	InspectStage.want()
+	InspectStage.waiting()
 end
 function InspectStage.release()
 	holds = math.max(0, holds - 1)

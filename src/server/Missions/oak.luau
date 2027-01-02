@@ -55,11 +55,15 @@ local function play(M)
 		local pr, w = profile(M, p)
 		if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "The old stick from under the seat") .. ". " .. Oak.words(w, pr), tone = "info", icon = "wand" }) end
 	end
-	M:spawn(function()
-		task.wait(1.2)
-		for _, p in M:players() do tell(p) end
-	end)
-	if M.ctx.nextWand then
+	-- the first time there is one thing at a time: walk up, then press. What the wand does is said when its first chip flies, and can be seen
+	local first, toldWand = (M.ctx.level or 1) <= 1, {}
+	if not first then
+		M:spawn(function()
+			task.wait(1.2)
+			for _, p in M:players() do tell(p) end
+		end)
+	end
+	if M.ctx.nextWand and (not M.ctx.spares or M.ctx.spares() > 0) then
 		M:prompt(cart * CFrame.new(1.4, 3, 0.6), { action = "Take another wand", object = "The spare ones", dist = 8 }, function(p)
 			if M.ctx.nextWand(p) then tell(p) else M:toast("one_wand", "info") end
 		end)
@@ -134,14 +138,26 @@ local function play(M)
 			return
 		end
 		d.bites += 1
+		if first and not toldWand[p] then
+			toldWand[p] = true
+			tell(p)
+		end
 		d.by, stand = p, (M:pos(p) - foot) * FLAT
 		M:cue("oak_bite", { id = out.id, by = p.UserId, seq = seq, pop = out.pop, seam = out.seam, color = pr.color })
 		after(out, pr.neat)
 	end)
 	local waited = 0
+	-- the light is there before anybody asks (2 Jan: "aim at the light", and there was none until the first block was out): on the side you come from, and it waits for your first blow
+	do
+		local a = (M:marker("Arrive1").Position - foot) * FLAT
+		setSeam(Oak.nextSeam(st, a.X, a.Z, 0), 1e5)
+		stand = a
+		publish()
+	end
 	while true do
 		local dt = task.wait(0.1)
 		waited += dt
+		if d.bites > 0 and seamT > os.clock() + 1e4 then seamT = os.clock() + TUNE.seamTime end
 		if next(st.burn) then
 			local out = { pop = {}, hurt = {} }
 			Oak.smoulder(st, dt, out)
