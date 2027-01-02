@@ -96,8 +96,8 @@ return function(Kit)
 		mark("LaneDoor", 0, 0, 1.5, 180)
 		for i = 0, 11 do mark("Arrive" .. i + 1, -4.5 + (i % 4) * 3, 0, 5 + math.floor(i / 4) * 3, 180) end
 		-- the Clerk's desk: to the left as one comes in, his lamp on it
-		b(9.2, 14.8, 0, 3.5, 9, 9.4, "WoodPlanks", "#5b3d28") b(9, 15, 3.5, 3.75, 8.7, 11.2, "Wood", "#6f4c30") for _, x in { 9.3, 14.7 } do b(x - 0.2, x + 0.2, 0, 3.5, 9, 11, "Wood", DARK) end kit:solid(CF(12, 1.9, 9.9), V(6, 3.8, 2.4))
-		kit:prop("ledger", CF(12, 3.77, 10) * A(0, 10, 0), nil, 1.1) kit:prop("quill_ink", CF(13.6, 3.77, 10.1)) kit:prop("room_candelabra", CF(10, 3.77, 10.2), nil, 0.7) kit:light(CF(10.2, 6.4, 10), { brightness = 1, range = 12 })
+		prop("counter_end", 12, 0, 10, 0, 1, { 5.6, 3.4, 2.7 }) kit:solid(CF(12, 1.9, 9.9), V(6, 3.8, 2.6))
+		kit:prop("ledger", CF(12, 3.42, 10) * A(0, 10, 0), nil, 1.1) kit:prop("quill_ink", CF(13.6, 3.42, 10.1)) kit:prop("room_candelabra", CF(10, 3.42, 10.2), nil, 0.7) kit:light(CF(10.2, 6, 9.4), { brightness = 1.5, range = 15 })
 		mark("Clerk", 12, 0, 12.6)
 	end)
 
