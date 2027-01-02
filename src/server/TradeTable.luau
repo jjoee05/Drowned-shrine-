@@ -12,7 +12,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Net = require(RS.Shared.Net)
 local Rules = require(RS.Shared.TradeRules)
 local Players = require("./Players")
-local Table: any = { saveOf = nil, write = nil, note = nil }
+local Table: any = { saveOf = nil, write = nil, note = nil, show = nil }
 local tables: { [any]: any } = {} -- id → { seats = { uid, uid }, deal }
 local at: { [string]: any } = {} -- uid → table
 local serial, FAR, RATE = 0, 14, 25
@@ -48,9 +48,14 @@ local function tell(t, full)
 		end
 	end
 end
+local function show(t, uid, what) -- for the eyes of the others: server/HallSeats (front)
+	local p = Table.show and Players.byUid(uid)
+	if p then pcall(Table.show, p, what, t.id, t.chairs and t.chairs[uid]) end
+end
 local function clear(t)
 	for _, uid in t.seats do
 		at[uid] = nil
+		show(t, uid, "rise")
 		local p = Players.byUid(uid)
 		if p then Net.fire(p, "Trade", false) end
 	end
@@ -79,6 +84,8 @@ function Table.sit(p: Player, id: any, chair: Vector3?): boolean
 	t.chairs = t.chairs or {}
 	t.chairs[uid] = chair
 	at[uid] = t
+	show(t, uid, "sit")
+	if #t.seats == 2 then for _, u in t.seats do show(t, u, "pair") end end
 	if #t.seats == 2 then begin(t) else tell(t, true) end
 	return true
 end
@@ -107,6 +114,7 @@ local function swap(t)
 	end
 	Rules.done(t.deal, ok)
 	tell(t, true)
+	if ok then for _, u in t.seats do show(t, u, "shake") end end
 	if ok and Table.note then task.spawn(Table.note, log) end
 	local seats = t.seats
 	task.wait(if ok then 2.6 else 1.6) -- the handshake
@@ -161,6 +169,7 @@ function Table.init()
 		if not t.deal then return end
 		local rev, was = t.deal.rev, t.deal.state
 		local ok, why = Rules.act(t.deal, uid, action, d, saves(t), now())
+		if ok and (action == "seal" or action == "pull") then show(t, uid, action) end
 		if ok then tell(t) elseif why then
 			Net.fire(p, "Toast", { text = why, tone = "bad", key = "trade" })
 			if t.deal.rev ~= rev or t.deal.state ~= was or action == "seal" then tell(t) end

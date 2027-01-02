@@ -76,6 +76,13 @@ function Room.start()
 	Saves.start()
 	Table.saveOf, Table.write = Saves.saveOf, Saves.write
 	Table.note = function() Cases.refresh() hands() end -- a wand that was traded leaves its maker's glass
+	local seats = script.Parent:FindFirstChild("HallSeats") -- what the others see of somebody at a table or a case (front)
+	if seats then
+		local S = require(seats) :: any
+		S.init(Maps, Players)
+		S.start()
+		Table.show = S.show
+	end
 	Table.init()
 	Table.start()
 	Cases.saveOf = Saves.saveOf

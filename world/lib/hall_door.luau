@@ -25,6 +25,7 @@ function Door.build(kit, Kit, at)
 		quiet(kit:prop("hall_porch", at))
 		light(V(0, 7.5, 4.6), 2.2, 20) -- the chandelier
 		light(V(0, 4, -3), 1.6, 18) -- what falls down the steps
+		light(V(0, 5, 7.7), 1.8, 9, "#ff9a48") -- the fire of the hall, behind the leaded doors
 	end)
 	kit:tag("HallInside", i)
 	for _, s in { -1, 1 } do light(V(s * 6.55, 6.1, -1.6), 1.1, 14, "#ffc27a") end
