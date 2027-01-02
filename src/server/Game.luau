@@ -245,7 +245,7 @@ function Game.ready(p: Player, on: boolean)
 	end
 	if on and D.phase == "Closing" and (D.flags.buyAsked or 0) < 3 and buyAskedDay ~= D.day then -- the next cart or shop can be paid for, and he is about to go to bed without it: said, three evenings at most
 		local g = DayGoal.next(D)
-		if g and g.afford and not D.building and not Economy.pendingStage then
+		if g and g.afford and Economy.dayDone and not D.building and not Economy.pendingStage and not (D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades)) then -- not over the Inspector's head, and not while the cart just paid for is still on its way
 			buyAskedDay = D.day
 			D.flags.buyAsked = (D.flags.buyAsked or 0) + 1
 			Cast.toast("buy_first", { name = g.full or g.name, coins = g.cost }, "{name} can be ours tonight, for {coins} coins. Close again if you'd rather save.", "good", "coin", { p })
