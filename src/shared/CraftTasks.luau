@@ -94,7 +94,11 @@ function Tug:step(dt, inp)
 	end
 	local pull
 	if inp.u then
-		if inp.down and not self.grab then self.grab = V2(inp.u, inp.v) elseif not inp.down then self.grab = nil end
+		if inp.down and not self.grab then
+			local at, was = V2(inp.u, inp.v), self.held
+			self.grab = if was and (at - was):Dot(V2(-0.55, 0.83)) > 0.2 then was else at -- a finger that slipped off and comes down again where it was has not let go: it pulled at nothing for the rest of the game
+			self.held = self.grab
+		elseif not inp.down then self.grab = nil end
 		pull = if self.grab then clamp((V2(inp.u, inp.v) - self.grab):Dot(V2(-0.55, 0.83)) / 1.5, 0, 1) else 0
 	else pull = clamp(V2(inp.sx or 0, inp.sy or 0):Dot(V2(-0.45, 0.9)) * 1.1, 0, 1) end
 	self.numb = max(0, (self.numb or 0) - dt)
@@ -412,6 +416,15 @@ function Charm:step(dt, inp)
 		self:eye(dt, V3(HOLE.X - 0.5, 4.5, 5.2), V3(HOLE.X + 0.15, 3.5, 0), 42)
 		if self.tp > 2.1 then self.done = true end
 		return self:take()
+	end
+	if not inp.u then -- a stick is held by what it follows: it slows by the head and drifts along with it, or a thumb a little behind swings past it again and again
+		local q = V2(self.head.X - self.plane.o.X, self.head.Y - self.plane.o.Y)
+		local far = (q - self.at).Magnitude
+		if far < 1.1 and abs(inp.sx or 0) + abs(inp.sy or 0) > 0.15 then -- only while he steers: it does not play by itself
+			local k = 0.35 + 0.65 * far / 1.1
+			inp = { sx = (inp.sx or 0) * k, sy = (inp.sy or 0) * k }
+			self.goal = self.goal:Lerp(q, 1 - exp(-dt * (1.5 + 3 * self.easy)))
+		end
 	end
 	self.H = self:lead(dt, inp, 4.4, V2(-2, -1.5), V2(2, 1.4))
 	self.turnAt -= dt
@@ -1189,7 +1202,7 @@ function Mend:step(dt, inp)
 	if press(self, inp) and not self.endAt and not self.hold then
 		local best, bd = nil, 9
 		for _, q in self.left do if not q.home then local d = self:off(q.p) if d < bd then best, bd = q, d end end end
-		if best and bd < 0.6 then
+		if best and bd < 0.6 * (1 + 0.5 * self.easy) then
 			self.hold = best
 			self.prompt = "Bring it to the cup. Gently, or you lose it"
 			self:say("hook", { p = best.p })

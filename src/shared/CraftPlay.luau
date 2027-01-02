@@ -934,7 +934,10 @@ function Aim:pull(dt, inp, list, r) -- the stick slows down near a thing worth h
 	if inp.u then return end
 	local best, bd = nil, r
 	for _, q in list do local d, p = self:off(q) if d < bd then best, bd = p, d end end
-	if best then self.goal = self.goal:Lerp(best, 1 - exp(-dt * (2.6 + 4 * self.easy))) end
+	if best then
+		self.goal = self.goal:Lerp(best, 1 - exp(-dt * (2.6 + 4 * self.easy)))
+		self.slow = 0.3 + 0.7 * bd / r -- and it really does slow down: a thumb a third of a second behind swung past it for ever (craft, 2 Jan)
+	end
 end
 function Aim:fire()
 	local c = self:charge()
@@ -951,6 +954,9 @@ function Aim:fire()
 end
 function Aim:tick(dt, inp)
 	self.t += dt
+	local s = self.slow
+	self.slow = nil
+	if s and not inp.u then inp = { sx = (inp.sx or 0) * s, sy = (inp.sy or 0) * s } end
 	self:lead(dt, inp, self.pace_ or 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
 	self.kickV += (-self.kick * 210 - self.kickV * 17) * dt
 	self.kick += self.kickV * dt
