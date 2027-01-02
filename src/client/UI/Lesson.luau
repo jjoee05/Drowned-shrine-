@@ -35,6 +35,14 @@ function Lesson.new(area, p, g)
 		knob = box(pad, 52, 52, 58, 58, { color = C.cream, corner = 0.5, anchor = { 0.5, 0.5 }, z = 6 })
 		Theme.stroke(knob, 4, C.shadow, 0.3)
 	end
+	-- Ambrose, over your shoulder: why this is done at all. Once at the beginning of each step
+	local why = What.WHY[g.kind]
+	local said, saidT = nil, 0
+	if why then
+		said = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(p.w / 2, 96), Size = UDim2.fromOffset(1120, 74), BackgroundTransparency = 1, GroupTransparency = 1, ZIndex = 31, Parent = area })
+		box(said, 0, 0, 1120, 72, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.25, 0.15, 0.25, 1 }, z = 1 })
+		Theme.text(said, `<font color="#{C.honey:ToHex()}">Ambrose:</font>  {why}`, 60, 0, 1000, 72, { font = Theme.F.hand, size = 42, color = C.cream, align = "c", v = "m", scaled = true, min = 28, rich = true, z = 2 })
+	end
 	local key = nil
 	local t, still, was, shown, q = 0, 0, -1, 0, nil
 	local known = {}
@@ -60,6 +68,8 @@ function Lesson.new(area, p, g)
 		if mouse then for _, w in MOUSE do str = string.gsub(str, w[1], w[2]) end end
 		return str
 	end
+	local spot = nil
+	function l.spot() return if q and touch and shown > 0.3 then spot else nil end -- where the ring is: the words stand right over it
 	function l.debug() return q, shown end
 	function l.step(dt, live)
 		t += dt
@@ -72,6 +82,11 @@ function Lesson.new(area, p, g)
 		local want = if not q then 0 elseif known[q.key] and q.how ~= "stop" and still < Lesson.STUCK then 0 else 1
 		shown += (want - shown) * (1 - exp(-dt * 9))
 		root.Visible = shown > 0.02
+		if said then
+			if live then saidT += dt end
+			said.GroupTransparency = 1 - smooth(saidT / 0.4) * (1 - smooth((saidT - 5.5) / 0.6))
+			if saidT > 6.2 then said:Destroy() said = nil end
+		end
 		if not root.Visible or not q then return end
 		see(shown)
 		local a = place(nil, q.a)
@@ -100,6 +115,7 @@ function Lesson.new(area, p, g)
 			where = a
 			at(ring, a) at(wide, a)
 		end
+		spot = if q.how == "slide" then (a + b) / 2 elseif q.how == "drag" and b.Y < a.Y then b else if q.how == "drag" then a else ring.Position and Vector2.new(ring.Position.X.Offset, ring.Position.Y.Offset)
 		local pulse = 0.5 + 0.5 * sin(t * (if q.now then 13 else 5))
 		if q.how == "press" then size = if q.now then 96 + 14 * pulse else 132 end
 		ring.Size = UDim2.fromOffset(size, size)
@@ -127,7 +143,10 @@ function Lesson.new(area, p, g)
 			knob.BackgroundTransparency = 1 - shown
 		end
 	end
-	function l.stop() root:Destroy() end
+	function l.stop()
+		root:Destroy()
+		if said then said:Destroy() said = nil end
+	end
 	return l
 end
 return Lesson

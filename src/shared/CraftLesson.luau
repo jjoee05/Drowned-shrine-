@@ -32,6 +32,8 @@ local CANDLES = {
 	cast = { say = "{press} when the tip is bright", touch = "Tap a candle when the tip is bright" },
 	wake = { say = "Once more, for the whole room! {press}", touch = "Once more, for the whole room! Tap" },
 }
+-- why, in the words of the man it is for: he stands at the cart and watches (the first wand is always Ambrose's)
+L.WHY = { carve = "Not too thin. I've heavy hands.", catch = "There has to be something alive in it, or it's only a stick.", dip = "Dip the end, would you? I don't care for splinters.", candles = "Go on, then. See if it knows you." }
 L.WORDS = { carve = CARVE, catch = CATCH, dip = DIP, candles = CANDLES }
 local function out(words, key, q)
 	q.key, q.say, q.touch = key, words[key].say, words[key].touch

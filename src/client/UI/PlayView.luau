@@ -84,7 +84,7 @@ function View.make(id, stage, data, coreColor)
 		for _, yy in { 0, 72 } do box(line, 60, yy, 1080, 2, { color = C.gilt, grad = { C.gilt }, gradRot = 0, gradTrans = { 1, 0.3, 1 }, z = 2 }) end
 		local pic = nil
 		local shown = nil
-		local lesson = nil
+		local lesson, lineAt = nil, nil
 		if p.lesson then local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end) if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end end
 		V.lesson = lesson
 		local function prompt()
@@ -158,7 +158,18 @@ function View.make(id, stage, data, coreColor)
 		end
 		local ended, waited = false, 0
 		function V.render(dt)
-			if lesson then lesson.step(dt, stage.live() and not g.done) end
+			if lesson then
+				lesson.step(dt, stage.live() and not g.done)
+				local spot = lesson.spot()
+				local x, y = p.w / 2, p.h - 38
+				if spot then -- with a finger: the words right over the place, so that the thumb hides neither
+					x = math.clamp(spot.X, 520, p.w - 520)
+					y = if spot.Y - 160 < 210 then spot.Y + 250 else spot.Y - 160
+					y = math.clamp(y, 210, p.h - 38)
+				end
+				lineAt = if lineAt then lineAt:Lerp(Vector2.new(x, y), 1 - math.exp(-dt * 8)) else Vector2.new(x, y)
+				line.Position = UDim2.fromOffset(lineAt.X, lineAt.Y)
+			end
 			prompt()
 			if g.done then
 				if not ended then
