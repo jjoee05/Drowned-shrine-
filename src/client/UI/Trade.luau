@@ -9,6 +9,8 @@ local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Rules = require(Shared.TradeRules)
 local Mark = require(Shared.GuildMark)
+local WandPage = require("./WandPage")
+local WandTurn = require("./WandTurn")
 local C, F, box, text, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.hex
 local AN = { 0.5, 0.5 }
 local SW, SH, GAP = 196, 236, 10 -- a place on the cloth
@@ -76,9 +78,37 @@ return function(ui, d)
 	local note = text(cloth, "", 34, 738, 1188, 50, { font = F.hand, size = 36, color = C.cream, align = "c", v = "m", scaled = true, min = 26, z = 4 })
 	local hisSeal, mySeal = box(cloth, 1120, 812, 110, 110, { z = 4 }), box(cloth, 26, 812, 110, 110, { z = 4 })
 	local said = nil -- what the last change was, until something else happens
+	local look
 	local function tell(t) what.Text, more.Text = words(t) end
-	local function quiet() what.Text, more.Text = "", "" end
+	local function quiet() -- nobody points at anything
+		local w = false
+		for _, t in v.theirs and v.theirs.things or {} do if t.kind == "wand" then w = true end end
+		what.Text, more.Text = "", if w then "Press a wand of theirs to turn it under the lamp" else ""
+	end
 	local sigs = {}
+	local held, turn, glass = nil, nil, nil
+	local function unlook()
+		if not glass then return end
+		local g = glass
+		glass, turn = nil, nil
+		if g.token then Theme.popFocus(g.token) end
+		g.f:Destroy()
+		if p.token and p.first and p.first.Parent then Theme.focus(g.back and g.back.Parent and g.back or p.first) end
+	end
+	function look(w) -- his wand under the lamp: it turns, and it says what it is
+		unlook()
+		held = nil
+		local f = Theme.button(root, 0, 0, 1840, 1000, { z = 30, name = "Glass", sound = false, on = function() end }) -- nothing below it can be pressed meanwhile
+		f.Selectable = false
+		box(f, 0, 0, 1840, 1000, { grad = { hex("#241a14"), hex("#0e0a08") }, gradRot = 90, corner = 10, stroke = 3, strokeColor = C.gilt })
+		turn = WandTurn(f, 40, 40, 1050, 920, w, 31)
+		local page = Theme.slate(f, 1130, 0, 710, 1000, { tone = "cream", seed = 22, mug = false, stain = false, z = 32, name = "Page" })
+		text(page, `{v.other or "The other"} gives`, 48, 26, 540, 48, { font = F.hand, size = 38, color = C.wax, v = "m", scaled = true, min = 26, z = 3 })
+		WandPage(box(page, 0, 0, 710, 1000, { z = 3 }), w)
+		local down = Theme.brassButton(page, 30, 872, 650, 104, { name = "PutDown", text = "Back to the cloth", action = "Back", size = 38, z = 6, on = unlook })
+		glass = { f = f, id = w.id, back = hisRow:FindFirstChild("See_" .. tostring(w.id)), token = Theme.pushFocus(f, down) }
+	end
+	p.back = function() if glass then unlook() return true end return false end
 	local function card(row, i, t, mine)
 		local x = (i - 1) * (SW + GAP)
 		if not t then
@@ -88,6 +118,7 @@ return function(ui, d)
 		end
 		local b = Theme.button(row, x, 0, SW, SH, { z = 3, name = (if mine then "Lay_" else "See_") .. t.id, sound = "paper", lift = 1.03, hover = function(on) if on then tell(t) else quiet() end end, on = function()
 			tell(t)
+			if not mine and t.kind == "wand" then return look(t.wand) end -- nobody should trade for a wand he has not looked at
 			if mine then send("lay", { kind = t.kind, id = t.id, n = if t.kind == "mat" then t.n - 1 else 0 }) end
 		end })
 		local c = Theme.slate(b, 0, 0, SW, SH, { tone = if t.kind == "wand" then "cream" else "white", seed = Draw.hash(t.id) % 40, mug = false, stain = false, z = 2 })
@@ -158,6 +189,7 @@ return function(ui, d)
 		tab = t
 		for k, b in tabs do mood(b, if k == t then "gold" else "dark") end
 		fill()
+		if what.Text == "" then quiet() end
 		marks()
 	end
 	for i, q in { { "wands", "Wands" }, { "stuff", "Woods, cores" } } do
@@ -173,9 +205,9 @@ return function(ui, d)
 	for i, by in { -100, -10, 10, 100 } do
 		Theme.brassButton(left, 32 + (i - 1) * 126, 804, 118, 98, { name = "Coins" .. by, text = (if by > 0 then "+" else "−") .. math.abs(by), size = 32, sound = "coin", on = function() coins(by) end })
 	end
-	local day = text(left, "", 32, 916, 496, 52, { font = F.hand, size = 27, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 20 })
+	local day = text(left, "", 24, 908, 512, 62, { font = F.head, size = 39, color = INK, align = "c", v = "m", scaled = true, min = 30, name = "Day" })
 	-- ── the seal ────────────────────────────────────
-	local held, heldRev, need = nil, 0, HOLD
+	local heldRev, need = 0, HOLD
 	local spent = false -- this press has already been a hold: letting go is not a second press (it would take the new seal off again)
 	local seal = Theme.brassButton(cloth, 164, 806, 600, 112, { name = "Seal", text = "Hold to seal", color = "green", size = 46, sound = false, z = 6, on = function()
 		if spent then return end
@@ -258,6 +290,11 @@ return function(ui, d)
 		if q.bag then bag = q.bag end
 		v = q
 		said = nil
+		if glass then -- it has gone from the cloth, or the three seconds are running: back to it
+			local there = false
+			for _, t in q.theirs and q.theirs.things or {} do if t.kind == "wand" and t.id == glass.id then there = true end end
+			if not there or q.state ~= "open" then unlook() end
+		end
 		if held and q.rev ~= heldRev then held = nil bar(0, true) end
 		if was.mine and was.mine.sealed and q.mine and not q.mine.sealed and q.rev ~= was.rev and q.state == "open" and was.state ~= "done" then
 			said = `{q.other or "The other"} changed something. Your seal is off. Look again.`
@@ -269,7 +306,8 @@ return function(ui, d)
 		if q.state == "done" and was.state ~= "done" then Theme.sound("coins") end
 		show()
 	end
-	ui.bin:add(RunService.Heartbeat:Connect(function()
+	ui.bin:add(RunService.Heartbeat:Connect(function(dt)
+		if turn then turn.step(dt or 0.016) end
 		if held then
 			local k = (os.clock() - held) / need
 			bar(k, true)

@@ -1,13 +1,11 @@
 --!nonstrict
 -- A GLASS CASE ON THE WAND WALL: the wand itself turns in the glass on the left (client/HallCase), here is what it is. Your own case: below it, your wands; press one and it hangs there. Owner: hands.
 -- d = { i, mine, own = {wands}, e = { uid, name, rank, wand, best } }.  p.case(e) = something in this case has changed
-local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
-local Mark = require(Shared.GuildMark)
+local WandPage = require("./WandPage")
 local C, F, box, text, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.hex
 local BEST = { "The best in the hall tonight", "Second best tonight", "Third best tonight" }
-local function long(w) local ok, s = pcall(function() return require(Shared.WandMath).lengthText(w.length) end) return ok and w.length and s or nil end
 return function(ui, d)
 	local root = Theme.stage(ui.canvas, 1840, 1000, { name = "Case", pad = 12 })
 	local p = { root = root, style = "slide", context = "ui", full = true, dim = 0, openSound = "page" }
@@ -28,38 +26,7 @@ return function(ui, d)
 			text(top, if d.mine then "Make a wand in your shop and it hangs here for the whole hall to see." else "Nothing hangs here yet.", 48, 176, 614, 120, { font = F.body, size = 34, color = C.inkSoft, wrap = true })
 			return
 		end
-		text(top, w.name or "A wand", 48, 74, 614, 84, { font = F.title, size = 68, v = "m", scaled = true, min = 40, name = "WandName" })
-		text(top, `{Mark.of(w)}{if e.rank and not e.best then ", " .. e.rank else ""}`, 48, 158, 614, 46, { font = F.hand, size = 37, color = C.inkSoft, v = "m", scaled = true, min = 26, name = "Maker" })
-		Theme.rule(top, 48, 218, 614)
-		-- the grade, large, in the colour of its class
-		local tc = Draw.tierColor[w.tier] or hex("#6b4a25")
-		text(top, tostring(math.floor(w.grade or 0)), 48, 232, 170, 110, { font = F.title, size = 104, color = tc, v = "m", scaled = true, min = 60, name = "Grade" })
-		text(top, w.tier or "", 226, 240, 436, 50, { font = F.head, size = 42, color = tc, v = "m", scaled = true, min = 28 })
-		text(top, `{Draw.temperWord(w.temper)}{if long(w) then ", " .. long(w) else ""}`, 226, 290, 436, 44, { font = F.body, size = 31, color = C.inkSoft, v = "m", scaled = true, min = 24 })
-		local y = 362
-		local function line(k, m)
-			if not m then return end
-			box(top, 48, y + 9, 30, 30, { color = hex(m.color or "#8a6a48"), corner = 0.5, stroke = 2, strokeColor = Theme.shade(hex(m.color or "#8a6a48"), 0.5) })
-			text(top, k, 94, y, 130, 48, { font = F.body, size = 31, color = C.inkSoft, v = "m" })
-			text(top, m.name, 226, y, 436, 48, { font = F.head, size = 34, v = "m", scaled = true, min = 25 })
-			y += 52
-		end
-		line("Wood", Draw.mat(w.wood))
-		line("Core", if w.core and w.core ~= "none" then Draw.mat(w.core) else { name = "none", color = "#b8a88c" })
-		if w.pattern then
-			local pat
-			for _, q in Draw.items().patterns or {} do if q.id == w.pattern then pat = q end end
-			if pat then line("Shape", { name = pat.name, color = "#b98a41" }) end
-		end
-		if not d.mine then
-			if w.aff then
-				y += 14
-				text(top, "What it is good at", 48, y, 614, 48, { font = F.head, size = 36, v = "m" })
-				Draw.traits(top, w, 48, y + 58, 614, { row = 58, size = 32, n = 3 })
-				y += 58 * 4
-			end
-			if w.marks and #w.marks > 0 and w.history then text(top, w.history, 48, y + 10, 614, 120, { font = F.hand, size = 30, color = C.inkSoft, wrap = true, scaled = true, min = 22 }) end
-		end
+		WandPage(top, w, { rank = if e.best then nil else e.rank, short = d.mine })
 	end
 	about()
 	Theme.closeButton(root, 1800, 40, function() ui.close() end)

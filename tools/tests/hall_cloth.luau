@@ -43,6 +43,12 @@ for _, d in DEV do
 	-- a gift takes longer
 	v = copy(V) v.rev = 6 v.theirs.coins = 0 W.fire("Trade", v) W.step(0.2)
 	hold(1.3) check(count("seal") == 2, m .. ": giving for nothing takes longer") hold(2.2) check(count("seal") == 3, m .. ": but it can be done")
+	-- his wand under the lamp
+	local hisWand = copy(wand) hisWand.id = "h9"
+	v = copy(V) v.rev = 6 v.theirs.things = { { kind = "wand", id = "h9", wand = hisWand } } W.fire("Trade", v) W.step(0.3)
+	k = #W.sent tap("See_h9") check(find("Glass") ~= nil and #W.sent == k, m .. ": his wand is looked at, nothing is sent")
+	W.press("Back") W.step(0.3) check(find("Glass") == nil and W.UI.current == "Trade", m .. ": back to the cloth, not away from the table")
+	tap("See_h9") v = copy(v) v.theirs.things = {} W.fire("Trade", v) W.step(0.3) check(find("Glass") == nil, m .. ": he takes it back: it is gone from the lamp")
 	-- sealed, cooling, pulled back
 	v = copy(V) v.rev = 6 v.state, v.left, v.mine.sealed, v.theirs.sealed = "cooling", 3, true, true W.fire("Trade", v) W.step(0.4)
 	W.ev(find("Seal"), "InputBegan"):Fire(io) tap("Seal") check(last()[2] == "pull", m .. ": pulled back")

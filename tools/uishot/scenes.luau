@@ -388,6 +388,7 @@ local function trade(x, act) return function(W)
 	if act then act(W, v) end
 end end
 L.trade, L.tradewait = trade(), trade({ state = "waiting", mine = false, theirs = false })
+L.tradelook = trade(nil, function(W) W.ev(W.panel().root:FindFirstChild("See_w9", true), "Activated"):Fire() W.step(0.6) end)
 L.tradeseal = trade({ state = "cooling", left = 2.4, sealed = { true, true } })
 local function case(mine, x) return function(W)
 	boot(W, { phase = "Day", day = 5, players = two })
