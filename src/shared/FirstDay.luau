@@ -10,7 +10,8 @@ function F.tut(d)
 end
 function F.shows(d)
 	local t = F.tut(d)
-	if t == nil then return { purse = true, saving = true, dial = true, book = true, tricks = true } end
+	local moved = d and d.flags and d.flags.movedDay -- the evening we move in and the whole day after it: the place is enough
+	if t == nil then return { purse = true, saving = not (moved and (d.day or 0) <= moved + 1), dial = true, book = true, tricks = true } end
 	local money = LATE[t] == true or (d.coins or 0) > 0 -- from the first coin on, and never away again
 	return { purse = money, saving = money and t ~= "asked" and t ~= "made" or t == "cart", dial = t == "night", book = false, tricks = t == "night" }
 end

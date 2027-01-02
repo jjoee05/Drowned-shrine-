@@ -130,7 +130,7 @@ local function maker(i: number)
 			Economy.coins(coins)
 			Cast.toast("maker_coins", { coins = coins }, "There is something in the lamp. +{coins}", "good", "coin")
 		end
-		if D.guide == "Maker6" then dawnGoal() end
+		if D.guide == "Maker5" then dawnGoal() end
 		if n == 13 and not f.thirteen then
 			f.thirteen = true
 			State.patch({ flags = f })
@@ -361,6 +361,7 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
+	D.flags.movedDay = D.day -- the new place is ours to enjoy before the purse speaks of the next (Shared/FirstDay)
 	D.flags.hook = from -- the chapter that has ended has one more thing to show (alone)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
@@ -595,7 +596,7 @@ dawnGoal = function()
 			makerDay, makerSince = D.day, os.clock()
 			task.delay(41, function() if D.phase == "Dawn" and not Crafting.busy() then dawnGoal() end end)
 		end
-		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
+		return Cast.goal("maker", {}, "Look at the Bent Twig sign, across the lane")
 	end
 	for _ in D.wands do n += 1 end
 	local come = #(Customers.today or {})
@@ -668,6 +669,21 @@ local function dawn()
 		return -- no bell: there is a man on the road already, and he has seen the light
 	end
 	dawnGoal()
+	if D.stage >= 3 and not D.flags.ownBench then -- the first time one of us walks into the workroom: what it is for
+		task.spawn(function()
+			while D.phase == "Dawn" do
+				for _, p in Players.list() do
+					local r, b = Players.root(p), Cast.has("Bench") and Cast.spot("Bench")
+					if r and b and (r.Position - b.Position).Magnitude < 9 then
+						Cast.flag("ownBench", true)
+						Cast.toast("own_bench", {}, "A workroom of our own. Every wand is made in here now.", "good", "wand")
+						return
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
 	local last = Night.last
 	Night.last = nil
 	if last and not last.progress then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
