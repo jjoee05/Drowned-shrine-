@@ -37,8 +37,15 @@ local function make(class, name, props)
 	return e
 end
 -- the dusk itself: our own sky (tools/dusk.py), so that what lights the lane, what the wet stone shines with and what you see over the roofs are one evening
+-- 2 Jan, nights (Jamie's own two phone pictures: a black sky, black woods, no mist): after 18:00 and before 6:00 Roblox paints EVERY sky black, ours too, and the mist takes its colour from the sky.
+-- So the engine's clock never goes there while our own sky hangs: it stands in the afternoon, the dusk is in our picture, and the sun is turned down to a moon. The mood's own hour is in Lighting's attribute "Hour".
 local DUSK = { Title = true, Dawn = true, DayEarly = true, DayLate = true, Day = true, Closing = true, Demo = true, Area_road = true, Area_road2 = true, Area_road3 = true, Area_oak = true }
 local sky
+local dark = false -- the mood now wants an evening or a night
+local wants = false
+local function hang() -- one sky at a time: a night brings its own (Missions/_heaven) and that one goes before this
+	if sky then sky.Parent = if (wants or dark) and not Lighting:FindFirstChild("NightHeaven") then Lighting else nil end
+end
 local function heaven(key)
 	if sky == nil then
 		local ok, ids = pcall(function() return require(Shared.gen.AssetIds).images end)
@@ -51,11 +58,17 @@ local function heaven(key)
 			sky = s
 		end
 	end
-	if sky then sky.Parent = if DUSK[key] then Lighting else nil end
+	wants = DUSK[key] == true
+	hang()
 end
 local function apply(m)
-	Lighting.ClockTime = m.clock
-	Lighting.Brightness = m.bright
+	local was = dark
+	dark = Moods.dark(m.clock)
+	if dark ~= was then hang() end
+	local lit = dark and sky and true or false -- without our own sky an afternoon would be bright blue: then the old way, black but a night
+	Lighting:SetAttribute("Hour", m.clock)
+	Lighting.ClockTime = if lit then Moods.AFTERNOON else m.clock
+	Lighting.Brightness = if lit then m.bright * Moods.MOON else m.bright
 	Lighting.ExposureCompensation = m.exposure + (Lighting:GetAttribute("Dial") or 0) -- the demo has a dial for it
 	Lighting.ShadowSoftness = m.soft
 	Lighting.EnvironmentDiffuseScale = m.diffuse
@@ -63,12 +76,12 @@ local function apply(m)
 	Lighting.Ambient = col(m.ambient)
 	Lighting.OutdoorAmbient = col(m.outdoor)
 	Lighting.ColorShift_Top = col(m.sun) -- warm key against the cool sky: colour temperature (Jamie, 28 Dec)
-	air.Density, air.Offset, air.Haze, air.Glare = m.density, m.offset, m.haze, m.glare
+	air.Density, air.Offset, air.Haze, air.Glare = m.density, m.offset, m.haze, if lit then 0 else m.glare
 	air.Color, air.Decay = col(m.air), col(m.decay)
 	grade.Saturation, grade.Contrast, grade.Brightness, grade.TintColor = m.sat, m.contrast, m.lift, col(m.tint)
 	bloom.Intensity, bloom.Threshold = m.bloom, m.bloomAt
 	rays.Intensity = m.rays
-	rays.Enabled = m.rays > 0.001 and not small
+	rays.Enabled = m.rays > 0.001 and not small and not lit -- no beams from a sun that is not there
 end
 local function go(key, m, seconds)
 	if Atmosphere.key ~= key then
@@ -91,7 +104,7 @@ local function refresh(seconds)
 	if stage and not stage.row.open then return go("CloseUp", Moods.list.CloseUp, 0) end -- a cut, never a fade: the camera is already there
 	local key, m = forced, forced and Moods.list[forced]
 	local d = ClientState.data
-	local place = area or (if d.stage == 1 and (d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" or d.phase == "Night") then "Area_road" else nil) -- stage 1 is lived on the forest road
+	local place = area or (if d.stage == 1 and (d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" or d.phase == "Night" or d.phase == "Demo") then "Area_road" else nil) -- stage 1 is lived on the forest road
 	if not key then key, m = Moods.pick(d.phase, place, progress()) end
 	if stage and m then -- at the cart: the very same evening, only the mist thinner by as much as the wood is larger
 		m = table.clone(m)
@@ -208,7 +221,7 @@ function Atmosphere.init()
 	ClientState.changed:Connect(function(patch, full)
 		if patch.phase then full, was = full or was == "Title", patch.phase end -- the first morning is a cut: a fade would run the sun backwards
 		if patch.phase then
-			if patch.phase ~= "Night" and patch.phase ~= "Finale" then area = nil end
+			if patch.phase ~= "Night" and patch.phase ~= "Finale" and patch.phase ~= "Demo" then area = nil end
 			if patch.phase == "Dawn" or patch.phase == "Day" then most = 0 end
 		end
 		if patch.stage and not patch.phase then refresh(0) end
@@ -219,6 +232,8 @@ function Atmosphere.init()
 		if ok then ok, maps = pcall(maps.start) end
 		if not ok then warn("[Atmosphere] surfaces: " .. tostring(maps)) end
 	end)
+	Lighting.ChildAdded:Connect(function(c) if c.Name == "NightHeaven" then hang() end end)
+	Lighting.ChildRemoved:Connect(function(c) if c.Name == "NightHeaven" then task.defer(hang) end end)
 	Lighting:GetAttributeChangedSignal("Dial"):Connect(function() if now then apply(now) end end)
 	RunService:BindToRenderStep("Atmosphere", Enum.RenderPriority.Camera.Value + 2, step) -- after GameCamera (+1)
 end

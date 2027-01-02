@@ -7,7 +7,7 @@ local function signal() return { Connect = function(s, f) s.f = f return { Disco
 local ws = { ChildAdded = signal(), ChildRemoved = signal(), CurrentCamera = { CFrame = R.CFrame.new(0, 5.5, -14) } }
 local kids = {}
 function ws:FindFirstChild(n) return kids[n] end
-local L = { SetAttribute = function() end, GetAttribute = function() return 4 end, ClockTime = 9.2, GetSunDirection = function(s) local h = (s.ClockTime - 6) / 12 * math.pi return R.Vector3.new(0.917 * math.cos(h), 0.917 * math.sin(h), -0.4) end }
+local L = { SetAttribute = function() end, GetAttribute = function(_, n) return if n == "ShadowLamps" then 4 else nil end, ClockTime = 9.2, GetSunDirection = function(s) local h = (s.ClockTime - 6) / 12 * math.pi return R.Vector3.new(0.917 * math.cos(h), 0.917 * math.sin(h), -0.4) end }
 local render, touch, warned = signal(), false, {}
 local realNew = R.Instance.new
 -- workspace is a table here: a folder parented to it is only noted; world positions of attachments are kept by hand
