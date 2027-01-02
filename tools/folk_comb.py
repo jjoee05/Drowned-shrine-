@@ -4,13 +4,14 @@ On FINISHED bodies, after folk_mend, before player_bodies, folk_bones and folk_f
 import lzma,os,re,sys,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from folk_kin import Body,ss
+WILD=dict(tansy=.55) # she lives in a wood: long, tangled, under a hat
 NA,ND,NY=40,9,22 # round the head; over the dome; down from there
-def comb(b,seed=1,many=520,male=False):
+def comb(b,seed=1,many=520,male=False,wild=0.):
     from folk_cloth import full
     from scipy.ndimage import gaussian_filter1d as gf
     from scipy.spatial import cKDTree
     old=[n for n in b.M if n.startswith('hair') and n.endswith('_Hair')]
-    if not old or any(n.startswith(('hat','hood')) for n in b.M): return False
+    if not old or (not wild and any(n.startswith(('hat','hood')) for n in b.M)): return False
     r=np.random.default_rng(seed);H=np.concatenate([b.M[n]['POSITION'] for n in old]).astype(float);C=np.concatenate([b.M[n]['COLOR_0'][:,:3]/(1 if b.M[n]['COLOR_0'].dtype==np.float32 else np.iinfo(b.M[n]['COLOR_0'].dtype).max) for n in old]);W=np.concatenate([full(b.M[n],len(b.names)) for n in old])
     S=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('head') and n.endswith('_Skin')]).astype(float);e=b.B['EyeR'];S=S[S[:,1]>e[1]-.25];c=np.array([(S[:,0].max()+S[:,0].min())/2,e[1]+.03,(S[:,2].max()+S[:,2].min())/2+.02]);lo=H[:,1].min();top=H[:,1].max()
     A=np.linspace(-np.pi,np.pi,NA,endpoint=False);F=np.linspace(.06,np.pi/2,ND);Y=np.linspace(c[1],min(lo,c[1]-.05),NY)
@@ -28,10 +29,11 @@ def comb(b,seed=1,many=520,male=False):
     for i in range(NA):
         k=0
         while k<G.shape[1] and not np.isnan(G[i,k]): k+=1
+        if wild: v=np.where(~np.isnan(G[i]))[0];k=v.max()+1 if len(v) and abs(A[i])>.5 else 2 # under a hat it begins where the hat ends; the face stays free
         end[i]=max(k-1,1)
     end=gf(end,.7,mode='wrap');filled=G.copy()
     fr=np.abs(A)<.6
-    if np.isnan(G[fr][:,3:6]).mean()>.5: return False # bald on top: he stays so
+    if not wild and np.isnan(G[fr][:,3:6]).mean()>.5: return False # bald on top: he stays so
     step=Y[0]-Y[1];drop=lambda v:np.where(v<8,v,8+(v-8)*.05/step);short=(np.median(end[np.abs(A)>1.2])-8)*step<(.50 if male else .30);ab=np.abs(A);rs=np.random.default_rng(seed+5);hand=1 if rs.random()<.6 else -1
     if short: # a real cut: off the brow, and (men) over the ears and down to the nape; until then everybody had the same mushroom
         edge=np.interp(ab,[0,.55,.95,1.15,1.9,2.3,3.15],[5.8,6.1,7.2,8.2,8.2,11.5,13.5] if male else [6.0,6.4,7.6,10,12,13,14])+rs.uniform(-.5,.5)*(ab<.8)+.45*hand*np.sin(A*1.4)*(ab<1.1);end=np.minimum(end,drop(edge))
@@ -59,11 +61,13 @@ def comb(b,seed=1,many=520,male=False):
     def put(p,nn,u,k,i): # one piece of the whole
         nonlocal n0
         P.append(p);N.append(nn);U.append(u);K.append(k);I.append(i+n0);n0+=len(p)
-    a=np.repeat(np.linspace(-np.pi,np.pi,37),10);t=np.tile(np.linspace(0,1,10),37);p=at(np.where(a>=np.pi,a-1e-6,a),t*(el(a)-.30-(1.5*ss(1.2,.7,np.abs(a)) if short else .5*ss(1.2,.7,np.abs(a)))),-.012*(1+t*0)-.012*(1-t));nn=p-(c+[0,-.05,0]);nn/=np.linalg.norm(nn,axis=1,keepdims=True);i=np.array([[q*10+j,(q+1)*10+j,q*10+j+1] for q in range(36) for j in range(9)]+[[(q+1)*10+j,(q+1)*10+j+1,q*10+j+1] for q in range(36) for j in range(9)]);put(p,nn,np.stack([a*.33/.5,t*el(a)*.07/.5],1),np.full(len(p),.50),i) # what lies under: dark, whole
+    a=np.repeat(np.linspace(-np.pi,np.pi,37),10);t=np.tile(np.linspace(0,1,10),37);p=at(np.where(a>=np.pi,a-1e-6,a),(6.9*(1-t) if wild else 0)+t*(el(a)-.30-np.where(el(a)>8,.07/step,0)-(1.5*ss(1.2,.7,np.abs(a)) if short else .5*ss(1.2,.7,np.abs(a)))),-.012*(1+t*0)-.012*(1-t));nn=p-(c+[0,-.05,0]);nn/=np.linalg.norm(nn,axis=1,keepdims=True);i=np.array([[q*10+j,(q+1)*10+j,q*10+j+1] for q in range(36) for j in range(9)]+[[(q+1)*10+j,(q+1)*10+j+1,q*10+j+1] for q in range(36) for j in range(9)]);put(p,nn,np.stack([a*.33/.5,t*el(a)*.07/.5],1),np.full(len(p),.50),i) # what lies under: dark, whole
     L=7;t=np.linspace(0,1,L)
     for j in range(many):
-        lay=j/many;a0=(j*2.399963+r.normal(0,.05)+np.pi)%(2*np.pi)-np.pi;E=el(a0);first=r.random()<.30;long_=r.uniform(.45,.80)*max(E,4);s1=E+r.uniform(-.5,.45) if r.random()<.55 else r.uniform(.45,1)*E;s0=max(.15 if first else .3,s1-long_);sweep=r.normal(0,.09)+.10*np.sin(a0+.7)+hand*.55*ss(1.15,.2,abs(a0))*(1 if short else .35);aa=a0+sweep*t**1.3+.035*np.sin(t*r.uniform(3,6)+r.uniform(0,6))
-        sq=s0+(s1-s0)*t;lift=.004+.020*lay+.012*np.sin(np.pi*t)*r.uniform(.2,1.2)-.012*t**3;ctr=at(aa,sq,lift);dirn=np.gradient(ctr,axis=0);dirn/=np.maximum(np.linalg.norm(dirn,axis=1,keepdims=True),1e-9);out=ctr-(c+[0,-.06,0]);out[:,1]*=np.where(sq>ND,.2,1);out-=(out*dirn).sum(1,keepdims=True)*dirn;out/=np.maximum(np.linalg.norm(out,axis=1,keepdims=True),1e-9);side=np.cross(dirn,out)
+        lay=j/many;a0=(j*2.399963+r.normal(0,.05)+np.pi)%(2*np.pi)-np.pi;E=el(a0);first=r.random()<.30;long_=r.uniform(.45,.80)*max(E,4);s1=E+r.uniform(-.5,.45) if r.random()<.55 else r.uniform(.45,1)*E;s0=max(.15 if first else .3,s1-long_);s0=max(s0,7.1) if wild else s0;
+        if wild and s1<s0+2: continue
+        sweep=r.normal(0,.09)+.10*np.sin(a0+.7)+hand*.55*ss(1.15,.2,abs(a0))*(1 if short else .35);aa=a0+sweep*t**1.3+(.035+.16*wild)*np.sin(t*r.uniform(3,6)+r.uniform(0,6))*(1 if not wild else ss(0,.4,t))
+        sq=s0+(s1-s0)*t;lift=.004+.020*lay+wild*.07*r.random()*t+.012*np.sin(np.pi*t)*r.uniform(.2,1.2)-.012*t**3;ctr=at(aa,sq,lift);dirn=np.gradient(ctr,axis=0);dirn/=np.maximum(np.linalg.norm(dirn,axis=1,keepdims=True),1e-9);out=ctr-(c+[0,-.06,0]);out[:,1]*=np.where(sq>ND,.2,1);out-=(out*dirn).sum(1,keepdims=True)*dirn;out/=np.maximum(np.linalg.norm(out,axis=1,keepdims=True),1e-9);side=np.cross(dirn,out)
         wd=(r.uniform(.020,.034))*(.35+.65*ss(0,.25,t))*(1-.95*ss(.45,1,t)**1.3);ln=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ctr,axis=0),axis=1))];j0=r.uniform(0,1,2)
         p=np.stack([ctr-side*wd[:,None]-out*.008,ctr+out*(.25*wd)[:,None],ctr+side*wd[:,None]-out*.008],1).reshape(-1,3);nn=np.stack([out*.80-side*.6,out,out*.80+side*.6],1).reshape(-1,3);nn/=np.linalg.norm(nn,axis=1,keepdims=True);u=np.stack([np.stack([(q*wd)/.5+j0[0],ln/.5+j0[1]],1) for q in(-1,0,1)],1).reshape(-1,2)
         i=np.array([x for q in range(L-1) for o in(0,1) for x in((q*3+o,(q+1)*3+o,q*3+o+1),(q*3+o+1,(q+1)*3+o,(q+1)*3+o+1))]);tone=r.uniform(.74,1.22);put(p,nn,u,np.repeat(tone*(.72+.34*ss(0,.5,t)),3),i)
@@ -90,7 +94,7 @@ if __name__=='__main__':
         p=f'assets/people/{w}.glb.xz';b=Body(lzma.open(p).read());g=b.j.setdefault('asset',{}).get('generator','')
         if 'combed' in g or w.startswith('mate'): continue
         n0=sum(len(m['I'])//3 for m in b.M.values())
-        if comb(b,sum(map(ord,w)),male=bool(re.search(r'^\t'+w+r' = \{.*male = true',WAY,re.M))):
+        if comb(b,sum(map(ord,w)),male=bool(re.search(r'^\t'+w+r' = \{.*male = true',WAY,re.M)),wild=WILD.get(w,0.)):
             b.j['asset']['generator']=g+' combed'
             with lzma.open(p,'wb',preset=9) as q:q.write(b.bytes())
             print(w,n0,'->',sum(len(m['I'])//3 for m in b.M.values()),flush=True)

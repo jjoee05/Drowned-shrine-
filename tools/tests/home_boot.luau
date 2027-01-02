@@ -523,6 +523,7 @@ local function watch()
 	if vis.out > 0 and all == 0 then vis.back = true end
 end
 if process.env.OWNER then lp:SetAttribute("TourOK", true) end -- OWNER=1: the owner's TEST button is on the screen too (client/Tour)
+local Clash, heap = require("../uishot/clash"), {}
 local phases, last, drawn = {}, nil, 0
 local cards = {} :: any
 local t0 = os.clock()
@@ -585,6 +586,16 @@ while S.now() < SECONDS and serious() < 12 do
 	do -- a building that stands is not "on its way": or nothing is ever saved for again (owner: hands)
 		local d = S.require("src/server/State.luau").data
 		if d.building and d.building <= (d.stage or 1) and not SHOTS.built then SHOTS.built = true table.insert(W.errors, `stage {d.stage} stands and is still being built`) end
+	end
+	if W.inset and S.now() - (SHOTS.looked or 0) > 0.5 then -- a phone: nothing on top of anything else (tools/uishot/clash; Jamie's phone, 2 Jan). Said when it lasts over a second. Owner: hands
+		SHOTS.looked = S.now()
+		local now = {}
+		for _, q in Clash(W) do now[string.match(q, "^(.-) %d+x%d+$")] = q end
+		for k, q in now do
+			heap[k] = (heap[k] or 0) + 1
+			if heap[k] == 3 then table.insert(W.errors, `ON TOP OF EACH OTHER: {k}`) print(`ON TOP OF EACH OTHER at {math.round(S.now())}: {q} ({S.require("src/server/State.luau").data.phase})`) end
+		end
+		for k in heap do if not now[k] then heap[k] = nil end end
 	end
 	-- DAYSHOT="bench:20,sold:70" : what is on the screen at those seconds, written as build/shots/day_<name>.json for tools/uishot/render.mjs --json (owner: day). Nobody presses anything at random then
 	for name, at in string.gmatch(process.env.DAYSHOT or "", "(%w+):(%d+)") do

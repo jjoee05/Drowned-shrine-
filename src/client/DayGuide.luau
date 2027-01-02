@@ -157,7 +157,8 @@ local function stepPin(dt, on, dist, vis, size, scale, canvas)
 			if math.abs(dx) < 1 and math.abs(dy) < 1 then dx = 1 end
 			-- an oval that keeps clear of the corners: they belong to the goal, the purse and two thumbs
 			local a = math.atan2(dy / size.Y, dx / size.X)
-			local x, y = cx + math.cos(a) * size.X * 0.36, cy + math.sin(a) * size.Y * 0.27
+			local wide = if Controls.device ~= "touch" then 0.36 elseif math.cos(a) > 0 then 0.14 else 0.31 -- on glass the round buttons own the right third, and the stick and TEST the left edge: it lay on Jump
+			local x, y = cx + math.cos(a) * size.X * wide, cy + math.sin(a) * size.Y * (if Controls.device == "touch" and math.sin(a) < 0 then 0.14 else 0.27)
 			pin.x, pin.y = (pin.x or x) + (x - (pin.x or x)) * math.min(1, dt * 12), (pin.y or y) + (y - (pin.y or y)) * math.min(1, dt * 12)
 			pin.frame.Position = UDim2.fromOffset(pin.x, pin.y)
 			pin.turn.Rotation = math.deg(math.atan2(dy, dx))
