@@ -50,6 +50,7 @@ Remarks.made = {
 	{ upto = 101, "I didn't know that people could still do this.", "I'll leave it to my daughter. I haven't got a daughter. I'll have to get one." },
 } :: { any }
 Remarks.poor = { "It'll do. It very nearly likes me.", "We'll grow into each other. Like in-laws.", "It's a bit formal. I expect it'll loosen up.", "It does the thing. It sighs first, but it does the thing." }
+Remarks.makers = { "There's more than one name on it. It must have been crowded at that bench.", "You ALL made this? Then I'll thank you one at a time. Thank you. Thank you. You as well.", "Made by friends, that. You can tell. Nobody's pushed.", "{maker}. That's a lot of name for a small stick." }
 Remarks.maker = { "Which of you is {maker}? You've got a good pair of hands. Don't put them near anything.", "It says {maker} on it. I'll tell people. I'll tell people I MET {maker}.", "There's a name on it. {maker}. I'll know who to thank, then. Or who to shout at.", "{maker} made this? With THOSE hands? Show me them. Well I never." }
 
 -- the shop as it grows. Road and cart: there is nothing else for miles. Lane: neighbours, rain on the cobbles, other people's windows
@@ -116,7 +117,7 @@ function Remarks.wand(rng: any, wand: any, m: number, used: any?): string
 	if wand.core ~= "none" and Remarks.core[wand.core] then table.insert(pool, Remarks.core[wand.core]) end -- what is inside is what one feels first
 	if Remarks.wood[wand.wood] then table.insert(pool, Remarks.wood[wand.wood]) end
 	if Remarks.rune[wand.rune] then table.insert(pool, Remarks.rune[wand.rune]) end
-	if (wand.grade or 0) >= 38 and wand.maker and wand.maker ~= "" and string.sub(wand.maker, 1, 4) ~= "the " then table.insert(pool, Remarks.maker) end
+	if (wand.grade or 0) >= 38 and wand.maker and wand.maker ~= "" and string.sub(wand.maker, 1, 4) ~= "the " then table.insert(pool, if string.find(wand.maker, "&", 1, true) then Remarks.makers else Remarks.maker) end
 	if used then -- a list that has something left to say comes before one that would have to begin again: "I've had that headache since I was nine" was heard three times in two days (2 Jan)
 		local open = {}
 		for _, l in pool do
