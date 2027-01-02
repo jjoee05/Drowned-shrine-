@@ -257,6 +257,13 @@ local function behind(e): string -- somebody further back says something; on a f
 	if e.case.muffled then return DayKinds.MUFFLED[1 + math.floor(own() * #DayKinds.MUFFLED * 0.999)] end
 	return Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
 end
+local function empty(e, all: boolean?) -- there is nothing left for him. One half of a wedding does not make a joke about the shelf: the other may have had the last one (front, 2 Jan)
+	local who = e
+	if all then for _, q in line do if q.case.pair and not q.gone and q.actor.Parent then who = q break end end end
+	local c = who.case
+	local text = if c.pair then (if c.pair == 2 and D.flags.pairSold == D.day then DayKinds.PAIR.share else DayKinds.PAIR.none) else Cast.bark("sold_out", c.vars, "Sold out? Already? I'll be first in the queue tomorrow, then.")
+	Cast.say(c.name, DayKinds.heard(c, text, "sad", own()), { actor = who.actor, wait = false })
+end
 -- ── the queue is an audience: what happens at the counter happens to them too ─────────────────────────────────
 local ACT = { bang = { "laugh", "shake", "laugh", "think" }, joy = { "clap", "clap", "nod", "laugh", "clap" } }
 local function crowd(kind: string)
@@ -417,6 +424,7 @@ local function sell(s, wand, price, m, player)
 		for _, w in D.wands do table.insert(rest, w) end
 		D.flags.pairBy, D.flags.pairThing = DayFit.twinOf(wand, rest, D.flags.pairBy)
 		D.flags.pairWood = wand[D.flags.pairBy]
+		D.flags.pairSold = D.day
 	elseif c.pair == 2 and m > 0.9 then -- two of one tree
 		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
 		Economy.coins(n)
@@ -1129,7 +1137,7 @@ function Customers.runDay()
 		local kept = false
 		for _, q in line do kept = kept or q.picked ~= nil end
 		if served > 0 and #Line.free() == 0 and kept and not e.picked and not Crafting.busy() and e.case.special == nil then -- nothing left for him, but somebody behind him has his already
-			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? Already? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			empty(e)
 			task.wait(1.6)
 			table.remove(line, 1)
 			leave(e)
@@ -1143,7 +1151,7 @@ function Customers.runDay()
 			Economy.day.customers = served
 			Net.all("Sound", "reveal_good")
 			Cast.toast("sold_out_day", {}, "SOLD OUT! Every last one.", "good", "star")
-			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? Already? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			empty(e, true)
 			task.wait(3)
 			-- THE LAST DAY COMES ALL THE SAME (31 Dec): the Inspector stood at the end of this list and was sent home with it, whenever we had sold out before his turn; then nothing ever ended, day after day
 			local last = nil

@@ -38,7 +38,7 @@ Kinds.HELLO = { "Mmf!", "Mmmf mmf.", "Mm? MM!" }
 Kinds.PAIR = {
 	{ hello = "We're getting married at eight! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one with the very same {thing}." },
 	{ hello = "I'm the other one.", want = "The same {thing}, please: {what}. I don't mind about the rest. I'm very easy. Ask anybody." },
-	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
+	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", share = "Nothing left? Then we'll share the one. We're going to be sharing everything else.", none = "Not one? Then it'll have to be the rings. We'd thought of rings.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
 }
 Kinds.SNOW_PAY, Kinds.OPENING_PAY = 1.25, 1.3
 Kinds.OPENING = { -- the day the whole town comes to look

@@ -279,6 +279,29 @@ do
 	print(`twins from the bench: {pairs_}, the worst is {worst} against its brother`)
 	check(pairs_ >= 3 and worst > -9, "a twin is not worth what its brother is")
 end
+-- a wedding, and the first of the two buys the last wand there is (front, 2 Jan: the other half made a joke about the empty shelf)
+do
+	local S, M, D, me = world("wedding", 5)
+	local C, E, Cast, Kinds = M("server/Customers"), M("server/Economy"), M("server/Cast"), M("shared/DayKinds")
+	local heard, say = {}, Cast.say
+	Cast.say = function(who, text, o) table.insert(heard, text) return say(who, text, o) end
+	local t, sold = 0, false
+	for id in D.wands do E.removeWand(id) end
+	wand(M, "oak", "feather") wand(M, "oak", "feather") wand(M, "oak", "feather")
+	while D.phase == "Day" and t < 900 do
+		S.run(0.25) t += 0.25
+		local q = C.current()
+		if not q then continue end
+		if not q.case.pair and not q.case.special then q.patience = 0 continue end
+		if q.stage ~= "talking" or sold or q.case.pair ~= 1 then continue end
+		sold = true
+		for id in D.wands do E.removeWand(id) end
+		q.case.want = { id = "any", text = "x", aff = {}, budgetMul = 1, lines = { "" } }
+		C.give(me, wand(M, "oak", "feather").id)
+	end
+	check(sold, "wedding, the last wand: the first of them never came")
+	check(table.find(heard, Kinds.PAIR.share), "wedding, the last wand: the other half says nothing of his own")
+end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
 	local S, M, D, me = world("wedding", 5)
