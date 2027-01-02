@@ -82,7 +82,7 @@ return function(ui, d)
 				if k >= 1 then c:Disconnect() end
 			end))
 			Theme.sound(if r[3] then "coins" else "quill", { vol = 0.8 })
-			if r[3] then Theme.pop(v, 1.5, 0.4) end
+			if r[3] then Theme.pop(Theme.centre(v), 1.5, 0.4) end
 		end)
 		if r[3] then
 			box(page, lx + lw - 150, yy - 2, 150, 2, { color = PRINT, trans = 0.2 })

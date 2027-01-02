@@ -81,7 +81,7 @@ return function(ui, d)
 			if roll.at > shownAt then
 				shownAt = roll.at
 				title.Text, title.TextColor3 = Luck.RARITY[at].name, col
-				Theme.pop(title, 1.35)
+				Theme.pop(Theme.centre(title), 1.35)
 			end
 			local a, b = if roll.at == 0 then 1 else chance(roll.at), if roll.at < 7 and roll.at < roll.r then chance(roll.at + 1) else chance(roll.r)
 			shownN = math.max(shownN, a * (math.max(1, b) / a) ^ math.clamp(v - roll.at, 0, 1))
@@ -166,6 +166,7 @@ return function(ui, d)
 					turn[i - 1].Visible, l.Visible = false, true
 				end) end
 			end
+			Theme.centre(r) Theme.centre(n)
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)
 			if roll.r >= 3 then -- the number runs up to what it is, and lands
