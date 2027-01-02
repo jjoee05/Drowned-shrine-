@@ -96,8 +96,13 @@ function View.make(id, stage, data, coreColor)
 		local shown = nil
 		local lesson, lineAt = nil, nil
 		local new = (played[kind] == 1 or poor[kind]) and require(game:GetService("ReplicatedStorage").Shared.CraftLesson).NEW[kind] -- the first time a game comes the light shows it, as on day one (craft)
-		if p.lesson or new then local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end) if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end end
-		V.lesson = lesson
+		local function teach()
+			local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end)
+			if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end
+			V.lesson = lesson
+		end
+		if p.lesson or new then teach() end
+		local best, stuck = 0, 0 -- nine seconds and no further: he has forgotten how, and the light shows him (craft, 2 Jan). A game could run for a whole minute with nothing done and nothing said
 		local function prompt()
 			local str = if V.teaching or not stage.live() then "" else lesson and lesson.say() or g.prompt or ""
 			if str == shown then return end
@@ -169,6 +174,14 @@ function View.make(id, stage, data, coreColor)
 		end
 		local ended, waited = false, 0
 		function V.render(dt)
+			if not lesson and stuck >= 0 and not g.done and stage.live() then
+				local now = g:progress()
+				if now > best + 0.02 then best, stuck = now, 0 else stuck += dt end
+				if stuck > 9 then
+					stuck = -1
+					teach()
+				end
+			end
 			if lesson then
 				lesson.step(dt, stage.live() and not g.done)
 				local spot, long = lesson.spot()
