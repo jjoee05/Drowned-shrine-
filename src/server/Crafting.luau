@@ -165,6 +165,13 @@ local function missing(j)
 	return r
 end
 local function check(j) if #missing(j) == 0 then finish(j) end end
+-- his bench says every few seconds that his hands are moving (client/UI/Bench: CraftStart { at = job }). Somebody who is slow is not somebody who is away
+function Crafting.working(j, p): boolean
+	local t = j.hands and j.hands[p]
+	if not t or os.clock() - t > 20 then return false end
+	for _, s in j.roles[Players.uid(p)] or {} do if not j.done[s] then return true end end
+	return false
+end
 -- lobby over: hand out the steps
 local function launch(j)
 	if jobs[j.id] ~= j or not j.lobby then return end
@@ -189,7 +196,7 @@ local function launch(j)
 				for _, s in j.roles[Players.uid(p)] or {} do if not j.done[s] then open += 1 end end
 				if open > 0 then
 					behind += 1
-					if os.clock() - math.max(j.seen and j.seen[p] or 0, j.since and j.since[p] or j.t0) > Crafting.LATE[1] + Crafting.LATE[2] * open then late = p end
+					if not Crafting.working(j, p) and os.clock() - math.max(j.seen and j.seen[p] or 0, j.since and j.since[p] or j.t0) > Crafting.LATE[1] + Crafting.LATE[2] * open then late = p end
 				end
 			end
 			if late and behind < #j.crew and jobs[j.id] == j then -- somebody has his hands free (two dawdlers of three used to hold him for the whole 150 seconds)
@@ -198,7 +205,16 @@ local function launch(j)
 			end
 		end
 	end) end
-	task.delay(if j.coop then Balance.time.craftCoop else Balance.time.craftSolo, function()
+	local limit = if j.coop then Balance.time.craftCoop else Balance.time.craftSolo
+	task.delay(limit, function()
+		local more = if j.coop then 50 else limit -- slow is not away: whoever still has his hands in it is let finish (a clumsy first wand takes over four minutes, and all of it went back on the shelf)
+		while jobs[j.id] == j and more > 0 do
+			local at = false
+			for _, p in j.crew do if Crafting.working(j, p) then at = true end end
+			if not at then break end
+			task.wait(2)
+			more -= 2
+		end
 		if jobs[j.id] ~= j then return end
 		if next(j.done) == nil then -- nobody touched it: everything goes back on the shelf
 			drop(j, true)
@@ -229,6 +245,14 @@ local function start(p, d)
 	if type(d) ~= "table" or not Players.isUp(p) then return end
 	if type(d.join) == "string" then
 		join(p, d.join)
+		return
+	end
+	if type(d.at) == "string" then -- his hands are at it
+		local j = jobs[d.at]
+		if j and table.find(j.crew, p) then
+			j.hands = j.hands or {}
+			j.hands[p] = os.clock()
+		end
 		return
 	end
 	local phase = State.data.phase

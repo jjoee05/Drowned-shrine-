@@ -508,8 +508,14 @@ return function(ui, job)
 		brace.hit = function() fin(true) end
 		brace.miss = function() fin(false) end
 	end
+	local told, born = os.clock(), os.clock()
 	ui.bin:add(RunService.RenderStepped:Connect(function(dt)
 		dt = math.min(dt, 1 / 20)
+		local now = os.clock()
+		if not over and now - told > 7 and now - math.max(pointer.at or 0, axisAt or 0, p.acted or 0, born) < 14 then -- slow, but here: nobody takes the work away (server/Crafting.working)
+			told = now
+			ui.send("CraftStart", { at = job.jobId })
+		end
 		if V then
 			if running then
 				local inp = gather()
@@ -575,6 +581,7 @@ return function(ui, job)
 		end
 	end
 	function p.action(a)
+		p.acted = os.clock()
 		if a == "Extra" then return p.toggleAssist() end
 		if a == "Alt" and brace then return brace.hit() end
 		if not running then
