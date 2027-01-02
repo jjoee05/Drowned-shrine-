@@ -28,7 +28,7 @@ function Patterns.check(quiet: boolean?): { string }
 	if quiet or D.day <= 1 then return new end -- not on the first day: nobody knows yet what a pattern is
 	for _, id in new do
 		local p = Items.pattern[id]
-		if next(p.learn) then Net.all("Toast", { text = if p.maker then `A new pattern for the wall: {p.name}, by {p.maker}.` else `A new pattern for the wall: {p.name}.`, tone = "good", icon = "wand", pattern = id }) end
+		if next(p.learn) then Net.all("Toast", { text = if p.maker then `A new pattern to carve: {p.name}, by {p.maker}.` else `A new pattern to carve: {p.name}.`, tone = "good", icon = "wand", pattern = id }) end
 	end
 	return new
 end

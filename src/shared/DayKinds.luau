@@ -20,7 +20,7 @@ Kinds.ALARM = {
 	{ want = "weather", from = 2, pip = "The river's up! Fish Steps is just Fish now. They'll all want something against the rain!", line = { "My stairs have fish on them. On purpose, it feels like.", "I came by boat. I live on a hill.", "Rain. I'd like it to stop, or to apologise.", "My hat floated off. It looked happy." } },
 }
 Kinds.PIP = {
-	snow = "SNOW! In Crookwick! Mrs Finney has gone out to look at it in her slippers! There's a heap as high as me in front of your door!",
+	snow = "SNOW! In Crookwick! Mrs Finney has gone out to look at it in her slippers! There's a heap out there as high as me!",
 	fog = "FOG! Thick as porridge! It eats everything you say, you won't hear a WORD from them! Watch their eyes!",
 	opening = "GRAND OPENING! The biggest shop in the Lane! I've told EVERYBODY! They're back past the baker's already!",
 	wedding = "There's a wedding! The pair of them want two wands that MATCH! Look what we've got two of, and don't sell the second one!",
@@ -28,7 +28,7 @@ Kinds.PIP = {
 Kinds.MUFFLED = { "Mmf. Mm-mmf mmf.", "Mmmf? Mmf mmf. MMF.", "Mf mmf mmmf, mf mmf.", "Mmmf. (It goes into the fog, and does not come out.)", "Mm. Mmmf mmf, mm?" }
 Kinds.HELLO = { "Mmf!", "Mmmf mmf.", "Mm? MM!" }
 Kinds.PAIR = {
-	{ hello = "We're getting married at four! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one with the very same {thing}." },
+	{ hello = "We're getting married at eight! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one with the very same {thing}." },
 	{ hello = "I'm the other one.", want = "The same {thing}, please: {what}. I don't mind about the rest. I'm very easy. Ask anybody." },
 	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
 }

@@ -3,7 +3,7 @@ How much of each piece stays: a face more than a coat, for the face is what you 
 import ctypes,subprocess,os,sys,hashlib,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from folk_kin import Body
-KEEP=[('button',1),('apron',.9),('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('sash',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.34),('ladyboots',.34),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
+KEEP=[('button',1),('chain',1),('specs',1),('tassel',.8),('tie_Linen',1),('apron',.9),('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('sash',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.34),('ladyboots',.34),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
 SO='/tmp/folk_lean_%s.so'%hashlib.md5(open(D+'/folk_lean.c','rb').read()).hexdigest()[:10]
 if not os.path.exists(SO): subprocess.check_call(['gcc','-O2','-shared','-fPIC',D+'/folk_lean.c','-o',SO,'-lm'])
 C=ctypes.CDLL(SO);C.lean.restype=ctypes.c_int

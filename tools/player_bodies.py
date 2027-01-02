@@ -5,28 +5,27 @@ import lzma,os,sys,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from folk_kin import Body
 have=lambda w:Body(lzma.open(f'assets/people/{w}.glb.xz').read())
-def white(b):
-    for n,m in b.M.items():
-        if n.startswith('clasp'):
-            c=m['COLOR_0'];g=1 if c.dtype==np.float32 else np.iinfo(c.dtype).max;v=c[:,:3]/g;l=v@[.2126,.7152,.0722];r=np.clip(.72*(l/max(l.mean(),1e-6))**.8,.25,1);c[:,:3]=(r[:,None]*g)
-def grow(b,k): # the clasp is read from across a hall
-    for n,m in b.M.items():
-        if n.startswith('clasp'):
-            p=m['POSITION'].astype(float);c=(p.max(0)+p.min(0))/2;c[2]=p[:,2].max();m['POSITION']=((p-c)*k+c).astype(np.float32)
 def save(b,who):
     g=b.bytes()
     with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=9) as q:q.write(g)
     print(who,sum(len(m['I'])//3 for m in b.M.values()),'triangles',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
-LIST=[('mate1','rafe',(),'#1f4a9a',dict(waist='#4a4238',trousers='#37353a',hair='#4a2f1c',locks='#4a2f1c',brow='#3a2617')),
-      ('mate2','fitch',(),'#a3202c',dict(waist='#3c4438',trousers='#4b3f33',hair='#1f1916',locks='#1f1916',brow='#1b1512')),
-      ('mate3','ben',('apron',),'#1f7046',dict(tunic='#7d6a4c',breeches='#4a3b2c')),
-      ('mate4','posy',('scarf',),'#b0620f',dict(tunic='#5d6a68',breeches='#3a3f45'))]
+# who: whose body, whose shirt and breeches (None = his own), what is taken off, whose boots, cloak, hair, clothes (tools/tailor.py)
+LIST=[('mate1','rafe','ben',('waist','shirt','trousers','cuff','cloak','lining','clasp'),'tam','#1f4a9a','#4a2f1c','#6a5f4e',dict(shirt='#b5a88c',body='#6b4a2a',edge='#2c1c12',neck='#e6dfd0')),
+      ('mate2','jack','ben',('jumper','breeches'),'tam','#a3202c','#a8834c','#5d4a34',dict(shirt='#a99d84',body='#3a2618',kind='Leather',edge='#1d120b',neck='#7c2a22',belt='#54331b',hem=-.50,cutaway=False)),
+      ('mate3','ben',None,('apron',),'tam','#1f7046',None,'#54503c',dict(shirt='#b0a387',body='#8a6a26',edge='#4a3512',neck='#d9d0bd',belt='#3b2415',hem=-.36)),
+      ('mate4','posy',None,('scarf',),'tam','#b0620f','#33201a','#70583c',dict(shirt='#b9ad93',body='#2f4a4c',edge='#16282a',neck='#c9a24a',hem=-.30))]
 if __name__=='__main__':
-    lend=have('rafe')
-    for who,base,off,ink,dye in LIST:
+    import tailor
+    lend=have('rafe');only=sys.argv[1:]
+    for who,base,shirt,off,boots,ink,hair,legs,kit in LIST:
+        if only and who not in only:continue
         b=have(base);b.drop(*off)
-        if not any(n.startswith('cloak') for n in b.M):
-            w=lambda q:q.B['UpperArmL'][0]-q.B['UpperArmR'][0];k=abs(w(b)/w(lend));h=b.B['Chest'][1]/lend.B['Chest'][1]
-            for s in('cloak','lining','clasp'):b.borrow(lend,s,'Chest',scale=(k,h,1.06))
-        for s,c in dye.items():b.paint(s,c,keep=.38 if s=='tunic' else 1.) # a tunic keeps the shade of the apron or scarf that hung over it: most of that is let go
-        b.paint('cloak',ink);b.paint('lining','#2b2622');white(b);grow(b,1.5);save(b,who)
+        if shirt:
+            for s in('tunic','breeches'):b.borrow(have(shirt),s,'Chest' if s=='tunic' else 'Hips')
+        if boots:b.drop('boots');t=have(boots);q=b.B['Hips'][1]/t.B['Hips'][1];b.borrow(t,'vboots','Hips',scale=(q,q,q));top=max(m['POSITION'][:,1].max() for n,m in b.M.items() if n.startswith('vboots'));b.cut('breeches',lambda p:p[:,1]>top-.22) # what is in the boot is not drawn
+        w=lambda q:q.B['UpperArmL'][0]-q.B['UpperArmR'][0];k=abs(w(b)/w(lend));h=b.B['Chest'][1]/lend.B['Chest'][1]
+        for s in('cloak','lining','clasp'):b.borrow(lend,s,'Chest',scale=(k,h,1.06))
+        tailor.iron(b,'breeches',9);b.paint('breeches',legs,keep=.5);b.paint('cloak',ink);b.paint('lining','#2b2622')
+        if hair:
+            for s in('hair','locks','brow'):b.paint(s,hair)
+        tailor.outfit(b,**kit);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)

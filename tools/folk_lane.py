@@ -17,12 +17,21 @@ def whole(who,pose,root):
         if 'TEXCOORD_0' in a and kd in SHEET: o['u']=acc(a['TEXCOORD_0'])[ix].ravel().astype(float).round(4).tolist();o['sheet']=SHEET[kd]
         out.append(o)
     return out
+def broom(pose,root): # as client/Anim/folk_broom lays it between two hands; the model from build/geo
+    lo,hi=(root@cf(pose['GripR']))[:3,3],(root@cf(pose['GripL']))[:3,3];up=hi-lo;up/=np.linalg.norm(up)
+    if up[1]<.5: up[1]=.5;up/=np.linalg.norm(up)
+    o=lo-up*((lo[1]-root[1,3]-.02)/up[1]);x=-np.cross(up,-root[:3,2]);x/=np.linalg.norm(x);z=np.cross(x,up);R=np.stack([x,up,z],1);out=[]
+    for q in json.load(open('build/geo/broom.json'))['pieces']:
+        p=np.array(q['p'],float).reshape(-1,3)+q['pos'];p=p*.94@R.T+o;T_=p.reshape(-1,3,3);n=np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);h=q['color'].lstrip('#');c=[(int(h[i:i+2],16)/255)**2.2*.7 for i in(0,2,4)]
+        out.append(dict(p=p.ravel().round(4).tolist(),n=np.repeat(n,3,0).ravel().round(3).tolist(),c=c*len(p),kind='Wood',piece=q['id']))
+    return out
 ims=[];W,H=map(int,WH.split('x'))
 for k,sc in enumerate(json.load(open(A[0]))):
     m=json.load(open(f"build/maps/{sc['map']}.json"));mk={x['name']:x['cf'] for x in m['markers']};at=lambda v:np.array(mk[v][:3] if isinstance(v,str) else v,float)
     q=[dict(who=p['who'],anim=p.get('anim','idle'),times=[p.get('t',2.0)],seed=i+3,attrs=p.get('attrs',{}),look=p.get('look')) for i,p in enumerate(sc['people'])];q=[{a:b for a,b in x.items() if b is not None} for x in q];os.makedirs('/tmp/lane',exist_ok=True);json.dump(q,open('/tmp/lane/q.json','w'));subprocess.run([LUNE,'run','tools/folk_pose','/tmp/lane/q.json','/tmp/lane/p.json'],check=True);F=json.load(open('/tmp/lane/p.json'));m['beasts']=[]
+    m['beasts']=m.get('beasts') or []
     for p,f in zip(sc['people'],F):
-        o=at(p['at'])+np.array(p.get('off',[0,0,0]));g=p.get('face');g=at(g) if isinstance(g,str) else np.array([g[0],0,g[1]],float);d=g-o;d[1]=0;d/=np.linalg.norm(d);R=np.eye(4);R[:3,2]=-d;R[:3,1]=[0,1,0];R[:3,0]=np.cross([0,1,0],-d);R[:3,3]=o;fr=f[0] if isinstance(f,list) else (f.get('frames') or [f])[0];m['beasts'].append(dict(raw=whole(p['who'],fr,R)))
+        o=at(p['at'])+np.array(p.get('off',[0,0,0]));g=p.get('face');g=at(g) if isinstance(g,str) else np.array([g[0],0,g[1]],float);d=g-o;d[1]=0;d/=np.linalg.norm(d);R=np.eye(4);R[:3,2]=-d;R[:3,1]=[0,1,0];R[:3,0]=np.cross([0,1,0],-d);R[:3,3]=o;fr=f[0] if isinstance(f,list) else (f.get('frames') or [f])[0];m['beasts'].append(dict(raw=whole(p['who'],fr,R)+(broom(fr,R) if p.get('hold')=='broom' else [])))
     name=sc['map']+('9' if sc['map'].startswith(('Area_road','Street')) else '_f');json.dump(m,open(f'build/maps/{name}.json','w'))
     e,t=sc['cam'],sc['at'];r=subprocess.run(['node','tools/render.mjs','map',name,'--light',sc.get('light','game'),'--fov',str(sc.get('fov',60)),'--size',WH,'--shot','f|%f,%f,%f|%f,%f,%f'%(*e,*t)],capture_output=True,text=True);os.remove(f'build/maps/{name}.json')
     im=cv2.imread(f'build/shots/{name}_f.jpg')
