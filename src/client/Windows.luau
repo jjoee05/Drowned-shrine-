@@ -67,11 +67,12 @@ local function bind(map)
 		local list = {}
 		for _, d in map:GetDescendants() do
 			local fill = d:IsA("Light") and d.Parent and (d.Parent.Name == "Fill" or d.Parent.Name == "Evening" or d:IsA("SpotLight") and d.Parent.Name == "Bounce") -- light off the floor and ceiling (world/lib/shop_light): never a shadow, and out like the rest when nobody is in
-			if (fill or d:IsA("PointLight")) and d.Parent and d.Parent:IsA("BasePart") and Plan.indoors(d.Parent.CFrame.Position) then
+			local dusk = fill and d.Parent.Name == "Evening" -- it hangs OVER THE PAVEMENT and shines in: so it was never on this list, and from the street our window was a cold white sheet, the coldest in the Lane (front, 2 Jan)
+			if (fill or d:IsA("PointLight")) and d.Parent and d.Parent:IsA("BasePart") and not d.Parent:GetAttribute("Street") and (dusk or Plan.indoors(d.Parent.CFrame.Position)) then
 				local at = d.Parent.CFrame.Position
 				local flame = false -- those are client/Flames' to write
 				if not fill then for _, f in map:GetDescendants() do if f.Name == "flame" and f:IsA("BasePart") and (f.CFrame.Position - at).Magnitude < 2.5 then flame = true break end end end
-				table.insert(list, { l = d, full = d.Brightness, at = at, flame = flame, fill = fill })
+				table.insert(list, { l = d, full = d.Brightness, at = at, flame = flame, fill = fill, dusk = dusk })
 			end
 		end
 		rooms[map] = list
@@ -97,7 +98,7 @@ local function step(dt)
 				if q.l.Shadows ~= (i <= many) then q.l.Shadows = i <= many end
 			end
 		end
-		if inside ~= was then for _, q in list do if not q.flame then q.l.Brightness = q.full * (if inside then 1 else Plan.outside) end end end
+		if inside ~= was then for _, q in list do if not q.flame then q.l.Brightness = q.full * (if inside then 1 elseif q.dusk then 0 else Plan.outside) end end end
 	end
 	was = inside
 end

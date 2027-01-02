@@ -97,7 +97,7 @@ function S.leaded(kit, cf, W, H, n, o)
 			end
 		end
 	end
-	kit:box(cf * CF(0, H / 2, 0.08), V(W, H, 0.05), "Glass", o.glass or "#b9c8e8", { trans = 0.86, shadow = false, refl = 0.05, name = "Glass" })
+	kit:box(cf * CF(0, H / 2, 0.08), V(W, H, 0.05), "Glass", o.glass or "#ffd9a0", { trans = 0.93, shadow = false, refl = 0.05, name = "Glass" })
 end
 ------------------------------------------------------------------ roofs
 local function course(kit, cf, w, d, cols, seg)
