@@ -361,6 +361,7 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
+	Cast.goal("closing", {}, "Close for the night") -- it is bought: "Buy the shop: 260 coins" stood there through everything that is said on the doorstep
 	D.flags.hook = from -- the chapter that has ended has one more thing to show (alone)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
