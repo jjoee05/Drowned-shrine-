@@ -89,12 +89,13 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	if r then
 		case.look.person = r.id -- the body made for them (PeopleBook)
 		case.regular, case.visit, case.deed, case.mood, case.likes = r.id, visit, r.deed, r.mood, r.likes
-		case.greeting = Regulars.hello(r, visit)
+		local road = stage == 1 or stage == 2 and r.from == 2 -- what the first ones tell is about the wood and the road; in the Lane (stage 2) there is neither
+		case.greeting = Regulars.hello(r, visit, stage)
 		if visit > 1 and num(rng) < 0.34 then
 			if seen.how == "sold" and seen.wand then case.greeting = fill(pick(rng, Remarks.back.sold), { wand = seen.wand })
 			elseif seen.how == "refused" or seen.how == "left" then case.greeting = pick(rng, Remarks.back[seen.how]) end
 		end
-		if stage <= 2 and visit > 1 and num(rng) < 0.3 then case.greeting, case.arrives = r.dark, "dark" end
+		if road and visit > 1 and num(rng) < 0.3 then case.greeting, case.arrives = r.dark, "dark" end
 		table.insert(case.questions, { id = "tale", text = r.ask, answer = Regulars.tale(r, seen.told or 0) })
 		local others = {}
 		for _, l in want.lines do
@@ -102,9 +103,9 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 			if s ~= case.wantLine then table.insert(others, s) end
 		end
 		if #others > 0 then table.insert(case.questions, { id = "for", text = "What's it for, exactly?", answer = pick(rng, others) }) end
-		if case.greeting ~= r.dark and stage <= 2 then table.insert(case.questions, { id = "road", text = "How was the road?", answer = r.dark }) end
+		if case.greeting ~= r.dark and road then table.insert(case.questions, { id = "road", text = "How was the road?", answer = r.dark }) end
 	else
-		case.greeting = fill(pick(rng, cover.greeting), person.vars)
+		case.greeting = fill(pick(rng, Covers.hello(cover.greeting, stage)), person.vars)
 		local qs = shuffle(rng, cover.questions)
 		for i = 1, math.min(#qs, if storyId == "hollow" then 4 elseif stage == 1 then 2 else 3) do
 			table.insert(case.questions, { id = qs[i].id, text = fill(qs[i].text, person.vars), answer = fill(pick(rng, qs[i].honest), person.vars) })

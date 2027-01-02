@@ -5,7 +5,7 @@
 --        save = what HallSaves holds (nil: he has no shop yet)   told = { [id] = true } (kept in save.flags.clerk)   n = how often he has asked today
 --   One thing at a time, the most particular first. He never explains a button: the hall does that. {wand} {shops} {left} {orders} are filled in.
 local Words = {}
-Words.WHO = "fred" -- PeopleBook. Characters: put his own body here
+Words.WHO = "clerk" -- his own body (tools/folk_kin clerk)
 Words.NAME = "The Clerk"
 Words.NEAR, Words.AGAIN = 11, 30
 local function num(x) return if type(x) == "number" and x == x then x else 0 end

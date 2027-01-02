@@ -55,14 +55,20 @@ Remarks.maker = { "Which of you is {maker}? You've got a good pair of hands. Don
 -- the shop as it grows. Road and cart: there is nothing else for miles. Lane: neighbours, rain on the cobbles, other people's windows
 Remarks.stage = {
 	{ "There's nothing out here for miles, and then there's you.", "I thought that somebody had left a lantern on a stump. And then the stump said good evening.", "Is this all of it? I like it. You can see where everything is." },
-	{ "It's got WHEELS! You could just go! You could be anywhere!", "I like the awning. It's the only dry bit of this road.", "You had a stool, last time. Look at you. Look at you with a cart." },
+	{ "It's got WHEELS! You could just go! You could be anywhere!", "It looks at home here, your wagon. Like a duck in a row of dead fish.", "One lit window on the whole Lane, and it's got wheels on." },
 	{ "It's got a door. I shut it behind me, and all the weather stopped.", "There's a bell on it and everything. I went out and came in again.", "It's nice to see a light in this window. It's been dark since I was little." },
 	{ "I wiped my feet. I've never wiped my feet for a shop before.", "You can see that window from the bridge. It lies all the way down the wet cobbles like a carpet.", "There's a whole wall of them! How do you ever choose?" },
 	{ "There's an UPSTAIRS. I'm not going up. I just like that it's there.", "I remember when this was a stool. I tell everybody. They're sick of it.", "I came in to get out of the rain, and I've been looking at the ceiling for ten minutes." },
 	{ "Is that a DRAGON? Is that a dragon, on STRINGS?", "They've come from the coast to see this. I met a family on the steps. They've brought sandwiches.", "I bought my first one off a cart, in a wood, in the dark. Off you. Do you remember? I've still got it." },
 } :: { { string } }
+-- the three carts of the forest road (stage 1): each has its own (Items.roads). Nobody admires a roof that is not there yet
+Remarks.cart = {
+	Remarks.stage[1],
+	{ "You've got a roof! I can stand under it! I'm standing under it!", "It had one plank and a stool, when I heard about it. That's a proper cart.", "I like the cloth. It's the only dry bit of this road." },
+	{ "That's a whole wagon. In a wood. I thought I'd walked too far and come to the fair.", "You could just GO, in that. You could be anywhere by breakfast.", "It's got shelves! Look at them all, stood up like people." },
+} :: { { string } }
 -- the hour: it is always dusk; what changes is how much of it is left
-Remarks.early = { "There's still a bit of gold in it, over the trees. That'll be gone by the time I've paid.", "The lamps are up before the stars. That's the best bit of the day, that.", "You can still see colours. In half an hour it'll all be blue." }
+Remarks.early = { "There's still a bit of gold in the sky. That'll be gone by the time I've paid.", "The lamps are up before the stars. That's the best bit of the day, that.", "You can still see colours. In half an hour it'll all be blue." }
 Remarks.late = { "I can't see the road any more. I can only see your light, and I'm stood in it.", "It's come down dark while I was queueing. I didn't notice. I was looking at the lantern.", "Is it late? It feels late. The puddles have gone black." }
 Remarks.road = { "I came the long way round the puddle. There was a whole sky in it. It seemed a shame.", "Something in the trees stopped walking when I did.", "My breath's smoking. I thought it was the lantern.", "Your light goes a long way under those trees. I saw my own shadow before I saw you." }
 Remarks.lane = { "It's all lamps out there, twice. Once up, and once in the wet.", "Somebody's got their fire lit, over the way. You can see it on the cobbles.", "I like it when it's just rained. The whole Lane looks as if it's been polished for somebody.", "I came by the leech shop. They glow, you know. In the window. When it gets dark." }
@@ -78,7 +84,7 @@ Remarks.back = {
 Remarks.won = { "Is it TRUE? They say all the lamps went out, and you put them back with your bare hands!", "I was in the ditch. When he came. I saw all of it. I'm telling it better every time.", "My nephew's playing at being you. He's got a stick, and his sister has to be Mr Crake." }
 Remarks.lost = { "I heard. Everybody's heard. He's done it to better people than us, if that's any use. It isn't, is it.", "I've brought my own light, tonight. I thought you might want another one.", "He'll come back, you know. They do. You'll have him next time." }
 -- from the queue, when a wand has gone off in somebody's hand, and when somebody has been made happy
-Remarks.bang = { "I'd like one that doesn't do that, please.", "Stand back. No. Further.", "This is why I let people go in front of me.", "I checked my hat first. Then the rest of me. We're both fine.", "Can I have the next one outside?", "You could feel that one in your teeth." }
+Remarks.bang = { "I'd like one that doesn't do that, please.", "Stand back. No. Further.", "This is why I let people go in front of me.", "I checked my hat first. Then the rest of me. We're both fine.", "Can I have the next one over there, please? And me over here?", "You could feel that one in your teeth." }
 Remarks.joy = { "Oh, look at that FACE.", "I want to feel like that. Can I feel like that?", "I only came for a plain one. Now I don't know.", "Did you see it light? I saw it light.", "That's set me right up, and it isn't even mine.", "Well, don't cry, or I'll start." }
 Remarks.queue = { "Is it moving? It moved. No, that was somebody leaning.", "I was behind him. I'm still behind him. I've got to know the back of that hat very well.", "Stand in the light, love, there's room.", "Careful, there's a puddle there. No, there. That's it. You've found it.", "I only came out for a candle.", "I don't mind waiting. It's warm on this side." }
 
@@ -114,8 +120,8 @@ end
 function Remarks.place(rng: any, o: any): string?
 	local pool: { { string } } = {}
 	if o.fought then table.insert(pool, if o.fought == "won" then Remarks.won else Remarks.lost) end
-	table.insert(pool, Remarks.stage[math.clamp(o.stage or 1, 1, 6)])
-	table.insert(pool, if (o.stage or 1) <= 2 then Remarks.road else Remarks.lane)
+	table.insert(pool, if (o.stage or 1) <= 1 then Remarks.cart[math.clamp(o.cart or 1, 1, 3)] else Remarks.stage[math.clamp(o.stage, 1, 6)])
+	table.insert(pool, if (o.stage or 1) <= 1 then Remarks.road else Remarks.lane) -- the wagon of stage 2 stands in the Lane already: no trees there, and neighbours
 	if (o.late or 0) < 0.35 then table.insert(pool, Remarks.early) elseif (o.late or 0) > 0.6 then
 		table.insert(pool, Remarks.late)
 		if o.outdoors then table.insert(pool, Remarks.squint) end
