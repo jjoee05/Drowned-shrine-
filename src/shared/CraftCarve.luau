@@ -660,7 +660,8 @@ function Dip:picture()
 	local hold = wand * CF(0, 0, -1.12)
 	o.right = { hand = U.settle(CFrame.lookAt(hold.Position, hold.Position + wand.LookVector, (wand * A(0, 0, -roll * 0.7)).YVector * (if (wand * A(0, 0, -roll)).YVector.Z < 0 then -1 else 1)), self.walk.g.wand.w, U.elbowOf(self.cam.Position, U.RS, hold.Position), 0), x = self.walk.g.wand.x }
 	o.arm = V3(2.9, 0.9, -2.4)
-	o.light = { p = mid + V3(0, 0.55, 0.45), color = lerpc(col, WHITE, 0.25), b = 1.9 + (if self.state == "down" and self.h < 0 then 1 elseif self.state == "draw" then 1 + 1.2 * clamp(self.strain, 0, 1) else 0) }
+	local dry = smooth(self.h / 0.3) -- over the pot the wood is lit as wood; the colour of the pot only takes it as it goes in
+	o.light = { p = mid + V3(0, 0.55 + 0.5 * dry, 0.45 + 0.4 * dry), color = lerpc(col, rgb("#fff1dc"), 0.3 + 0.55 * dry), b = 1.9 + (if self.state == "down" and self.h < 0 then 1 elseif self.state == "draw" then 1 + 1.2 * clamp(self.strain, 0, 1) else 0) }
 	return o
 end
 return out

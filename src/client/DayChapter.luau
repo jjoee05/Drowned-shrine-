@@ -31,7 +31,8 @@ local function build(canvas, n) -- n = a chapter, or the id of a legend we have 
 	say(if new then "Put right" else `Chapter {n}`, 0, 48, F.head, 40, C.brassLight, 0)
 	say(q[1], 44, 122, F.title, 104, C.waxCandle, 0.25)
 	say(q[2], 176, 56, F.head, 44, C.waxCandle, 1.0)
-	for i = 1, 7 do -- the seven: as many burn as we have come home from. A new one catches while you look
+	local first = (ClientState.data.day or 2) <= 1 -- in the first minute nobody knows of any legends
+	for i = 1, if first then 0 else 7 do -- the seven: as many burn as we have come home from. A new one catches while you look
 		local on = i <= won
 		local b = Theme.box(root, 650 + (i - 4) * 50, 272, 26, 26, { color = if on then C.lantern else C.dark, corner = 0.5, anchor = { 0.5, 0.5 } })
 		local s = Theme.stroke(b, 3, C.brass, 0)
@@ -40,7 +41,7 @@ local function build(canvas, n) -- n = a chapter, or the id of a legend we have 
 		if s then table.insert(w.fade, { t = s, line = true, from = 1.5 + i * 0.09, trans = 0 }) end
 		if fresh then w.new = b end
 	end
-	say(`{won} of 7 old legends`, 300, 48, F.head, 36, C.brassLight, if new then 2.9 else 2.2)
+	if not first then say(`{won} of 7 old legends`, 300, 48, F.head, 36, C.brassLight, if new then 2.9 else 2.2) end
 	return w
 end
 local function show(w)
@@ -66,6 +67,7 @@ local function show(w)
 	end
 end
 function Chapter.isUp(): boolean return live ~= nil end
+function Chapter.due(): boolean return live ~= nil or #waits > 0 end -- up, or about to be
 function Chapter.now(): any return live and live.n end
 function Chapter.ask(n: any) if Count.CARD[n] or Count.DONE[n] then table.insert(waits, n) calm = 0 end end
 local function step(dt, canvas)

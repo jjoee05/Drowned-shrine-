@@ -216,11 +216,11 @@ local function dress()
 	Economy.clearStock()
 	Economy.refreshStock()
 end
--- THE FIRST STEPS: a new game does not begin behind the counter. One wakes on the forest road, forty steps off, and there is a light between the trees: that is ours
+-- THE FIRST STEPS: a new game does not begin behind the counter. One wakes on the forest road, thirty steps off, past the last lantern post, and there is one light between the trees: that is ours
 local function wake(i: number): CFrame?
 	if D.day ~= 1 or D.phase ~= "Dawn" or D.stage ~= 1 or not Cast.has("WalkA2") then return nil end
 	local from, to = Cast.spot("WalkA2").Position, Cast.spot("Customer").Position
-	local p = from:Lerp(to, 0.17)
+	local p = from:Lerp(to, 0.36)
 	p = Vector3.new(p.X, from.Y, p.Z)
 	local way = (to - p) * Vector3.new(1, 0, 1)
 	p += Vector3.new(-way.Unit.Z, 0, way.Unit.X) * ((i - 1) * 2.4 - 1.2)
@@ -308,6 +308,17 @@ local function seen(came)
 	end
 end
 -- a better cart on the forest road: the same wood, the same pitch, what stands on it is new
+local function benchNews(after: number) -- what the new bench brings, in words, when the other news has been read
+	task.delay(after, function()
+		if D.day <= 1 then -- the first lesson has one thing on the screen at a time: said the day after, when one goes to the bench again
+			while D.day <= 1 do task.wait(2) end
+			task.wait(8)
+		end
+		local Luck = require(Shared.Luck)
+		local say = Luck.NEWS[Luck.level(D)]
+		if say then Cast.toast("bench_news", {}, say, "good", "wand") end
+	end)
+end
 local function newCart()
 	Crafting.stopAll()
 	local cart = Items.cart(D.upgrades)
@@ -331,7 +342,7 @@ local function newCart()
 	task.wait(DayUnveil.DARK - 1.4)
 	seen(came)
 	Save.write()
-	Cast.toast("bench_better", {}, "A better bench: something new to put in a wand, and more luck.", "good", "wand")
+	benchNews(1)
 end
 local function cartDue(): boolean return os.clock() >= tipped and D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
 local function moveHouse()
@@ -365,6 +376,7 @@ local function moveHouse()
 		seen(came)
 	else task.wait(5.6) end
 	Cast.toast("stage" .. to, { shop = Items.stages[to].name }, "{shop}!", "good", "key")
+	benchNews(6)
 	Cast.event("stage" .. to)
 	Patterns.check()
 	Save.write()
@@ -633,6 +645,17 @@ local function dawn()
 			while t < 14 and not (near(15) and t > 2.5) do t += task.wait(0.25) end
 			if Cast.actors.pip then Cast.anim(Cast.actors.pip, "idle") end
 		end
+		if D.flags.knows and Cast.ask(nil, { speaker = "pip", mood = "jolly", auto = 20, default = "show", text = "Hang on. You've done this before, haven't you?", choices = { { id = "show", text = "Show me again." }, { id = "skip", text = "I have. Take me to the evening." } } }) == "skip" then
+			-- the lesson is over: two are sold, and the first of them was Ambrose's
+			local wand = WandMath.make({ id = Economy.wandId(), wood = "twig", core = "none", rune = "none", pattern = "twig", scores = { carve = 0.4, core = 0.4, bind = 0.4, flick = 0.4 }, maker = Players.list()[1] and Players.list()[1].DisplayName or "us" })
+			wand.history = (wand.history or "") .. ". Sold to Ambrose Wick on day 1"
+			for k, v in { firstWand = wand, firstMade = true, ambrose_met = true, seen_ambrose_first = true, seen_c1_dawn = true, sold = (D.flags.sold or 0) + 2, skipped = 1 } do D.flags[k] = v end
+			State.patch({ flags = D.flags })
+			Economy.coins(28)
+			Patterns.check(true)
+			Cast.leave("pip")
+			return
+		end
 		onHisWay((Customers.today or {})[1], 1)
 		task.spawn(Cast.event, "Dawn")
 		local t = 0
@@ -671,6 +694,7 @@ local function dawn()
 end
 -- ── the day ────────────────────────────────────────────────────────────────────────────────────────────────
 local function day()
+	if first() and D.flags.skipped then return end
 	Game.setPhase("Day")
 	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
 	local kind = D.dayKind
@@ -728,7 +752,9 @@ local function day()
 end
 local function closingGoal()
 	local g = DayGoal.next(D)
-	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else
+	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins")
+	elseif g and g.goal and not g.found and g.afford then Cast.goal("grow_first", {}, g.goal) -- the money is there, and there is nothing to press: say what is missing
+	else
 		local x = treat() -- the money is there to be spent, also when the shop has all its floors
 		if x then Cast.goal("grow", { say = x.say, coins = x.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
 	end
@@ -762,7 +788,7 @@ local function firstEvening()
 		State.patch({ tut = "spell" })
 		Cast.goal("tut_look", {}, "")
 		task.wait(1.5)
-		require("./DayFirstSpell").run() -- and the road before it is dark
+		if not D.flags.skipped then require("./DayFirstSpell").run() end -- and the road before it is dark
 		State.patch({ tut = "night" })
 		task.wait(1.5)
 		return "go"
@@ -1019,6 +1045,7 @@ local function begin()
 	if fresh then
 		if loadedSave then Save.archive(loadedSave) end
 		Economy.fresh()
+		if loadedSave and ((loadedSave.day or 0) >= 2 or (loadedSave.flags or {}).knows) then D.flags.knows = true end -- he has had a shop before: Pip asks whether he wants to be shown
 		Patterns.check(true)
 	else
 		Economy.restore(loadedSave)

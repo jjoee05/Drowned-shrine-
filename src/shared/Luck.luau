@@ -93,6 +93,16 @@ Luck.TASK = {
 	handle = { { "cord", 1 }, { "bare", 2 }, { "resin", 3 }, { "brass", 4 }, { "carved", 5 } }, -- bare = the rune is burnt in, or poured in silver from bench 6
 	rune = { { "spark", 1 }, { "leaf", 1 }, { "grin", 2 }, { "clover", 2 }, { "mending", 3 }, { "needle", 3 }, { "moon", 4 }, { "crown", 5 } },
 }
+-- what each bench brings, said once when one gets there (server/Game: a new cart, a new shop). Keep in step with TASK and Play.BENCH
+Luck.NEWS = {
+	[2] = "New at the bench: a troll's whisker, and an iron to burn the rune in. And more luck.",
+	[3] = "New at the bench: unicorn hair, and a grip of resin. And more luck.",
+	[4] = "New at the bench: a serpent's scale, and a collar for the grip. And more luck.",
+	[5] = "New at the bench: a phoenix feather, and a carved grip. And more luck.",
+	[6] = "New at the bench: a dragon's string, and silver to pour in the rune. And more luck.",
+	[7] = "New at the bench: the strings of two more dragons. And far more luck.",
+	[8] = "The best bench there is. Nothing in the world gives more luck.",
+}
 function Luck.task(data, rng, last)
 	local level = Luck.level(data)
 	last = last or {}
