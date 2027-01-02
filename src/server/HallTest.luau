@@ -153,7 +153,7 @@ function T.next(p): string?
 	if Table.seated(Players.uid(p)) then Table.rise(p) end
 	local Duel = require("./HallDuel")
 	if Duel.busy(p) then Duel.leave(p) end -- or the next round fetched him back from wherever he had gone
-	Net.fire(p, "Board", false)
+	require("./HallBoard").shut(p)
 	for _ = 1, #T.ROUND do
 		T.nth = T.nth % #T.ROUND + 1
 		local q = T.ROUND[T.nth]
@@ -195,7 +195,7 @@ function T.home(p)
 	Room.away({ p })
 	local code, sent = Link.shop(p), false
 	if code then sent = Link.send(code, { p }) end
-	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) end
+	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) require("./Cast").toast("hall_say", {}, "The carriage did not come. Open TEST and press Go home again.", "bad", "bell", { p }) end -- the card is shut by now: said in the hall too
 	task.delay(if sent then 25 else 0, function() T.going = false end)
 end
 -- YOUR OWN carriage, when you are alone: Oswin asks for a seat, gets ready, and gets out again as you drive. A stand-in (server/HallMates) is no Player: he can never be sent to another server, whoever invited him

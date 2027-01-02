@@ -319,6 +319,13 @@ if process.env.TEST then
 		end, 10 }) elseif DO[i] then table.insert(WALK, { "do" .. i, use(DO[i]), 10 }) end
 		if i == 5 then table.insert(WALK, { "fight", function() end, 26 }) end
 	end
+	if process.env.HOST then -- HOST=1: his own carriage, and a seat in hers
+		local function first_(n) return function() for _, g in W.playerGui._ch do for _, d in g:GetDescendants() do if string.sub(d.Name, 1, #n) == n and d._c == "TextButton" then W.ev(d, "Activated"):Fire() return end end end table.insert(W.errors, "no button " .. n) end end
+		WALK = {
+			{ "in", function() end, 30 }, { "n1", card("next"), 6 }, { "n2", card("next"), 6 }, { "board", use("Who needs a hand"), 8 }, { "call", first_("Call"), 8 }, { "asks", function() end, 26 },
+			{ "take", first_("Take_"), 24 }, { "off", first_("Leave"), 10 }, { "ask", first_("Ask_"), 20 }, { "ready", first_("Ready"), 10 }, { "ride", function() end, 24 }, { "back", function() end, 40 }, { "home", card("home"), 12 },
+		}
+	end
 	for _, q in string.split(process.env.USE or "", ",") do if q ~= "" then table.insert(WALK, { "use" .. #WALK, if string.sub(q, 1, 1) == "@" then tap(string.sub(q, 2)) else use(q), 12 }) end end
 end
 local function walk()

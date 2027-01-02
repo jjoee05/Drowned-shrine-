@@ -61,8 +61,10 @@ function Card.start()
 		tab.AnchorPoint, tab.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.42, 0)
 		local key = Theme.text(tab, "D-pad left", -20, 104, 144, 34, { font = F.body, size = 24, color = C.cream, align = "c", v = "m", stroke = 2, strokeColor = C.shadow })
 		key.Visible = Theme.device() == "gamepad"
+		local function page() local UI = require(script.Parent.UI) return UI.current ~= nil end -- on a page the D-pad steers, and the tab would lie over it
+		task.spawn(function() while gui.Parent do tab.Visible = open or not page() task.wait(0.15) end end)
 		UIS.InputBegan:Connect(function(input)
-			if input.KeyCode == Enum.KeyCode.DPadLeft or input.KeyCode == Enum.KeyCode.F8 then show(not open) elseif open and input.KeyCode == Enum.KeyCode.ButtonB then show(false) end
+			if (input.KeyCode == Enum.KeyCode.DPadLeft and (open or not page())) or input.KeyCode == Enum.KeyCode.F8 then show(not open) elseif open and input.KeyCode == Enum.KeyCode.ButtonB then show(false) end
 		end)
 		Net.on("HallTest", function(d) if type(d) == "table" and type(d.say) == "string" then said.Text = d.say end end)
 	end

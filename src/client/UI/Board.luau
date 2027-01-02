@@ -58,15 +58,19 @@ return function(ui, d)
 		Theme.enable(b, not (s.going or full or s.asked or v.mine))
 	end
 	local none = nil
+	local noneMine = nil -- was I in a carriage when the empty notice was written?
 	local function notices()
 		local seen = {}
 		for i, s in v.shops do seen[s.uid] = true notice(s, i) end
 		for uid, f in notes do if not seen[uid] then f:Destroy() notes[uid], sigs[uid] = nil, nil end end
 		list.CanvasSize = UDim2.fromOffset(0, math.ceil(#v.shops / 2) * (NH + 20) + 10)
+		local mine = v.mine ~= nil
+		if none and noneMine ~= mine then none.Parent:Destroy() none = nil end
 		if #v.shops == 0 and not none then
+			noneMine = mine
 			none = Theme.parchment(wood, 255, 330, 700, 300, { tone = "old", seed = 12, mug = false, stain = false, z = 5 })
-			text(none, "Nobody is going out yet.", 30, 50, 640, 80, { font = F.title, size = 50, color = hex("#3a2614"), align = "c", v = "m", z = 7 })
-			text(none, "Call your carriage: your name goes up here, and others can ask to come along.", 50, 140, 600, 110, { font = F.body, size = 33, color = hex("#5a3d22"), align = "c", wrap = true, z = 7 })
+			text(none, if mine then "No other carriage tonight." else "Nobody is going out yet.", 30, 50, 640, 80, { font = F.title, size = 50, color = hex("#3a2614"), align = "c", v = "m", z = 7 })
+			text(none, if mine then "You have your seat. When everybody is ready, it drives." else "Call your carriage: your name goes up here, and others can ask to come along.", 50, 140, 600, 110, { font = F.body, size = 33, color = hex("#5a3d22"), align = "c", wrap = true, z = 7 })
 		elseif #v.shops > 0 and none then none.Parent:Destroy() none = nil end
 	end
 	local go, goText = nil, nil
