@@ -81,12 +81,14 @@ return function(ui, d)
 			-- the thirteen: as they are found, the lamp is lit and the name is written in. One column, as big as the slip allows
 			text(slipBox, `The dead shops: {Makers.lit(D().flags)} of 13 lamps lit`, 34, 160, 344, 76, { font = F.hand, size = 35, color = C.inkRed, v = "m", scaled = true, min = 24, z = 3 })
 			local m = D().flags and D().flags.makers or {}
+			local lit = false -- THE LAMPLIGHTER, carried by anybody: what hangs under each sign that is still dark
+			for _, q in D().players or {} do local w = q.wandId and D().wands and D().wands[q.wandId] if w and w.pattern == "lamp" then lit = true end end
 			for i, e in Makers.LIST do
 				local y = 240 + (i - 1) * 50
 				local on = m["m" .. i] ~= nil
 				if on then box(slipBox, 32, y + 7, 36, 36, { color = C.lantern, trans = 0.6, corner = 0.5, z = 2 }) end
 				box(slipBox, 38, y + 13, 24, 24, { color = if on then C.lantern else Theme.hex("#8d7a5c"), corner = 0.5, stroke = 2, strokeColor = INK, z = 3, trans = if on then 0 else 0.6 })
-				text(slipBox, if on then e.sign else "?", 84, y, 294, 50, { font = F.hand, size = 42, color = if on then INK else C.inkFaint, v = "m", scaled = true, min = 30, z = 3, name = "Maker" .. i })
+				text(slipBox, if on then e.sign elseif lit then e.left .. "?" else "?", 84, y, 294, 50, { font = F.hand, size = 42, color = if on then INK else C.inkFaint, v = "m", scaled = true, min = 30, z = 3, name = "Maker" .. i })
 			end
 			return
 		end
@@ -200,7 +202,7 @@ return function(ui, d)
 					line(f, 0, 0, 0, -34, 4, Theme.hex("#4a4038"), { z = 8, round = true })
 					box(f, 0, -44, 30, 30, { anchor = { 0.5, 0.5 }, grad = { Theme.shade(col, 1.5), col, Theme.shade(col, 0.55) }, gradRot = 60, corner = 0.5, stroke = 2, strokeColor = Theme.shade(col, 0.35), z = 9, name = "Head" })
 					box(f, -5, -49, 8, 8, { anchor = { 0.5, 0.5 }, color = C.white, trans = 0.35, corner = 0.5, z = 10 })
-					local tag = text(f, if me then "You are here" else pl.DisplayName, if q.id == "road" then -250 else -110, if q.id == "road" then -58 else -98, 220, 36, { font = F.handBold, size = if touch then 34 else 29, color = C.inkRed, align = if q.id == "road" then "r" else "c" -- on the road the oak's name stands over the pin: ours goes beside it
+					local tag = text(f, if me then "You are here" else pl.DisplayName, if q.id == "road" then -176 else -110, if q.id == "road" then 84 else -98, 220, 36, { font = F.handBold, size = if touch then 34 else 29, color = C.inkRed, align = "c" -- on the road the oak's name stands over the pin: ours goes beside it
 					, v = "m", scaled = true, min = 20, z = 10 })
 					pin = { f = f, tag = tag }
 					pins[pl] = pin
