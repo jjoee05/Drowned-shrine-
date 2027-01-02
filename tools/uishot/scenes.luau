@@ -366,6 +366,7 @@ L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge
 	H.subtitle("Mother Tansy", "Stand on the side it isn't falling. That's the whole of forestry.", 6)
 	W.step(1)
 end)
+L.hudwalk = hud(closing({ phase = "Day", day = 2, stage = 1, objective = "Serve the next customer" }), function(W) W.require("src/client/Hud.luau").errand({ text = "You are out for a walk, at the Falling Oak.", button = "Back to the cart", on = function() end }) W.step(3) end)
 L.hudhurt = hud(closing({ phase = "Night", day = 9, objective = "Get to the bell", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 24, maxHp = 100, down = false, where = "Area_church" }, ["2"] = { name = "Marlow", coat = 2, ready = false, hp = 60, maxHp = 100, down = false, where = "Area_church" } } }), function(W, H)
 	H.hurt(26)
 	W.step(0.15)

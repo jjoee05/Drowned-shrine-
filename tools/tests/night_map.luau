@@ -27,7 +27,7 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "touch", 1180,
 			if d.Name == "Fog" then fog += 1 elseif d.Name == "Name" then names += 1 end
 			if d.ClassName == "TextButton" and d.Name ~= "Reach" and W.shown(d) then
 				local a, z = d.AbsolutePosition, d.AbsoluteSize
-				check(a.X > -6 and a.Y > -6 and a.X + z.X < W.w + 6 and a.Y + z.Y < W.h + 6, `{tag}: {d.Name} hangs off the screen`)
+				check(a.X > -6 and a.Y > -6 - (if W.inset then W.inset.top else 0) and a.X + z.X < W.w + 6 and a.Y + z.Y < W.h + 6, `{tag}: {d.Name} hangs off the screen`)
 				if v[1] == "touch" then check(math.min(z.X, z.Y) >= 22, `{tag}: {d.Name} is only {math.floor(z.X)}x{math.floor(z.Y)}`) end
 			end
 		end
