@@ -1,5 +1,5 @@
 --!nonstrict
--- A WAND IS MADE IN YOUR OWN HANDS. Owner: next chat. Map: world/Workroom.luau (loaded by server/InspectStage). Choreography: Shared/CraftWalk (pure). Panels: UI/CraftWalkView (the four games), UI/Bench (the order of things).
+-- A WAND IS MADE IN YOUR OWN HANDS. Owner: next chat. Map: world/Workcart.luau on the road, world/Workroom.luau in a shop (Shared/WorkPlace says which; loaded by server/InspectStage). Choreography: Shared/CraftWalk (pure). Panels: UI/CraftWalkView (the four games), UI/Bench (the order of things).
 -- One long bench, four stations. The eye, both hands, the knife, the plume and the iron all come from CraftWalk at one time T; the hand games move T on as the player works, and between them the eye walks to the next station.
 --   CraftStage.open(job) → bool    job = { wood, core, rune, handle, pattern, id }      false = no room, no hands or no wand to show: the bench then uses its old pictures
 --   CraftStage.go(id)              the station of "carve" | "core" | "bind" | "flick": walks there if it is the next one, else cuts to it
@@ -36,12 +36,14 @@ local HOT, WARM = Color3.fromHex("#ffb04a"), Color3.fromHex("#ff5a14")
 local HEAT = { face = 1, head = 0.8, rim = 0.9, back = 0.7, plate = 0.74, heat1 = 0.7, heat2 = 0.66, heat3 = 0.5, heat4 = 0.34, heat5 = 0.2, heat6 = 0.1, heat7 = 0.04 } -- from the face up to the handle
 
 local function map()
-	local m = workspace:FindFirstChild("Workroom")
+	local CS = opt("ClientState")
+	local m = require(Shared.WorkPlace).find(workspace, CS and CS.data) -- the cart or the shop: where it is truly made
 	local marks = m and m:FindFirstChild("Markers")
 	if marks and marks:FindFirstChild("Origin") and marks:FindFirstChild("WandRest") then return m, marks end
 	return nil
 end
 function Stage.isOpen() return st ~= nil end
+function Stage.map() return st and st.map end -- the place this wand is made in
 function Stage.time() return st and st.t end
 
 -- one set of parts that share a frame. It is moved, shown and hidden as a whole, and only touched when something changes

@@ -6,10 +6,10 @@ local Stub, scenes = require("../uishot/stub"), require("../uishot/scenes")
 local Bots = require("./play_bots")
 local fails = 0
 local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) end end
-local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
+local map = require("../../world/" .. (require("@lune/process").env.PLACE or "Workroom"))(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "HandBones", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "WorkPlace", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "HandBones", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -23,7 +23,7 @@ local function run(o)
 	local Shared = setmetatable({}, { __index = function(_, n) return { __name = n } end })
 	local conns = {}
 	local RunS = { RenderStepped = { Connect = function(_, f) conns[f] = true return { Disconnect = function() conns[f] = nil end } end }, BindToRenderStep = function(_, _, _, f) conns.step = f conns[f] = true end, UnbindFromRenderStep = function() if conns.step then conns[conns.step] = nil conns.step = nil end end }
-	local ws = { FindFirstChild = function(_, n) return if n == "Workroom" and not o.none then map else nil end, BulkMoveTo = function(_, ps, cfs)
+	local ws = { FindFirstChild = function(_, n) return if n == (require("@lune/process").env.PLACE or "Workroom") and not o.none then map else nil end, BulkMoveTo = function(_, ps, cfs)
 		moved += #ps
 		for i, q in ps do
 			local c = cfs[i]
@@ -53,6 +53,7 @@ local function run(o)
 		script = { Parent = { BeastRig = { __name = "BeastRig" }, FindFirstChild = function(_, n) return { __name = n } end } },
 		require = function(q)
 			if type(q) == "string" then return shared((string.gsub(q, "^%./", ""))) end
+			if q.__name == "ClientState" then return { data = { stage = 1 } } end
 			if q.__name == "Camera" then return { setUIMode = function() end, shake = function() end, cutscene = function(f) cam = f locked += 1 end, release = function() cam = nil locked -= 1 end } end
 			if q.__name == "BeastRig" then -- the skinned hand (people/hands.py): a stand-in that counts, and looks at the half bones
 				return { made = function(n) return n == "hand_right" or n == "hand_left" end, new = function(n, look)
