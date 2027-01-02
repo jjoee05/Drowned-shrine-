@@ -28,7 +28,7 @@ def broom(pose,root): # as client/Anim/folk_broom lays it between two hands; the
 ims=[];W,H=map(int,WH.split('x'))
 for k,sc in enumerate(json.load(open(A[0]))):
     m=json.load(open(f"build/maps/{sc['map']}.json"));mk={x['name']:x['cf'] for x in m['markers']};at=lambda v:np.array(mk[v][:3] if isinstance(v,str) else v,float)
-    q=[dict(who=p['who'],anim=p.get('anim','idle'),times=[p.get('t',2.0)],seed=i+3,attrs=p.get('attrs',{}),look=p.get('look')) for i,p in enumerate(sc['people'])];q=[{a:b for a,b in x.items() if b is not None} for x in q];os.makedirs('/tmp/lane',exist_ok=True);json.dump(q,open('/tmp/lane/q.json','w'));subprocess.run([LUNE,'run','tools/folk_pose','/tmp/lane/q.json','/tmp/lane/p.json'],check=True);F=json.load(open('/tmp/lane/p.json'));m['beasts']=[]
+    q=[dict(who=p['who'],anim=p.get('anim','idle'),times=[p.get('t',2.0)],seed=i+3,attrs=p.get('attrs',{}),look=p.get('look'),aim=p.get('aim')) for i,p in enumerate(sc['people'])];q=[{a:b for a,b in x.items() if b is not None} for x in q];os.makedirs('/tmp/lane',exist_ok=True);json.dump(q,open('/tmp/lane/q.json','w'));subprocess.run([LUNE,'run','tools/folk_pose','/tmp/lane/q.json','/tmp/lane/p.json'],check=True);F=json.load(open('/tmp/lane/p.json'));m['beasts']=[]
     m['beasts']=m.get('beasts') or []
     for p,f in zip(sc['people'],F):
         o=at(p['at'])+np.array(p.get('off',[0,0,0]));g=p.get('face');g=at(g) if isinstance(g,str) else np.array([g[0],0,g[1]],float);d=g-o;d[1]=0;d/=np.linalg.norm(d);R=np.eye(4);R[:3,2]=-d;R[:3,1]=[0,1,0];R[:3,0]=np.cross([0,1,0],-d);R[:3,3]=o;fr=f[0] if isinstance(f,list) else (f.get('frames') or [f])[0];m['beasts'].append(dict(raw=whole(p['who'],fr,R)+(broom(fr,R) if p.get('hold')=='broom' else [])))
