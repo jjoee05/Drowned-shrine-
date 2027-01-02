@@ -29,9 +29,13 @@ local function seal(p) -- what his own screen and everybody's lockets read (clie
 	local n = rankOf(Players.uid(p))
 	if n and p:GetAttribute("Rank") ~= n then p:SetAttribute("Rank", n) end
 end
+local function shields(p) -- the thirteen over the fire: lit for whoever has found those shops (front's)
+	local m, s = Shared:FindFirstChild("HallShields"), Saves.saveOf(Players.uid(p))
+	if m and s then local ok, w = pcall(function() return require(m).word(s.flags or {}) end) if ok then p:SetAttribute("Makers", w) end end
+end
 local function enter(p)
 	if Room.gone[p] then return end
-	if Saves.open(p) and p.Parent and not Room.gone[p] then seal(p) Cases.take(p) else Cases.refresh(true) end
+	if Saves.open(p) and p.Parent and not Room.gone[p] then seal(p) shields(p) Cases.take(p) else Cases.refresh(true) end
 end
 local function leave(p)
 	Table.rise(p)

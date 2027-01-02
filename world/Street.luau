@@ -203,23 +203,23 @@ return function(Kit)
 	------------------------------------------------ west end: the Guildhall and the clock tower
 	do
 		local g = CF(-99, 0, -17) * A(0, -90, 0) -- front looks to +X
-		box(g * CF(0, 13, 8), V(44, 27, 15), "Limestone", "#8f8778")
+		-- the wall is in four, for the hall's door and the porch behind it (front chat, 2 Jan 2027: lib/hall_door)
+		for _, s in { -1, 1 } do box(g * CF(s * 13.8, 13, 8), V(16.4, 27, 15), "Limestone", "#8f8778") end
+		box(g * CF(0, 20.4, 8), V(11.2, 12.2, 15), "Limestone", "#8f8778") box(g * CF(0, 6.9, 12.7), V(11.2, 14.8, 5.6), "Limestone", "#8f8778")
 		for i = 0, 3 do box(g * CF(0, 0.3 + i * 0.6 - 0.3, -4.5 + i * 1.2), V(17 - i * 1.4, 0.6, 9.6 - i * 2.4), "Limestone", "#a59c8b") end
-		for _, x in { -21, -13.4, -6, 6, 13.4, 21 } do box(g * CF(x, 13, 0.2), V(1.6, 26, 1.6), "Limestone", "#a59c8b") box(g * CF(x, 26, 0), V(2.4, 1.4, 2.4), "Limestone", "#b0a694") box(g * CF(x, 1.4, 0), V(2.3, 2.8, 2.2), "Limestone", "#7d7568") end
-		for _, y in { 12.6, 25.4 } do box(g * CF(0, y, 0), V(44.5, 1, 1.6), "Limestone", "#a59c8b") end
-		box(g * CF(0, 7.6, 0.35), V(8, 11, 0.5), "Wood", "#4a3222") for _, s in { -1, 1 } do for i = 0, 2 do box(g * CF(s * 2, 4.4 + i * 3.1, 0.02), V(3.2, 2.6, 0.2), "Wood", "#6b4830", NC) end kit:ball(g * CF(s * 0.5, 6.4, -0.25), 0.55, "Metal", C.brass, NC) box(g * CF(s * 4.5, 7.6, 0), V(1.1, 11.4, 1.2), "Limestone", "#a59c8b") end
-		box(g * CF(0, 13.6, 0), V(10.4, 1.4, 1.6), "Limestone", "#a59c8b")
-		kit:text(g * CF(0, 15.4, -0.75), V(19, 1.9, 0.3), "GUILD OF WANDMAKERS · CROOKWICK", { back = "#8f8778", color = "#2f2a24", mat = "Limestone", font = "Garamond" })
-		-- the hall is shut: chained door, pale rectangle where a brass plate was (nobody has mentioned this to Inspector Hollow)
-		S.beam(kit, (g * CF(-2, 7.4, -0.5)).Position, (g * CF(2.2, 5.6, -0.5)).Position, 0.24, 0.24, "Metal", "#4a4340", NC) S.beam(kit, (g * CF(-2, 5.4, -0.55)).Position, (g * CF(2.2, 7.6, -0.55)).Position, 0.24, 0.24, "Metal", "#4a4340", NC) box(g * CF(0, 6.5, -0.7), V(1, 1.2, 0.4), "CorrodedMetal", "#5a4a3a", NC)
+		for _, x in { -6, 6 } do box(g * CF(x, 21.4, 0.2), V(1.6, 9.2, 1.6), "Limestone", "#a59c8b") box(g * CF(x, 26, 0), V(2.4, 1.4, 2.4), "Limestone", "#b0a694") end
+		for _, x in { -21, -13.4, 13.4, 21 } do box(g * CF(x, 13, 0.2), V(1.6, 26, 1.6), "Limestone", "#a59c8b") box(g * CF(x, 26, 0), V(2.4, 1.4, 2.4), "Limestone", "#b0a694") box(g * CF(x, 1.4, 0), V(2.3, 2.8, 2.2), "Limestone", "#7d7568") end
+		box(g * CF(0, 25.4, 0), V(44.5, 1, 1.6), "Limestone", "#a59c8b") for _, s in { -1, 1 } do box(g * CF(s * 14, 12.6, 0), V(16.4, 1, 1.6), "Limestone", "#a59c8b") end
+		require("./lib/hall_door").build(kit, Kit, g * CF(0, 2.1, 0)) -- shut and chained until the Guild writes
+		kit:text(g * CF(0, 16.1, -0.75), V(19, 1.9, 0.3), "GUILD OF WANDMAKERS · CROOKWICK", { back = "#8f8778", color = "#2f2a24", mat = "Limestone", font = "Garamond" })
 		for _, x in { -17.2, -9.7, 9.7, 17.2 } do for _, y in { 6.6, 19 } do S.win(kit, g * CF(x, y, -0.05), "a", { lit = x == 17.2 and y == 19, curtain = false }) box(g * CF(x, y + 3, -0.2), V(5, 0.8, 0.9), "Limestone", "#a59c8b", NC) end end
 		S.win(kit, g * CF(0, 19.6, -0.05), "b", { lit = false })
 		for _, s in { -1, 1 } do kit:wedge(g * CF(s * 6, 28.6, 0.6) * A(0, -90 * s, 0), V(2, 5, 12), "Limestone", "#a59c8b") S.beam(kit, (g * CF(s * 12.4, 26.4, -0.4)).Position, (g * CF(0, 31.6, -0.4)).Position, 2.6, 0.8, "Limestone", "#b0a694") end
 		kit:wedge(g * CF(0, 32, 5), V(44, 10, 9.5), "Slate", "#4d5158") kit:wedge(g * CF(0, 32, 13) * A(0, 180, 0), V(44, 10, 7), "Slate", "#4d5158")
 		-- tower
 		local t = g * CF(-9, 0, 9)
-		box(t * CF(0, 34, 0), V(15, 68, 15), "Limestone", "#8a8274")
-		for _, sx in { -1, 1 } do for _, sz in { -1, 1 } do box(t * CF(sx * 7.3, 40, sz * 7.3), V(2, 56, 2), "Limestone", "#a59c8b") kit:post(t * CF(sx * 7.3, 72, sz * 7.3), 1.8, 8, "Limestone", "#a59c8b") kit:ball(t * CF(sx * 7.3, 76.6, sz * 7.3), 1.6, "Metal", C.brass, NC) end end
+		box(t * CF(0, 46, 0), V(15, 44, 15), "Limestone", "#8a8274")
+		for _, sx in { -1, 1 } do for _, sz in { -1, 1 } do box(t * CF(sx * 7.3, 46, sz * 7.3), V(2, 44, 2), "Limestone", "#a59c8b") kit:post(t * CF(sx * 7.3, 72, sz * 7.3), 1.8, 8, "Limestone", "#a59c8b") kit:ball(t * CF(sx * 7.3, 76.6, sz * 7.3), 1.6, "Metal", C.brass, NC) end end
 		for _, y in { 44, 60, 68 } do box(t * CF(0, y, 0), V(17.2, 1.4, 17.2), "Limestone", "#a59c8b") end
 		for _, a in { 0, 90, -90 } do local q = t * A(0, a, 0) kit:prop("shop_clockface", q * CF(0, 52, -7.6), nil, 0.98) for _, x in { -3.4, 0, 3.4 } do box(q * CF(x, 64, -7.5), V(2, 6, 0.3), "Neon", "#8a5a2c", NC) box(q * CF(x, 64, -7.7), V(0.25, 6, 0.2), "Metal", C.iron, NC) end end
 		kit:light(t * CF(0, 52, -14), { color = "#ffd79a", brightness = 1.4, range = 34, name = "StreetLight" })
@@ -227,7 +227,7 @@ return function(Kit)
 		for _, a in { 0, 90, 180, 270 } do kit:wedge(t * A(0, a, 0) * CF(0, 73, -7.2), V(12, 8, 5), "Slate", "#454950", NC) end
 		kit:prop("weather_vane", t * CF(0, 88.4, 0) * A(0, 30, 0), nil, 1.7)
 		box(CF(-84.5, 1.6, -30.2) * A(0, -120, 0), V(4.4, 3.2, 4.4), "Limestone", "#8d877b") box(CF(-84.5, 3.3, -30.2) * A(0, -120, 0), V(4.9, 0.36, 4.9), "Limestone", "#97907f") kit:prop("real_statue", CF(-84.5, 3.45, -30.2) * A(0, -120, 0)) -- the founder: a scanned bronze (Poly Haven gothic_statue, CC0) on a stone plinth kit:solid(CF(-84.5, 5, -30.2), V(4.6, 10, 4.6))
-		S.frame(kit, g * CF(6.4 + 4, 10.6, -0.3), "CLOSED for the afternoon", 3, 1.4) -- fifteen years ago
+		kit:tag("HallClosed", kit:group("HallClosed", function() S.frame(kit, g * CF(6.4 + 4, 10.6, -0.3), "CLOSED for the afternoon", 3, 1.4) end)) -- fifteen years ago
 		for _, z in { 4.7, -38.7 } do box(CF(-97, 14, z), V(6, 28, 9), "Brick", "#6b4f42") end
 	end
 
