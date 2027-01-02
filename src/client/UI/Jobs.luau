@@ -77,7 +77,9 @@ return function(ui, d)
 	local side = Theme.slate(root, 1240, 20, 592, 640, { seed = 31, tone = "cream", rot = 0.5, z = 3, lift = 14, mug = false })
 	Theme.nail(side, 296, 22, 26, 8)
 	local face = box(side, 0, 0, 592, 640, { name = "Read" })
-	local go = Theme.brassButton(root, 1262, 676, 548, 92, { name = "Go", text = "I'll go", action = nil, color = "green", size = 46, sound = "seal", z = 6, on = function() p.vote() end })
+	local sel, tapped, asked = nil, nil, 0
+	local function mine() return (D().votes or {})[ui.me] end
+	local go = Theme.brassButton(root, 1262, 676, 548, 92, { name = "Go", text = "I'll go", action = nil, color = "green", size = 46, sound = "seal", z = 6, on = function() if sel and mine() == sel then p.wait() else p.vote() end end })
 	-- Tansy, under her lantern
 	local talk = Theme.slate(root, 1240, 818, 592, 172, { seed = 12, tone = "green", rot = -0.5, z = 4, mug = false, stain = false })
 	text(talk, "Mother Tansy", 138, 8, 420, 38, { font = F.head, size = 32, color = hex("#4c5a24"), v = "m" })
@@ -101,7 +103,6 @@ return function(ui, d)
 			p.voice = ok and v or nil
 		end
 	end
-	local sel, tapped = nil, nil
 	local notes = {}
 	local function votesFor(id)
 		local l = {}
@@ -114,7 +115,6 @@ return function(ui, d)
 		table.sort(l, function(a, b) return if a.coat == b.coat then a.uid < b.uid else a.coat < b.coat end)
 		return l
 	end
-	local function mine() return (D().votes or {})[ui.me] end
 	local function seals(parent, l, x, y, size, step)
 		for i, q in l do Theme.waxSeal(parent, x + (i - 1) * step, y, size, { color = Theme.ink[(q.coat - 1) % 4 + 1], letter = string.upper(string.sub(q.name, 1, 1)), seed = i + 2, z = 12, name = "Seal_" .. q.uid }) end
 	end
@@ -152,7 +152,7 @@ return function(ui, d)
 			seals(face, l, 196, 548, 78, 90)
 		end
 		Theme.enable(go, open)
-		Theme.label(go).Text = if not open then "Not yet" elseif mine() == j.id then (if j.id == "rest" then "You're off to bed" else "You're going") elseif j.id == "rest" then "To bed" else "I'll go"
+		Theme.label(go).Text = if not open then "Not yet" elseif mine() == j.id then "Wait, not yet" elseif j.id == "rest" then "To bed" else "I'll go"
 	end
 	local function select(id, quiet)
 		if sel == id then return end
@@ -178,11 +178,19 @@ return function(ui, d)
 			return
 		end
 		if mine() == j.id then return end
+		asked = os.clock()
 		ui.send("ChooseJob", j.id)
 		Theme.sound("seal")
 		local others = false
 		for uid, v in D().votes or {} do if uid ~= ui.me and v ~= j.id then others = true end end
 		tansy(if others then "split" elseif j.id == "rest" then "rest" else "yes")
+	end
+	function p.wait() -- his name off the board again, while the lantern is still here
+		if os.clock() - asked < 0.6 then return end -- the second half of a double tap is not a change of mind
+		asked = os.clock()
+		tapped = nil
+		ui.send("ChooseJob", "wait")
+		Theme.sound("paper")
 	end
 	-- ── the notes on the map ────────────────────────────────────────────────────────────────────────────────
 	local function drawNotes()

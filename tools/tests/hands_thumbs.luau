@@ -6,7 +6,7 @@ local bad, n = 0, 0
 local function ok(c, what) n += 1 if not c then bad += 1 print("FAIL " .. what) end end
 for _, size in { { 844, 390 }, { 667, 375 }, { 1180, 820 } } do
 	local at = size[1] .. ": "
-	local W = Stub.new({ w = size[1], h = size[2], device = "touch" })
+	local W = Stub.new({ w = size[1], h = size[2], device = "touch", inset = false })
 	local T = W.require("src/client/Feel/Touch")
 	local log = {}
 	W.services.UserInputService.TouchEnabled = true
