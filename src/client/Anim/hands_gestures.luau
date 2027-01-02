@@ -32,7 +32,11 @@ function A.present(T, c) -- the wand comes up before his chest, upright, tip to 
 	local up = pulse(t, 1.75, 2.1, 2.4, 2.85)
 	local turn = sin((t - 0.45) * 4.6) * pulse(t, 0.45, 0.7, 1.5, 1.75)
 	hand(T, "R", lerp(0.05, -0.04 + 0.12 * up, k), lerp(-1.3, -0.48 + 0.55 * up, k), lerp(-0.1, -0.84 - 0.10 * up, k), 1, 0.3, 0) -- found by trying: with the palm like this the wand stands upright
-	wrist(T, "R", 0.3 * k, (-1.4 + 0.45 * turn) * k, 0.9)
+	if c.m.real then -- a real body: the fist as in the duellist's salute, and the wand is aimed by itself (folk_acts)
+		hand(T, "R", lerp(0.05, -0.30 + 0.16 * up, k), lerp(-1.3, -0.46 + 0.50 * up, k), lerp(-0.1, -0.74 - 0.08 * up, k), 0.9, -0.7, 0.4)
+		wrist(T, "R", 0, 0, 0.9)
+		c.m.aimWand, c.m.wandLag = Vector3.new(0.10 + 0.22 * turn, 1, -0.18 - 0.1 * up), 0.07
+	else wrist(T, "R", 0.3 * k, (-1.4 + 0.45 * turn) * k, 0.9) end
 	if not c.leftBusy then hand(T, "L", lerp(0.05, 0.16, k), lerp(-1.3, -1.02, k), lerp(-0.1, 0.34, k), 0.6, 0, 1) end -- the other one behind his back
 	local look = pulse(t, 0.3, 0.55, 0.95, 1.2) -- at it, then at you
 	T.nrx -= 0.16 * look - 0.12 * up
