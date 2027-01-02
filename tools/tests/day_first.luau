@@ -36,6 +36,25 @@ for _, seed in { 3, 5, 8 } do
 	check(before > 0, "nobody was ever seen waiting at the edge of the light")
 	check((D.flags.sold or 0) >= 2, "not two sold")
 end
+-- who has had a shop before is asked, and can go straight to the evening; who says nothing is shown
+for _, answer in { "skip", "show" } do
+	local S = Mock.new({ seed = 6, modules = Bots.missions(nil, 0.85), quiet = true })
+	S.boot()
+	local M = function(k) return S.require("src/" .. k .. ".luau") end
+	local D, Cast = M("server/State").data, M("server/Cast")
+	local ask, asked = Cast.ask, 0
+	Cast.ask = function(p, q) if q.speaker == "pip" and q.choices and q.choices[2] and q.choices[2].id == "skip" then asked += 1 S.task.wait(1) return answer end return ask(p, q) end
+	local fresh = M("server/Economy").fresh
+	M("server/Economy").fresh = function(...) local r = fresh(...) D.flags.knows = true return r end
+	Bots.add(S, Bots.team(), "Ada", { skill = 0.8 })
+	local t, made = 0, false
+	while D.phase ~= "Night" and t < 900 do S.run(0.25) t += 0.25 made = made or not not M("server/Crafting").busy() end
+	print(`asked by Pip, answer "{answer}": the night comes after {t} s`)
+	check(asked == 1 and D.phase == "Night" and D.flags.firstWand ~= nil and (D.flags.sold or 0) >= 2 and D.upgrades.cart2, "the evening is not as it should be after " .. answer)
+	check(made == (answer == "show"), "the bench, after " .. answer)
+	check(answer == "show" or t < 75, "skipping takes " .. t .. " s")
+	check(#S.problems == 0, tostring(S.problems[1]))
+end
 -- the first spell: four dead lanterns on the evening of the first day, lit by us, or by themselves if we only stand there
 for _, hit in { true, false } do
 	local S = Mock.new({ seed = 4, modules = Bots.missions(nil, 0.85), quiet = true })
