@@ -44,7 +44,13 @@ def neckline(b): # the opening for the head was torn like paper: a knitted or se
     T=I.reshape(-1,3);f=np.cross(Q[T[:,1]]-Q[T[:,0]],Q[T[:,2]]-Q[T[:,0]]);bad=(f*nn[T].mean(1)).sum(1)<0;T=T.copy();T[bad]=T[bad][:,::-1];m2['I']=T.ravel().astype(np.uint32)
     if 'TEXCOORD_0' in m2 and m2['TEXCOORD_0'].dtype==np.float32: m2['TEXCOORD_0']=np.stack([np.arctan2(Q[:,0]-c[0],Q[:,2]-c[1])*.3/.5,Q[:,1]/.5],1).astype(np.float32)
     return True
-OWN=dict(mags=lambda b:ribbon(b),hob=lambda b:nose(b,.055,.055))
+def air(b,o=.045): # the sleeve came through the cape in two dark slits where the arm bends
+    for n,m in b.M.items():
+        if not n.startswith('shawl'): continue
+        P=m['POSITION'].astype(float);N=m['NORMAL'][:,:3].astype(float);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();A=np.zeros((len(u),3));np.add.at(A,k,N);A/=np.maximum(np.linalg.norm(A,axis=1,keepdims=True),1e-9)
+        m['POSITION']=(P+A[k]*(o*ss(.42,.66,np.abs(P[:,0])))[:,None]).astype(np.float32)
+    return True
+OWN=dict(tansy=lambda b:air(b),mags=lambda b:ribbon(b),hob=lambda b:nose(b,.055,.055))
 if __name__=='__main__':
     for w in sys.argv[1:] or re.findall(r'^\t(\w+) = \{ age',open('src/shared/PeopleWay.luau').read(),re.M):
         p=f'assets/people/{w}.glb.xz';b=Body(lzma.open(p).read());g=b.j.setdefault('asset',{}).get('generator','')

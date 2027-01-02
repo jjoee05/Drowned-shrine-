@@ -3,7 +3,7 @@
 local fs, luau, R, process, task = require("@lune/fs"), require("@lune/luau"), require("@lune/roblox"), require("@lune/process"), require("@lune/task")
 local bad = 0
 local function check(ok, m) if not ok then bad += 1 print("FAIL " .. m) end end
-local function run(limit, leaf, paint)
+local function run(limit, leaf, paint, hand)
 	local alive, mem, peak = 0, 0, 0
 	local function image(n)
 		if limit and mem + n * n * 4 > limit then return nil end
@@ -25,7 +25,7 @@ local function run(limit, leaf, paint)
 	local Set, ids = require("../../src/shared/MaterialSet"), if leaf then { wild_sprays_c = 1, wild_sprays_n = 2, wild_sprays_r = 3, wild_sprays_a = 4 } elseif paint == "moss" then { wild_moss_c = 1, wild_moss_n = 2, wild_moss_r = 3 } elseif paint then { town_paint_c = 1, town_paint_n = 2, town_paint_r = 3 } else { wood_c = 1, wood_n = 2, wood_r = 3 }
 	local level = 0
 	local mods = { MaterialSet = Set, SheetTone = require("../../src/shared/SheetTone"), gen = { AssetIds = { textures = ids } } }
-	local env = { game = { GetService = function(_, n) return n == "AssetService" and AS or n == "ReplicatedStorage" and { WaitForChild = function() return mods end } or { GetAttribute = function() return level end, TouchEnabled = false, IsTenFootInterface = function() return true end, Heartbeat = sig } end }, workspace = ws, Content = Content, Vector2 = R.Vector2, buffer = buffer, Vector3 = R.Vector3, Color3 = R.Color3, Enum = setmetatable({ AlphaMode = { Transparency = 2 }, ImageCombineType = { Overwrite = 1 } }, { __index = R.Enum }), Instance = { new = function() return setmetatable({}, { __newindex = function(t, k, v) rawset(t, k, v) if k == "Parent" and type(v) == "table" then v.face = t end end }) end }, task = { spawn = function(f) f() end, wait = function() end }, warn = function(...) print("warn", ...) end }
+	local env = { game = { GetService = function(_, n) return n == "AssetService" and AS or n == "ReplicatedStorage" and { WaitForChild = function() return mods end } or { GetAttribute = function() return level end, TouchEnabled = hand == true, IsTenFootInterface = function() return hand ~= true end, Heartbeat = sig } end }, workspace = ws, Content = Content, Vector2 = R.Vector2, buffer = buffer, Vector3 = R.Vector3, Color3 = R.Color3, Enum = setmetatable({ AlphaMode = { Transparency = 2 }, ImageCombineType = { Overwrite = 1 } }, { __index = R.Enum }), Instance = { new = function() return setmetatable({}, { __newindex = function(t, k, v) rawset(t, k, v) if k == "Parent" and type(v) == "table" then v.face = t end end }) end }, task = { spawn = function(f) f() end, wait = function() end }, warn = function(...) print("warn", ...) end }
 	env.require = function(x) return x end
 	local M = luau.load(fs.readFile("src/client/RealSurfaces.luau"), { debugName = "RealSurfaces", environment = env })()
 	local list = {}
@@ -104,6 +104,12 @@ do -- leaves: the mask goes into the alpha of the picture, whole, at every level
 	for _ = 1, 20 do M3.step(R.Vector3.zero, 10) end
 	check(select(3, s3()) == 0 and M3.left() == 0, "a slow machine keeps plain leaves")
 end
+do -- on a phone no leaf has the finer surface, and it costs no picture
+	local M6, s6 = run(nil, true, nil, true)
+	for _ = 1, 40 do M6.step(R.Vector3.zero, 10) end
+	local a6, _, c6 = s6()
+	check(c6 == 0 and a6 == 0, `leaves on a phone: {c6} finer surfaces, {a6} pictures`)
+end
 do -- PAINT IS PAINT, AND NOTHING IS EVER WHITE (Jamie's phone, 2 Jan: a white sign, a white awning, a forest floor like snow)
 	local Tone, Sets = require("../../src/shared/SheetTone"), require("../../src/shared/MaterialSet")
 	for k, row in Sets.skins do if fs.isFile(`assets/textures/{row.set}_c.jpg`) then check(Tone[k] ~= nil, `the sheet {k} has no average colour: run python3 tools/sheet_tone.py`) end end
@@ -136,7 +142,7 @@ do -- PAINT IS PAINT, AND NOTHING IS EVER WHITE (Jamie's phone, 2 Jan: a white s
 	local bare, snow = 0, 0
 	for _, g in ground do if not g.face then bare += 1 end if not is(g.Color, R.Color3.fromRGB(218, 218, 213), earth) then snow += 1 end end
 	check(bare == 10 and snow == 0, `sixty pieces of ground, room for fifty: {bare} have no picture, and {snow} of them are white`)
-	for i = 1, 20 do ground[i].gone() end
+	for i = 1, 20 do ground[i].Parent = nil end
 	for _ = 1, 20 do M5.step(R.Vector3.new(0, 0, 180), 50) end
 	bare = 0
 	for i = 21, 60 do if not ground[i].face then bare += 1 end end
