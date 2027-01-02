@@ -290,6 +290,8 @@ end
 local function level()
 	local ok, sun = pcall(function() return Lighting:GetSunDirection() end)
 	sunDir = if ok and typeof(sun) == "Vector3" then sun else V3(0, 1, 0)
+	local hour = Lighting:GetAttribute("Hour") -- in the evening the engine's clock stands still in the afternoon (client/Atmosphere): the flames burn by the real hour
+	if hour and (hour >= 17 or hour < 6) then local a = (hour - 6) / 12 * math.pi; sunDir = V3(math.cos(a), math.sin(a), 0) end
 	dark = Flames.dark(sunDir.Y)
 	local eye = workspace.CurrentCamera
 	roomK = if eye and Plan.indoors(eye.CFrame.Position) then 1 else Plan.outside

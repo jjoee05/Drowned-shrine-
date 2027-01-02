@@ -223,7 +223,7 @@ local function step(dt)
 		for _, q in lamps do if q.m and q.l.Parent and math.abs(q.m.Brightness - q.l.Brightness) > 0.02 then q.m.Brightness = q.l.Brightness end end
 		local air = Lighting:FindFirstChildOfClass("Atmosphere")
 		local c = if air then air.Color else Color3.new(0.5, 0.55, 0.7)
-		local day = math.clamp((0.917 * math.sin((Lighting.ClockTime - 6) / 12 * math.pi) + 0.35) / 0.6, 0.12, 0.6)
+		local day = math.clamp((0.917 * math.sin(((Lighting:GetAttribute("Hour") or Lighting.ClockTime) - 6) / 12 * math.pi) + 0.35) / 0.6, 0.12, 0.6)
 		if LaneMirror._sky then LaneMirror._sky.Color = Color3.new(c.R * day * 0.4, c.G * day * 0.4, c.B * day * 0.42) end -- it glows by itself down there: keep it under the sky's own brightness
 	end
 end
