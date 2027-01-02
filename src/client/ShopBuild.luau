@@ -10,6 +10,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local Show = require(Shared.BuildShow)
 local ShopBuild = { changed = Signal.new() }
+local Real
 local Camera, Audio, FX
 local run = nil
 local V3, CF = Vector3.new, CFrame.new
@@ -76,6 +77,7 @@ local function finish(s)
 		Camera.setUIMode(false, "build")
 	end
 	if run == s then run = nil end
+	if Real and Real.move then Real.move(false) end
 	ShopBuild.changed:Fire("done", s.step)
 end
 function ShopBuild.busy() return run ~= nil end
@@ -120,6 +122,7 @@ function ShopBuild.start_(step)
 		Camera.setUIMode(true, "build")
 		s.shot = Camera.cutscene(function() return Show.camera(step, s.t) end, { hold = true, blend = 0.6, sway = 0.35 })
 	end
+	if Real and Real.move then Real.move(true) end
 	sound("wood_crack", 0.8, 0.8)
 	sound("sting_upgrade", 0.8, 1)
 	ShopBuild.changed:Fire("start", step)
@@ -174,6 +177,8 @@ function ShopBuild.start_(step)
 					for _, d in map:GetDescendants() do if d:IsA("BasePart") then c += 1 end end
 					whole = c >= all * 0.985
 				end
+				-- and nothing is shown before it wears its surface: twelve pieces a frame made three thousand pieces of bare plaster for four seconds and more (old PM, 2 Jan)
+				if whole and Real and Real.left and Real.left() > 0 and s.t - s.first < WAIT then whole = false end
 				if n == s.count and whole and (s.t - s.quiet >= 0.5 or s.t - s.first >= WAIT) then
 					s.units, s.lights = gather(groups, s.hid)
 					-- one frame: the old house goes, the new one stands in its place, and only the new room is still to come
@@ -235,7 +240,7 @@ function ShopBuild.start_(step)
 	end)
 	return true
 end
-function ShopBuild.init() Camera, Audio, FX = opt("Camera"), opt("Audio"), opt("FX") end
+function ShopBuild.init() Camera, Audio, FX, Real = opt("Camera"), opt("Audio"), opt("FX"), opt("RealSurfaces") end
 function ShopBuild.start()
 	Net.on("Cutscene", function(id, params)
 		if id == "ShopUpgrade" and type(params) == "table" and type(params.to) == "number" and workspace:FindFirstChild("Shop" .. (params.to - 1)) then
