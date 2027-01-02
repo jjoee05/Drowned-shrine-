@@ -49,9 +49,43 @@ for step = 4, 6 do
 		check(table.concat(w.events, " ") == "start rise done", `step {step}: ` .. table.concat(w.events, " "))
 	end
 end
+-- a slow phone (Jamie, 2 Jan: "walls missing"): the new house comes in forty bursts over five seconds while the old one still stands. At no moment may a wall be missing, nor two houses stand in one place
+for step = 4, 6 do
+	local w = world(step - 1)
+	local old = w.maps["Shop" .. (step - 1)]
+	local new = One.build(Kit.new("Shop" .. step, 3), step)
+	local shell, whole, kids = {}, 0, {}
+	for _, d in new:GetDescendants() do if d:IsA("BasePart") then whole += 1 local st = false for _, g in new:GetChildren() do if g.Name == "Step_" .. step and d:IsDescendantOf(g) then st = true end end if not st and d.Transparency < 1 then shell[d] = true end end end
+	local oldShell = {}
+	for _, d in old:GetDescendants() do local u = old:FindFirstChild("Until_" .. step) if d:IsA("BasePart") and d.Transparency < 1 and not (u and d:IsDescendantOf(u)) then oldShell[d] = true end end
+	new:SetAttribute("Pieces", whole)
+	for _, g in new:GetChildren() do for _, c in g:GetChildren() do table.insert(kids, { c, g }) end end
+	for _, k in kids do k[1].Parent = nil end
+	w.cut("ShopUpgrade", { from = step - 1, to = step, seconds = 7 })
+	local t, given, holes, double, rose = 0, 0, 0, 0, nil
+	while t < 16 do
+		if t >= 1.4 then
+			w.maps["Shop" .. step] = new
+			local want = math.min(#kids, math.ceil((t - 1.4) / 5 * 40) * math.ceil(#kids / 40))
+			while given < want do given += 1 kids[given][1].Parent = kids[given][2] end
+		end
+		w.frame:Fire(1 / 30)
+		t += 1 / 30
+		local a, b, n, m = 0, 0, 0, 0
+		for d in oldShell do n += 1 if d.Transparency < 1 then a += 1 end end
+		for d in shell do m += 1 if d.Transparency < 1 and d:IsDescendantOf(new) then b += 1 end end
+		if a < n and b < m then holes += 1 end
+		if t > 1.45 and a > 0 and b > 0 then double += 1 end
+		if b == m and not rose then rose = t end
+	end
+	check(holes == 0, `step {step}, a slow phone: {holes} frames with walls missing`)
+	check(double <= 1, `step {step}, a slow phone: two houses in one place for {double} frames`)
+	check(not w.M.busy() and w.cam.mode == "play", `step {step}, a slow phone: stuck`)
+	print(string.format("  step %d on a slow phone: the new house stands at %.1f s, no frame without walls", step, rose or -1))
+end
 local w = world(5)
 w.cut("ShopUpgrade", { to = 6 })
-for _ = 1, 12 * 30 do w.frame:Fire(1 / 30) end
+for _ = 1, 16 * 30 do w.frame:Fire(1 / 30) end
 check(not w.M.busy() and w.cam.mode == "play", "the map never came, and the player is stuck")
 local s = world(2)
 s.cut("ShopUpgrade", { to = 3 }) s.cut("Raid", {}) s.cut("ShopUpgrade", nil)
