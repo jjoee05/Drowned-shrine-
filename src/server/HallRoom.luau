@@ -73,6 +73,8 @@ local function sit(p, i, side)
 end
 function Room.start()
 	Saves.init()
+	local Test = require("./HallTest") -- the owner's test hall: its store forgets. Anywhere else this does nothing
+	Test.store(Saves)
 	Saves.start()
 	Table.saveOf, Table.write = Saves.saveOf, Saves.write
 	Table.note = function() Cases.refresh() hands() end -- a wand that was traded leaves its maker's glass
@@ -175,6 +177,13 @@ function Room.start()
 	Players.joined:Connect(function(p) task.spawn(enter, p) end)
 	Players.left:Connect(function(p) Room.gone[p] = nil task.spawn(leave, p) end)
 	for _, p in Players.list() do task.spawn(enter, p) end
+	Test.start(Saves, Room)
+end
+function Room.renew(p) -- his save has been changed by hand (server/HallTest): everything that is read from it, read again
+	seal(p)
+	shields(p)
+	Cases.refresh(true)
+	hand(p)
 end
 function Room.away(list: { Player })
 	local n = #list

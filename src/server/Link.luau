@@ -1,6 +1,7 @@
 --!nonstrict
 -- FROM ONE SERVER TO ANOTHER. Owner: nights. Reserves a server, leaves a note for it (Shared/HallMode reads it), and sends people there together.
 --   Link.hall(n) → code | nil      a hall with room for n: one that is open, or a new one
+--   Link.test(owner) → code | nil  the owner's own test hall, in no list
 --   Link.shop(host) → code | nil   a new server for that player's own shop
 --   Link.send(code, players, first?) → true | false, why      `first` goes ahead of the others: whoever arrives first in a shop opens his own
 --   Link.keep(count)               a hall says it is there and how full it is (every 20 s); Link.drop() it is closing
@@ -32,6 +33,9 @@ local function reserve(note)
 end
 function Link.shop(host: Player): string?
 	return (reserve({ kind = "shop", host = tostring(host.UserId) }))
+end
+function Link.test(p: Player): string? -- a hall for the game's owner alone (server/HallTest). It is never put on the list of halls: no carriage finds it
+	return (reserve({ kind = "hall", test = tostring(p.UserId) }))
 end
 function Link.hall(n: number): string?
 	local ok, list = try(function() return halls():GetRangeAsync(Enum.SortDirection.Ascending, 50) end, 2)
