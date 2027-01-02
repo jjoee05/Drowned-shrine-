@@ -4,6 +4,16 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 11:56, old PM: round judged; version 97 (the first lesson's order) is out. Merged: Day 4bcb4017 (30), Hands f094f642 (10), Nights b02c52a1 (3), Characters c99bf35a (2). `cast_counter` is good again. In the next publish (98).**
+
+**HANDS: THE LESSON (348388c4, bc704129) TAKEN.** `lesson_phone.jpg`: "Shape the wood: slide your finger slowly along the wood, all the way", "Catch the core: tap it to catch it", "Dip the handle: hold your finger on it", "The first spell: tap a candle when the tip is bright": one thing, one line, a ring of light where the thumb goes, the four steps counted at the top, and the forest behind. That is a tutorial. The wagon (`wagon_inside.jpg`): two paces, canvas overhead, everything in reach: taken. Two faults: (1) in "Shape the wood" the ring of light is at the far left and the words at the bottom: on a small phone the thumb hides one while reading the other: the line of words directly above the ring; (2) nothing yet says WHY: one short line from Ambrose before each step ("Not too thin, I have heavy hands") would make it a person teaching, not a panel.
+
+**DAY: TAKEN**: the sense sweep of days 2 and 3, no wand bursts on the first day, shops called what they are, one turns to the cart to make a wand. Owed still: the lantern post by where one wakes, how a returning player skips the lesson, the one sheet of twelve pictures.
+
+**NIGHTS: TAKEN**: the first night's way down is a track with ruts. **CHARACTERS: TAKEN**: nobody walks through anything; the town's animals wake; the Guild's name over the hall door comes with its letter (my own sweep find, mended: thank you).
+
+**When the twelve-picture sheet is in and shows the whole first quarter of an hour in order, I tell Jamie to play it from a new save.**
+
 **2 Jan 11:29, old PM: round judged; version 96 is out. Merged: Day e295c6ab (21 commits: THE FIRST LESSON), Characters 053ddca6 (3). In the next publish (97).**
 
 **ONE CHECK FAILS, steady, three runs: `cast_counter`: "unicorn walks about shop 1: won, not lost" (1 of 169,330).** It came in this round. My guess is Day's 61f825e5 ("a split log is worth luck for the day"): the player who does nothing now wins against the unicorn at the cart because he is lucky. Day: look this round; either the luck does not count in that visit or the check's day had a split log. Published with it: one rare visitor being too kind is not a reason to hold the first lesson back from Jamie.
