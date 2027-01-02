@@ -283,7 +283,7 @@ return function(Kit)
 	end
 	kit:prop("postbox", CF(22.6, 0, -8)) kit:solid(CF(22.6, 2.5, -8), V(2.2, 5, 2.2))
 	kit:prop("real_well", CF(-68.5, 0, -22)) kit:prop("real_bucket", CF(-68.0, 2.42, -21.75) * A(0, 30, 0), nil, 0.8) kit:solid(CF(-68.5, 1.6, -22), V(4.6, 3.2, 4.6))
-	kit:prop("real_seat", CF(40.4, 0, -6.4)) kit:prop("handcart", CF(65, 0, -14.6) * A(0, 68, 0)) kit:prop("real_barrel", CF(64.2, 1.9, -14.4), nil, 0.8) kit:prop("real_sack", CF(66, 1.9, -14.9), nil, 0.9)
+	kit:prop("real_seat", CF(40.4, 0, -6.4)) kit:prop("handcart", CF(62, 0, -6.4) * A(0, 68, 0)) kit:prop("real_barrel", CF(61.2, 1.9, -6.2), nil, 0.8) kit:prop("real_sack", CF(63, 1.9, -6.7), nil, 0.9) --[[ by the houses: in the middle of the street every customer walked through it (tools/folk_paths.py) ]]
 	kit:prop("real_seat", CF(-14.6, 0, -32.5) * A(0, 180, 0))
 	kit:prop("real_crate", CF(8.6, 0, -31.2) * A(0, 15, 0)) kit:prop("real_crate", CF(8.9, 1.19, -31.3) * A(0, -8, 0), nil, 0.85) kit:prop("real_bucket", CF(6.4, 0, -31) * A(0, 70, 0), nil, 0.85) kit:prop("broom", CF(7.2, 0, -32.4) * A(-9, 0, 0))
 	for _, q in { { 4.6, -32.6, 1.5 }, { -1.4, -32.6, 1.3 }, { 44.4, -2, 1.7 } } do kit:prop("real_flowerpot", CF(q[1], 0, q[2]) * A(0, q[1] * 40, 0), nil, q[3]) kit:prop("fern_real", CF(q[1], 0.75 * q[3], q[2]) * A(0, q[1] * 70, 0), nil, 0.42 * q[3]) end

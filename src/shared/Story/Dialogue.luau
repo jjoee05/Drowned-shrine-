@@ -15,13 +15,13 @@ local Dialogue = {}
 Dialogue.scenes = {
 	-- 1 THE STOOL
 	c1_dawn = {
-		{ speaker = "pip", mood = "jolly", text = "A WAND stall? There's been nobody made a wand here for fifteen years! Quick, make one, before somebody comes!" },
+		{ speaker = "pip", mood = "jolly", text = "A WAND stall? There's been nobody made a wand here for fifteen years! And there's somebody coming already! Look pleased!" },
 	},
 	ambrose_first = {
 		{ speaker = "ambrose", mood = "jolly", text = "A wand stall! Well, bless my hat." },
-		{ speaker = "ambrose", mood = "warm", text = "I'll take the worst one you have. Good ones get lonely; nobody ever buys them a drink.", choices = {
-			{ id = "honest", text = "They're all the worst one.", reply = { { speaker = "ambrose", mood = "jolly", text = "Honest! In a wandseller! You'll starve, but beautifully." } } },
-			{ id = "sell", text = "This one only bites a bit.", reply = { { speaker = "ambrose", mood = "warm", text = "So does my knee. We'll get on." } } },
+		{ speaker = "ambrose", mood = "warm", text = "I'd like your worst wand. Good ones get lonely; nobody ever buys them a drink.", choices = {
+			{ id = "honest", text = "I haven't made one yet.", reply = { { speaker = "ambrose", mood = "jolly", text = "Honest! In a wandseller! Then I'll have the first. The first is always the worst." } } },
+			{ id = "sell", text = "It might bite a bit.", reply = { { speaker = "ambrose", mood = "warm", text = "So does my knee. We'll get on." } } },
 			{ id = "ask", text = "What's it for?", reply = { { speaker = "ambrose", mood = "gentle", text = "For?" }, { speaker = "ambrose", mood = "warm", text = "Do you know, that's a very good question. Never stop asking it. It's for company." } } },
 		} },
 	},
