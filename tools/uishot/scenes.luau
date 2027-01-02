@@ -302,7 +302,7 @@ end
 for _, k in { "look", "walk" } do L["first_" .. k] = function(W)
 	W.controls.context = "play"
 	if k == "walk" then W.require("src/shared/FirstDay").TURN = -1 end
-	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to your cart", players = {} }, function() W.step(1.3) end)(W)
+	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to the light. It's your cart", players = {} }, function() W.step(1.3) end)(W)
 end end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
