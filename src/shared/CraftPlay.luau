@@ -234,6 +234,13 @@ function Catch:step(dt, inp)
 	local t = self.t
 	self.shut = max(0, (self.shut or 0) - dt)
 	if self.phase == "catch" then
+		if not inp.u then -- a stick slows as it comes up to it, if it is steered there: a thumb that is a little behind flew past it for ever, seventeen times in twenty-six seconds
+			local to = Vector2.new(self.Q.X - self.H.X, self.Q.Y - self.H.Y)
+			if to.Magnitude < 1.3 and to.X * (inp.sx or 0) + to.Y * (inp.sy or 0) > 0 then
+				local k = 0.3 + 0.7 * to.Magnitude / 1.3
+				inp = { sx = (inp.sx or 0) * k, sy = (inp.sy or 0) * k, press = inp.press }
+			end
+		end
 		self.H = self:lead(dt, inp, 4.6, Vector2.new(-2.9, -1.8), Vector2.new(2.9, 1.7))
 		self:fly(dt, self.H)
 		if inp.press then self:grab() end
@@ -326,7 +333,7 @@ function Catch:step(dt, inp)
 			local down, wait = 0.75, 0.25
 			local u = self.tp - down - wait
 			self.glow = if self.tp < down then 0.42 - 3.1 * smooth(self.tp / down) elseif u < 0 then -2.68 else -2.68 + 3.1 * min((u / self.rise) ^ 1.25, 1.12)
-			local off = u - self.rise
+			local off = u - self.rise - 0.14 * self.bounce -- each time it gets away it is a little more patient with a late hand
 			local w = 0.075 * (1 + 0.8 * self.easy)
 			if u > 0.12 and (inp.press or inp.tap) then
 				local e = abs(off)
