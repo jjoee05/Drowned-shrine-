@@ -35,6 +35,10 @@ function Hall.init()
 end
 function Hall._store(fn) store = fn(store) end -- tests
 function Hall.saveOf(uid: string) local e = open[uid] return e and not e.lost and e.data or nil end
+-- A SAVE THAT IS ONLY LENT: it lives in this memory and is never written anywhere (Jamie's test of the hall, and the stand-ins in it: server/HallMates). Everything else treats it like any other
+function Hall.lend(uid: string, data: any) assert(type(data) == "table") open[uid] = { key = "lent", data = data, lent = true } end
+function Hall.unlend(uid: string) local e = open[uid] if e and e.lent then open[uid] = nil end end
+function Hall.isLent(uid: string): boolean local e = open[uid] return e ~= nil and e.lent == true end
 function Hall.isBusy(uid: string): boolean local e = open[uid] return e ~= nil and e.busy == true end
 -- one write to one save, only while it is still ours. fn(rec) changes the record. → true | false, "lost" | false, error
 local function put(e, fn, tries)
@@ -109,6 +113,7 @@ function Hall.close(player): boolean
 	local uid = Players.uid(player)
 	local e = open[uid]
 	if not e then return true end
+	if e.lent then open[uid] = nil return true end
 	if e.closing then while open[uid] == e do task.wait(0.1) end return true end
 	e.closing = true
 	if not settled(e, 60) then e.lost = true end -- somebody still waits for the store: then the record decides, not we
@@ -176,6 +181,13 @@ function Hall.write(new: { [string]: any }, log: any): boolean
 		if not e or e.lost or e.busy or e.closing then return false end
 		table.insert(es, { uid = uid, e = e })
 	end
+	local lent = 0
+	for _, x in es do if x.e.lent then lent += 1 end end
+	if lent > 0 then -- all of it make-believe, or none of it: nothing real ever goes to a stand-in, and nothing of his into a real save
+		if lent < #es then return false end
+		for _, x in es do x.e.data = new[x.uid] end
+		return true
+	end
 	table.sort(es, function(a, b) return a.uid < b.uid end)
 	if #es == 1 then
 		serial += 1
@@ -186,7 +198,7 @@ function Hall.write(new: { [string]: any }, log: any): boolean
 end
 function Hall.sweep() -- once a minute: keeps the locks fresh and writes small changes
 	for _, e in table.clone(open) do
-		if not e.busy and not e.lost and not e.closing then
+		if not e.busy and not e.lost and not e.closing and not e.lent then
 			e.busy = true
 			if put(e, function(rec) keep(e, rec) end, 2) then e.dirty = false end
 			e.busy = false

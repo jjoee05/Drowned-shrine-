@@ -120,6 +120,7 @@ function People.press(p: Player, uid, what)
 	if what ~= "duel" and waiting(q) then return say(p, `{q.DisplayName} is being asked something already.`) end
 	act[what](p, q)
 end
+function People.answer(p, id, yes) local a = type(id) == "number" and open[id] if a and a.to == p then close(id, a, yes == true) end end
 local function mark(p: Player) -- something to press on every one of them (his own he does not see: client/PeopleView)
 	local r = Players.root(p)
 	if not r or r:FindFirstChild("Person") then return end
@@ -127,6 +128,7 @@ local function mark(p: Player) -- something to press on every one of them (his o
 		if by ~= p then Net.fire(by, "Person", People.view(by, p)) end
 	end)
 end
+People.mark = mark
 function People.step()
 	local t = os.clock()
 	for id, a in open do
@@ -176,6 +178,7 @@ function People.greet(p: Player, what)
 		if not p:GetAttribute("Holding") then p:SetAttribute("Holding", require(Shared.Items).wandModel(w)) else w = nil end
 	end
 	acting[p] = t + life + 0.4
+	if People.seen and p.Parent and not rawequal(p.Parent, nil) and Players.list()[1] and table.find(Players.list(), p) then task.spawn(People.seen, p, what) end -- the stand-ins of the test bow back (server/HallMates)
 	p:SetAttribute("AnimT0", workspace:GetServerTimeNow())
 	p:SetAttribute("Anim", what)
 	task.delay(life, function()
@@ -189,10 +192,7 @@ function People.start(o)
 	O = o
 	Net.on("Greet", People.greet)
 	Net.on("Person", People.press)
-	Net.on("Slip", function(p, id, yes)
-		local a = type(id) == "number" and open[id]
-		if a and a.to == p then close(id, a, yes == true) end
-	end)
+	Net.on("Slip", People.answer)
 	task.spawn(function() while true do task.wait(0.5) People.step() end end)
 end
 return People

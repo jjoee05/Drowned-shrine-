@@ -78,7 +78,10 @@ local function ev(name: string): RemoteEvent
 	assert(r, "Net: unknown remote " .. name)
 	return r :: RemoteEvent
 end
-function Net.fire(player: Player, name: string, ...: any) ev(name):FireClient(player, ...) end
+function Net.fire(player: Player, name: string, ...: any)
+	if type(player) == "table" and rawget(player, "said") then return (player :: any):hear(name, ...) end -- a stand-in of the hall's test (server/HallMates) has no screen
+	ev(name):FireClient(player, ...)
+end
 function Net.all(name: string, ...: any) ev(name):FireAllClients(...) end
 function Net.send(name: string, ...: any) ev(name):FireServer(...) end
 function Net.on(name: string, fn: (...any) -> ()): RBXScriptConnection
