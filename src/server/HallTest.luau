@@ -202,8 +202,21 @@ function T.home(p)
 		code = Link.shop(p)
 		if code then sent = Link.send(code, { p }) end
 	end
-	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) require("./Cast").toast("hall_say", {}, "The carriage did not come. Open TEST and press Go home again.", "bad", "bell", { p }) end -- the card is shut by now: said in the hall too
-	task.delay(if sent then 25 else 0, function() T.going = false end)
+	-- It did not come: at once, or Roblox took the order and then did not carry it out (TeleportInitFailed, or nothing at all). That second case left him behind the black curtain for good
+	local over = false
+	local function here()
+		if over then return end
+		over = true
+		T.going = false
+		if not p.Parent then return end
+		Gate.lift({ p })
+		Room.back({ p })
+		Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." })
+		require("./Cast").toast("hall_say", {}, "The carriage did not come. Open TEST and press Go home again.", "bad", "bell", { p }) -- the card is shut by now: said in the hall too
+	end
+	if not sent then return here() end
+	T.failed = function(q) if q == p then here() end end
+	task.delay(25, here)
 end
 -- YOUR OWN carriage, when you are alone: Oswin asks for a seat, gets ready, and gets out again as you drive. A stand-in (server/HallMates) is no Player: he can never be sent to another server, whoever invited him
 function T.seats(Hall, Board, mates)
@@ -254,6 +267,10 @@ function T.start(Saves, Room)
 		if not ok then warn("[HallTest] mates: " .. tostring(e)) end
 	end)
 	Players.joined:Connect(came)
+	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
+		warn("[HallTest] the way home: " .. tostring(why))
+		if T.failed then T.failed(p) end
+	end) end)
 	Net.on("HallTest", function(p, what)
 		if what == "home" then return T.home(p) end
 		local said = T.press(p, what, Saves, Room)
