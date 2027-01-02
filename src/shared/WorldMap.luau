@@ -7,12 +7,12 @@ WM.LIST = {
 	{ id = "road", u = 0.452, v = 0.600, area = { "Area_road", "Area_road2", "Area_road3" }, name = "The Forest Road", below = 24, side = -58, text = "Where we began: one cart, one lantern, and whoever happens to come by." },
 	{ id = "lane", u = 0.612, v = 0.560, area = { "Street" }, name = "Lantern Lane", below = 40, side = 26, early = "A whole street of wandmakers, they say. One day.", text = "Thirteen wandmakers had their doors here. Ours is the one with a light in it." },
 	{ id = "hall", u = 0.800, v = 0.575, area = { "Area_hall" }, name = "The Guild Hall", below = 34, early = "The Guild of Wandmakers meets there. They don't open to a stool and a knife: bring a better cart.", way = "Over the river from the Lane. The carriage knows it.", text = "Wandmakers from everywhere, each with the best they have made. Come and look, and take somebody home to help." },
-	{ id = "oak", u = 0.372, v = 0.440, area = { "Area_oak" }, name = "The Falling Oak", below = 26, way = "Up the forest road past our cart, then right, where the leaves lie deep.", text = "It has been about to fall for ninety years. Stand on the other side." },
+	{ id = "oak", u = 0.372, v = 0.440, area = { "Area_oak" }, name = "The Falling Oak", below = 26, way = "Up the forest road past our cart, then right, where the leaves lie deep.", after = "It fell. We were on it. There is a stump now, and a great deal of sky.", text = "It has been about to fall for ninety years. Stand on the other side." },
 	{ id = "wood", u = 0.245, v = 0.290, area = { "Area_wood" }, name = "The Walking Wood", below = 28, way = "Past the oak and keep on north. When the trees look familiar, you are there.", text = "They only move when you look away. Count them going in." },
-	{ id = "bridge", u = 0.690, v = 0.345, area = { "Area_bridge" }, name = "Grumbold's Bridge", below = -6, side = 128, way = "Out of the Lane by the top end, and follow the river up to the gorge.", text = "He throws things. Throw them back. He likes the company." },
-	{ id = "glade", u = 0.478, v = 0.245, area = { "Area_glade" }, name = "The Glade", below = 42, way = "Behind the oak there is a deer path. Go quietly.", text = "A pool with one star in it. She comes when it's quiet." },
-	{ id = "church", u = 0.560, v = 0.815, area = { "Area_church" }, name = "The Drowned Church", below = 42, way = "Down from the Lane to the marsh. When your boots are wet, you are close.", text = "The river came in one night and never left. Mind what you ring." },
-	{ id = "cliffs", u = 0.146, v = 0.655, area = { "Area_cliffs" }, name = "The Ember Cliffs", below = 34, way = "The forest road, all the way west, until it runs out of ground.", text = "Something nests at the top that ought not to go out." },
+	{ id = "bridge", u = 0.690, v = 0.345, area = { "Area_bridge" }, name = "Grumbold's Bridge", below = -6, side = 128, way = "Out of the Lane by the top end, and follow the river up to the gorge.", after = "It went into the gorge, and he with it. He has put it back. There were planks left over.", text = "He throws things. Throw them back. He likes the company." },
+	{ id = "glade", u = 0.478, v = 0.245, area = { "Area_glade" }, name = "The Glade", below = 42, way = "Behind the oak there is a deer path. Go quietly.", after = "She is there some evenings. Stand still.", wronged = "A pool with one star in it. Nobody comes to drink.", who = "unicorn", text = "A pool with one star in it. She comes when it's quiet." },
+	{ id = "church", u = 0.560, v = 0.815, area = { "Area_church" }, name = "The Drowned Church", below = 42, way = "Down from the Lane to the marsh. When your boots are wet, you are close.", after = "It goes round and rings them itself now.", wronged = "No bell rings in there any more.", who = "serpent", text = "The river came in one night and never left. Mind what you ring." },
+	{ id = "cliffs", u = 0.146, v = 0.655, area = { "Area_cliffs" }, name = "The Ember Cliffs", below = 34, way = "The forest road, all the way west, until it runs out of ground.", after = "Seven fires up the cliff, and one in the sky.", wronged = "Seven cold fires.", who = "phoenix", text = "Something nests at the top that ought not to go out." },
 	{ id = "dragon", u = 0.868, v = 0.215, area = { "Area_mountain" }, name = "The Mountain", below = 44, way = "Over Grumbold's bridge and up. Follow the smoke.", text = "That smoke isn't weather." },
 }
 WM.byId, WM.byArea = {}, {}
@@ -46,7 +46,7 @@ function WM.can(id, d, others)
 	if how == "heard" then return false, "Not been yet. Ask at the night board, after dark." end
 	if d.phase == "Night" then return false, "Not tonight: the night board says where." end
 	if not WM.free(d) then return false, "Not now." end
-	if d.phase == "Day" and not others then return false, "The shop is open and nobody else is in it. After closing." end
+	if d.phase == "Day" and not others then return false, if (d.stage or 1) == 1 then "We are open, and there is nobody else at the cart. Later." else "The shop is open and nobody else is in it. After closing." end
 	return true
 end
 function WM.count(d) -- how many of the places we have stood in

@@ -3,7 +3,7 @@
 -- Every account has two woods and two cores that turn up more often on its walks and quiet nights, one of each early and one late; the rest turn up less often, never never. Chosen by the account, for good.
 -- Why that matters: wands are luck (Shared/Luck), and a cupboard with MANY KINDS in it is what lifts luck. So what one is short of is worth having, and a friend's road has it.
 --   Road.of(userId) → { woods = { early, late }, cores = { early, late } }      Road.list(list, road, stage) → the same kind of list as Balance.forage, weighed for this road
---   Road.pick(list, road, stage, r) → material id, r = 0..1      Road.words(road) → "birch and yew", "owl feather and drowned serpent scale"
+--   Road.pick(list, road, stage, r) → material id, r = 0..1      Road.words(road, stage) → "birch and owl feather", more to come?
 -- The server keeps it in flags.road, so that the client and the Guild Hall can read it in the save (server/Stroll).
 local Items = require("./Items")
 local Road = { MORE = 2.5, LESS = 0.6, GUEST = 1.6, CORE = 0.45 }
@@ -48,6 +48,18 @@ function Road.pick(list, road, stage, r)
 	end
 	return l[#l][1]
 end
-local function two(l) local t = {} for _, id in l do local m = Items.materials[id] table.insert(t, m and string.lower(m.name) or id) end return table.concat(t, " and ") end
-function Road.words(road) if not good(road) then return nil end return two(road.woods), two(road.cores) end
+-- in words, and only what one can have met by now: a name that means nothing yet is worse than none. → "fallen oak and troll whisker", and whether there is more to come
+function Road.words(road, stage: number?)
+	if not good(road) then return nil end
+	local t, more = {}, false
+	for _, l in { road.woods, road.cores } do
+		for _, id in l do
+			local m = Items.materials[id]
+			if m and m.tier <= math.max(2, stage or 6) then table.insert(t, string.lower(m.name)) else more = true end
+		end
+	end
+	if #t == 0 then return nil end
+	local last = table.remove(t)
+	return (if #t > 0 then table.concat(t, ", ") .. " and " else "") .. last, more
+end
 return Road

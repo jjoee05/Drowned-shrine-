@@ -123,6 +123,10 @@ return function(Kit)
 	Set.walk(kit, land, at, 0.05, 0.93, "mountain route")
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return "mud" end })
+	-- behind you, between the two cliffs, lay nothing at all: now the next mountains, far down in the mist
+	for _, q in { { -70, 345, 20, 5.2, -34 }, { -18, 372, 140, 6.4, -46 }, { 34, 350, 250, 4.6, -36 }, { 78, 380, 60, 6.8, -44 } } do
+		for _, d in kit:prop("crag_a", CF(O + V(q[1], q[5], q[2])) * A(0, q[3], 0), nil, q[4]):GetDescendants() do if d:IsA("BasePart") then d.CastShadow, d.CanCollide = false, false end end
+	end
 	-- the roof's first block stood in the gap over the pass as a flat pale slab against the sky (seen from the farm): a ridge of real crags before it
 	for _, q in { { -17, 12, 35, 2.0 }, { 2, 13, 110, 2.1 }, { 21, 12, 80, 2.2 } } do
 		for _, d in kit:prop("crag_a", CF(O + V(q[1], 62, q[2])) * A(0, q[3], 0), nil, q[4]):GetDescendants() do if d:IsA("BasePart") then d.CastShadow, d.CanCollide = false, false end end
