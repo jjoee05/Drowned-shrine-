@@ -618,6 +618,14 @@ return function(ui, job)
 			ui.close()
 			return
 		end
+		local j = (ui.data.crafting or {})[job.jobId]
+		if not over and j and not j.lobby and type(j.roles) == "table" and next(j.roles) and j.roles[ui.me] == nil then -- we were away too long and somebody has taken our part (server/Crafting): no work for nothing
+			over, running, p.sent = true, false, true
+			ui.close()
+			local H = script.Parent.Parent:FindFirstChild("Hud")
+			if H then require(H).toast({ text = "You were a while. Somebody has finished your part.", tone = "info", icon = "wand" }) end
+			return
+		end
 		drawRail()
 		if over and p.waiting then
 			for _, q in partners() do for _, ro in q.roles do if not q.done[ro] then slipT.Text = `{q.name} is still at it: {string.lower(titles[ro] or ro)}.` end end end

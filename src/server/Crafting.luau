@@ -192,7 +192,7 @@ local function launch(j)
 					if os.clock() - math.max(j.seen and j.seen[p] or 0, j.since and j.since[p] or j.t0) > Crafting.LATE[1] + Crafting.LATE[2] * open then late = p end
 				end
 			end
-			if late and behind == 1 and jobs[j.id] == j then
+			if late and behind < #j.crew and jobs[j.id] == j then -- somebody has his hands free (two dawdlers of three used to hold him for the whole 150 seconds)
 				rest(late)
 				Crafting.hand(late, j)
 			end
@@ -305,7 +305,12 @@ local function left(p, only)
 				for _, s in mine do if not j.done[s] then table.insert(open, s) end end
 				if #open > 0 then
 					local heir = j.crew[1]
-					for _, c in j.crew do if #(j.roles[Players.uid(c)] or {}) < #(j.roles[Players.uid(heir)] or {}) then heir = c end end
+					local function load(c) -- whoever has his hands free comes first, then whoever has done least; never by chance the next dawdler
+						local n, all = 0, j.roles[Players.uid(c)] or {}
+						for _, s in all do if not j.done[s] then n += 1 end end
+						return n * 10 + #all + (if Players.awake(c, Crafting.AWAY) then 0 else 5)
+					end
+					for _, c in j.crew do if load(c) < load(heir) then heir = c end end
 					for _, s in open do table.insert(j.roles[Players.uid(heir)], s) end
 					j.since = j.since or {}
 					j.since[heir] = os.clock()
