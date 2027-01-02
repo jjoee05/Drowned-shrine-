@@ -18,7 +18,7 @@ return function(Kit)
 	local function wallZ(x, z0, z1, y0, y1, th, holes, mat, col) local m, hs = (z0 + z1) / 2, {} for _, h in holes do table.insert(hs, { m - h[2], m - h[1], h[3] - y0, h[4] - y0 }) end S.wall(kit, CF(x, y0, m) * A(0, 90, 0), z1 - z0, y1 - y0, th, hs, mat, col) end
 	local function prop(n, x, y, z, ry, s, solid) kit:prop(n, CF(x, y, z) * A(0, ry or 0, 0), nil, s) if solid then kit:solid(CF(x, y + solid[2] / 2, z) * A(0, ry or 0, 0), V(solid[1], solid[2], solid[3])) end end
 	local function mark(n, x, y, z, ry) kit:marker(n, CF(x, y, z) * A(0, ry or 0, 0)) end
-	local function lamp(x, y, z, bri, range, drop) kit:prop("lantern_hang", CF(x, y, z)) if drop then kit:post(CF(x, y + drop / 2, z), 0.08, drop, "Metal", C.iron, NC) end kit:light(CF(x, y - 2.4, z), { brightness = bri or 1.1, range = range or 20 }) end
+	local function lamp(x, y, z, bri, range, drop) kit:prop("lantern_hang", CF(x, y, z)) if drop then kit:post(CF(x, y + drop / 2, z), 0.08, drop, "Metal", C.iron, NC) end kit:light(CF(x, y - 2.4, z), { brightness = (bri or 1.1) * 1.3, range = (range or 20) * 1.15, color = "#ffc890" }) end
 	local L, N, WALL, SIDE = 96, 20, 27, 15 -- length, half the nave, top of the nave's walls, height of the aisles
 	local RIDGE = 45
 
@@ -114,7 +114,7 @@ return function(Kit)
 		kit:prop("inner_rug", CF(0, 0.03, 83.5), nil, 1.25)
 		-- the thirteen shields: six to each side of the breast, the thirteenth on it
 		local at = {} for _, s in { 1, -1 } do for row = 0, 2 do for col = 0, 1 do table.insert(at, { s * (10.7 + col * 5.6), 25 - row * 5.4, 95.7 }) end end end table.insert(at, { 0, 21, 92.7 })
-		for i, p in at do kit:box(CF(p[1], p[2], p[3]), V(3.6, 4.2, 0.3), "Wood", "#3a2a1e", { collide = false, name = "ShieldStub" }) mark("Shield" .. i, p[1], p[2], p[3] - 0.3) end
+		for i, p in at do kit:prop("hall_shield_" .. i, CF(p[1], p[2], p[3] + 0.1), nil, 1.12) mark("Shield" .. i, p[1], p[2], p[3] - 0.3) end
 	end)
 
 	kit:group("Tables", function()
@@ -159,7 +159,7 @@ return function(Kit)
 		for i, q in { { 44, 48 }, { 38, 41 }, { 50.5, 55 } } do
 			local x, z = q[1], q[2]
 			b(x - 2.6, x + 2.6, 2.8, 3.05, z - 1.7, z + 1.7, "Wood", "#6b4a30") for _, sx in { -2.2, 2.2 } do for _, sz in { -1.3, 1.3 } do b(x + sx - 0.2, x + sx + 0.2, 0, 2.8, z + sz - 0.2, z + sz + 0.2, "Wood", DARK) end end
-			b(x - 2.3, x + 2.3, 3.05, 3.1, z - 1.75, z + 1.75, "Fabric", "#27443a", NC) b(x - 2.3, x + 2.3, 2.1, 3.08, z - 1.78, z - 1.73, "Fabric", "#213a32", NC) b(x - 2.3, x + 2.3, 2.1, 3.08, z + 1.73, z + 1.78, "Fabric", "#213a32", NC) kit:solid(CF(x, 1.5, z), V(5.2, 3, 3.4))
+			kit:prop("hall_cloth", CF(x, 3.05, z)) kit:solid(CF(x, 1.5, z), V(5.2, 3, 3.4))
 			for _, s in { -1, 1 } do prop("real_stool", x, 0, z + s * 3, 0, 1) end
 			mark("Table" .. i, x, 3.1, z) mark("Trade" .. i .. "A", x, 0, z - 3.2, 180) mark("Trade" .. i .. "B", x, 0, z + 3.2, 0)
 			lamp(x, 12.4, z, if i == 1 then 2.4 else 1.7, 22)
@@ -185,20 +185,25 @@ return function(Kit)
 		kit:prop("day_coach", CF(-45, 0, 85) * A(0, 180, 0)) kit:solid(CF(-44, 3.5, 85), V(7, 7, 3.6))
 		mark("Carriage", -45, 0, 85, 180) mark("CarriageDoor", -29, 0, 85, 90) for i = 1, 4 do mark("Party" .. i, -27 + (i % 2) * 2.4, 0, 81.4 + i * 1.5, 90) end
 		b(-30.9, -30.6, 3, 9.4, 67, 76.4, "WoodPlanks", "#6b4a30") for _, z in { 67, 76.4 } do b(-31, -30.4, 0, 10, z - 0.25, z + 0.25, "Wood", DARK) end b(-31, -30.2, 9.4, 9.9, 66.6, 76.8, "Wood", DARK, NC)
-		mark("Board", -30.55, 6.2, 71.7, -90) mark("BoardSpot", -26.4, 0, 71.7, 90)
+		kit:prop("hall_papers", CF(-30.58, 6.2, 71.7) * A(0, -90, 0)) mark("Board", -30.55, 6.2, 71.7, -90) mark("BoardSpot", -26.4, 0, 71.7, 90)
 		lamp(-27.5, SIDE - 0.9, 72, 1.1, 16) lamp(-27.5, SIDE - 0.9, 85, 1.2, 18) kit:light(CF(-40, 9, 79), { color = "#ffb870", brightness = 1.2, range = 20 })
 	end)
 
+	kit:group("Banners", function() -- from the hammers, down both sides of the nave
+		for i = 1, 7 do for _, s in { -1, 1 } do kit:prop("hall_banner", CF(s * 16.2, 25, i * 12) , { colors = { cloth = ({ "#5a2233", "#23405a", "#2f4a36" })[(i - 1) % 3 + 1] } }, 0.82) end end
+	end)
 	kit:group("Lights", function()
-		for i, z in { 18, 48, 74 } do kit:prop("chandelier", CF(0, 30, z), nil, if i == 2 then 2 else 1.7) kit:post(CF(0, 37.2, z), 0.12, 14.6, "Metal", C.iron, NC) kit:light(CF(0, 20.5, z), { brightness = 4, range = 60, shadow = i ~= 2, color = "#ffc48a" }) end
-		-- what floor and walls give back: without it every lamp is a hole in the dark (see lib/shop_light)
-		local function back(x, y, z, bri, range, col) local _, l = kit:light(CF(x, y, z), { color = col, brightness = bri, range = range, name = "Fill" }) l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true) end
-		for _, z in { 12, 34, 56, 78 } do back(0, 9, z, 1.1, 46, "#e8a878") end
-		for _, z in { 24, 72 } do back(0, 33, z, 1, 50, "#c9926a") end
-		for _, s in { -1, 1 } do for _, z in { 10, 27, 67, 85 } do back(s * 26, 6, z, 1, 26, "#e8a878") end end
-		back(43, 6, 48, 1.3, 32, "#e0a070") back(-43, 6, 48, 1.3, 34, "#e0b080")
+		for i, z in { 18, 48, 74 } do kit:prop("chandelier", CF(0, 30, z), nil, if i == 2 then 2 else 1.7) kit:post(CF(0, 37.2, z), 0.12, 14.6, "Metal", C.iron, NC) kit:light(CF(0, 20.5, z), { brightness = 2.6, range = 52, shadow = i ~= 2, color = "#ffce9e" }) end
+		-- what floor and walls give back: without it every lamp is a hole in the dark (see lib/shop_light). Weak, wide, no shadows; the arms have their own
+		local function back(x, y, z, bri, range, col) kit:light(CF(x, y, z), { color = col, brightness = bri, range = range, name = "Fill" }) end
+		for _, z in { 14, 48, 80 } do back(0, 10, z, 0.55, 48, "#d8a488") end
+		for _, z in { 28, 68 } do back(0, 34, z, 0.7, 46, "#b89a94") end
+		for _, s in { -1, 1 } do for _, z in { 12, 72 } do back(s * 26, 7, z, 0.6, 34, "#d8a488") end end
+		back(43, 7, 48, 0.8, 34, "#dca484") back(-43, 8, 48, 0.8, 36, "#d8ac8c")
+		for _, x in { 11, -11 } do kit:light(CF(x, 17, 84), { brightness = 1.8, range = 26, color = "#ffc890" }) end -- on the shields
 	end)
 	require("./lib/town").real(kit, Kit, { lane = false })
+	for _, l in kit.model:GetDescendants() do if l:IsA("Light") then l:SetAttribute("Planned", true) end end -- these lamps are set by eye for this hall: Shared/LightPlan leaves them
 	S.finish(kit)
 	return kit.model
 end
