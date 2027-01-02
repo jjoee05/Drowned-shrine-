@@ -15,8 +15,12 @@ function M.step(dt)
 	wait -= dt
 	if wait > 0 then return end
 	wait = 0.4
-	for _, p in Players:GetPlayers() do
-		local rig = p ~= Players.LocalPlayer and p.Character and AR.rigOf(p.Character)
+	local all = {}
+	for _, p in Players:GetPlayers() do if p ~= Players.LocalPlayer and p.Character then table.insert(all, { p, p.Character }) end end
+	local f = workspace:FindFirstChild("Actors")
+	for _, a in f and f:GetChildren() or {} do if string.sub(a.Name, 1, 5) == "mate_" then table.insert(all, { a, a }) end end -- the stand-ins of the test hall
+	for _, q in all do
+		local p, rig = q[1], AR.rigOf(q[2])
 		if rig and rig.skin then
 			local n = p:GetAttribute("Rank")
 			local key = (n or 0) + (if rig.isFar then 10 else 0) -- his other body is white again

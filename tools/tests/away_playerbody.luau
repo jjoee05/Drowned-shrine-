@@ -26,9 +26,10 @@ local rank = nil
 local them = { Character = {}, GetAttribute = function() return rank end }
 local me = { Character = {} }
 local plain = { Character = {}, GetAttribute = function() return 3 end }
+local crowd = {} -- workspace.Actors
 local RankLook = load("src/client/UI/RankLook.luau", { Color3 = R.Color3 })
 local C = load("src/client/RankClasp.luau", { require = function(x) return if string.find(x, "RankLook") then RankLook else { rigOf = function(c) return if c == them.Character then rig elseif c == plain.Character then {} else nil end } end, script = {}, setmetatable = setmetatable, pairs = pairs, string = string, pcall = pcall, tostring = tostring, warn = print,
-	game = { GetService = function(_, s) return if s == "Players" then { LocalPlayer = me, GetPlayers = function() return { me, them, plain } end } else { Heartbeat = { Connect = function() end } } end }, Color3 = R.Color3 })
+	game = { GetService = function(_, s) return if s == "Players" then { LocalPlayer = me, GetPlayers = function() return { me, them, plain } end } else { Heartbeat = { Connect = function() end } } end }, Color3 = R.Color3, workspace = { FindFirstChild = function() return { GetChildren = function() return crowd end } end } })
 C.init() C.step(1)
 local iron = parts.clasp_Metal.Color
 ok(iron ~= 0 and parts.waist_Tweed.Color == 0, "iron without a rank, and only the clasp")
@@ -38,6 +39,16 @@ for r = 1, 5 do
 	local c = parts.clasp_Metal.Color
 	for _, o in seen do ok(math.abs(c.R - o.R) + math.abs(c.G - o.G) + math.abs(c.B - o.B) > 0.1, "rank " .. r .. " looks like another") end
 	table.insert(seen, c)
+end
+do -- a stand-in of the test hall is an actor, and wears his rank like a player
+	local m = { Name = "mate_wren", GetAttribute = function() return 4 end }
+	local k = { clasp_Metal = { Color = 0, Reflectance = 0 } }
+	local was = them.Character
+	table.insert(crowd, m)
+	them.Character, rig = m, { skin = k } -- rigOf knows him by himself
+	C.step(1)
+	ok(k.clasp_Metal.Color ~= 0, "a stand-in has a clasp of his rank")
+	them.Character = was
 end
 print(if bad == 0 then `away_playerbody: {n}/{n} all good` else `away_playerbody: {bad} of {n} failed`)
 require("@lune/process").exit(if bad == 0 then 0 else 1)
