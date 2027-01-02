@@ -1264,7 +1264,11 @@ function Game.start()
 	Cast.start()
 	Net.on("Tour", function(p, to) Game.tour(p, to) end)
 	local PS = game:GetService("Players")
-	local function mark(p: Player) if owner(p) then p:SetAttribute("TourOK", true) end end
+	local function mark(p: Player)
+		local yes = owner(p)
+		pcall(function() print(`[Tour] {p.Name} {p.UserId}: made by {tostring(game.CreatorType)} {game.CreatorId}: test things {if yes then "ON" else "off"}`) end) -- so the log says why somebody has no LEVELS tab
+		if yes then p:SetAttribute("TourOK", true) end
+	end
 	for _, p in PS:GetPlayers() do mark(p) end
 	PS.PlayerAdded:Connect(mark)
 	task.spawn(function()

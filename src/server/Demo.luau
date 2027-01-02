@@ -155,16 +155,12 @@ end
 -- to a server where the real game runs. Whoever presses Play here, on this server, comes to the same one, up to four: that is how friends play together
 local code = nil :: string?
 local sent = 0
-local leaving = setmetatable({}, { __mode = "k" }) :: any
 local function play(p: Player)
-	if os.clock() - (leaving[p] or -99) < 12 then return end -- five taps are one journey
-	leaving[p] = os.clock()
 	local TS = game:GetService("TeleportService")
 	if code == nil or sent >= 4 then
 		local ok, c = pcall(function() return (TS:ReserveServer(game.PlaceId)) end)
 		if not ok then
 			warn("[Demo] no server to play on: " .. tostring(c))
-			leaving[p] = nil
 			return Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
 		end
 		code, sent = c, 0
@@ -184,7 +180,6 @@ local function play(p: Player)
 	if not ok then
 		sent -= 1
 		warn("[Demo] could not go: " .. tostring(e))
-		leaving[p] = nil
 		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
 	end
 end
@@ -245,8 +240,20 @@ local function night(p: Player, id: string)
 		if not ok or done ~= true then Net.fire(p, "Demo", { sub = "That one would not start. Try another" }) end
 	end)
 end
+-- THE OWNER'S TEST HALL from the first screen (server/HallTest): a server of its own, and "My game (go home)" on its card brings him back here
+local function hall(p: Player)
+	local Test = require("./HallTest")
+	if not Test.may(p) or p:GetAttribute("Away") ~= nil or Test.going then return end
+	Net.fire(p, "Demo", { sub = "Opening the Guild Hall. This takes a few seconds" })
+	task.spawn(function()
+		-- "demo": he came from the first screen, and "My game (go home)" brings him back to it (old PM: the join of Craft's and Hands' halves had lost the word)
+		if not Test.go(p, "demo") and p.Parent then Net.fire(p, "Demo", { sub = "The Guild Hall would not open. Try again in a moment" }) end
+	end)
+end
 function Demo.press(what: any, p: Player?)
+	if what == "hall" then return if p then hall(p) else nil end
 	if what == "play" and p then return play(p) end
+	if what == "hall" and p then return hall(p) end -- "Guild Hall", the owner's fourth gold button (Jamie, 2 Jan 16:05)
 	if p and type(what) == "string" and Players.info(p) then
 		local away = p:GetAttribute("Away")
 		if what == "hall" then -- the Guild Hall to try things in, for the owner alone (server/HallTest)
@@ -294,7 +301,6 @@ function Demo.start()
 		if cf then return cf, key end
 		return stand()
 	end
-	Crafting.quit:Connect(function(p) if p.Parent and p:GetAttribute("Away") == "craft" then p:SetAttribute("Away", nil) end end)
 	Crafting.made:Connect(function(_, lead) if lead and lead.Parent and lead:GetAttribute("Away") == "craft" then lead:SetAttribute("Away", nil) end end)
 	Players.left:Connect(function(p) if Night.live and Night.live.tour == p then Night.live.stop = 0 end end)
 	Net.on("Demo", function(p, what) Demo.press(what, p) end)
@@ -304,7 +310,6 @@ function Demo.start()
 	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
 		warn("[Demo] teleport: " .. tostring(why))
 		sent = math.max(0, sent - 1)
-		leaving[p] = nil
 		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
 	end) end)
 	task.spawn(function()
