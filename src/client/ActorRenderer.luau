@@ -226,7 +226,7 @@ function ActorRenderer.start()
 			s.lookAt = e.attrs:GetAttribute("LookAt")
 			s.aim = e.attrs:GetAttribute("Aim")
 			if e.rig.person then
-				s.lookAt = Gaze.look(e, now, s.lookAt)
+				s.lookAt = e.attrs:GetAttribute("Turning") or Gaze.look(e, now, s.lookAt) -- who turns looks there first (shared/Actor.turn)
 				local start = Gaze.start(e, now)
 				if start and (s.anim == "idle" or Gaze.OVER[s.anim]) then s.anim, s.animT = "startle", start end
 			end

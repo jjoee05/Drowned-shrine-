@@ -9,6 +9,21 @@ def save(b,who):
     g=b.bytes()
     with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=9) as q:q.write(g)
     print(who,sum(len(m['I'])//3 for m in b.M.values()),'triangles',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
+def tuck(b): # the legs of the breeches go INTO the boots: below the rim they are narrower than the boot, and came through it in teeth before (characters, 2 Jan)
+    B=next((m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith('vboots')),None)
+    if B is None: return
+    def f(p):
+        q=p.copy()
+        for e in(1,-1):
+            L=B[B[:,0]*e>0];top=np.percentile(L[:,1],96);rim=L[(L[:,1]>top-.16)];c=np.array([(rim[:,0].max()+rim[:,0].min())/2,(rim[:,2].max()+rim[:,2].min())/2]);th=np.arctan2(rim[:,0]-c[0],rim[:,2]-c[1]);rr=np.hypot(rim[:,0]-c[0],rim[:,2]-c[1]);g=np.linspace(-np.pi,np.pi,25);R=np.array([np.percentile(rr[h],15) if (h:=np.abs(np.angle(np.exp(1j*(th-x))))<.3).sum()>3 else np.nan for x in g]);R=np.where(np.isnan(R),np.nanmedian(R),R)
+            s=p[:,0]*e>0;a=np.arctan2(p[:,0]-c[0],p[:,2]-c[1]);r=np.hypot(p[:,0]-c[0],p[:,2]-c[1]);k=np.clip((top+.16-p[:,1])/.14,0,1);k=k*k*(3-2*k);want=np.minimum(r,np.interp(a,g,R)-.035);z=np.where(s,(r+(want-r)*k)/np.maximum(r,1e-6),1);q[:,0]=np.where(s,c[0]+(p[:,0]-c[0])*z,q[:,0]);q[:,2]=np.where(s,c[1]+(p[:,2]-c[1])*z,q[:,2])
+        return q
+    b.shape(f,'breeches')
+    from folk_cloth import edge,full,back,near
+    bn=next(n for n in b.M if n.startswith('vboots'));m=b.M[bn];P=m['POSITION'];ed=edge(m)
+    for e in(1,-1): # and the rim of the boot is cut level: it was torn
+        s=(P[:,0]*e>0);h=P[s&ed][:,1];h=h if len(h) else P[s][:,1];top=np.array([P[s&(np.abs(np.angle(np.exp(1j*(np.arctan2(P[:,0]-P[s][:,0].mean(),P[:,2]-P[s&(P[:,1]>P[s][:,1].max()-.3)][:,2].mean())-x))))<.3)][:,1].max() for x in np.linspace(-3,3,16)]);cap=np.percentile(top,15);P[s&(P[:,1]>cap),1]=cap
+    q=next(x for n,x in b.M.items() if n.startswith('breeches'));y=q['POSITION'][:,1];cap=P[:,1].max();i,_=near(q['POSITION'].astype(float),P.astype(float),6);k=np.clip((cap+.22-y)/.20,0,1)[:,None];F=full(q,len(b.names))*(1-k)+full(m,len(b.names))[i].mean(1)*k;back(q,F,np.arange(len(y))) # the cloth in the boot goes where the boot goes
 # who: whose body, whose shirt and breeches (None = his own), what is taken off, whose boots, cloak, hair, clothes (tools/tailor.py)
 LIST=[('mate1','rafe','ben',('waist','shirt','trousers','cuff','cloak','lining','clasp'),'tam','#1f4a9a','#4a2f1c','#6a5f4e',dict(shirt='#b5a88c',body='#6b4a2a',edge='#2c1c12',neck='#e6dfd0')),
       ('mate2','jack','ben',('jumper','breeches'),'tam','#a3202c','#a8834c','#5d4a34',dict(shirt='#a99d84',body='#3a2618',kind='Leather',edge='#1d120b',neck='#7c2a22',belt='#54331b',hem=-.50,cutaway=False)),
@@ -22,10 +37,10 @@ if __name__=='__main__':
         b=have(base);b.drop(*off)
         if shirt:
             for s in('tunic','breeches'):b.borrow(have(shirt),s,'Chest' if s=='tunic' else 'Hips')
-        if boots:b.drop('boots');t=have(boots);q=b.B['Hips'][1]/t.B['Hips'][1];b.borrow(t,'vboots','Hips',scale=(q,q,q));top=max(m['POSITION'][:,1].max() for n,m in b.M.items() if n.startswith('vboots'));b.cut('breeches',lambda p:p[:,1]>top-.22) # what is in the boot is not drawn
+        if boots:b.drop('boots');t=have(boots);q=b.B['Hips'][1]/t.B['Hips'][1];b.borrow(t,'vboots','Hips',scale=(q,q,q));top=max(m['POSITION'][:,1].max() for n,m in b.M.items() if n.startswith('vboots'));b.cut('breeches',lambda p:p[:,1]>top-.60) # what is in the boot is not drawn
         w=lambda q:q.B['UpperArmL'][0]-q.B['UpperArmR'][0];k=abs(w(b)/w(lend));h=b.B['Chest'][1]/lend.B['Chest'][1]
         for s in('cloak','lining','clasp'):b.borrow(lend,s,'Chest',scale=(k,h,1.06))
-        tailor.iron(b,'breeches',9);b.paint('breeches',legs,keep=.5);b.paint('cloak',ink);b.paint('lining','#2b2622')
+        tailor.iron(b,'breeches',9);tuck(b);b.paint('breeches',legs,keep=.5);b.paint('cloak',ink);b.paint('lining','#2b2622')
         if hair:
             for s in('hair','locks','brow'):b.paint(s,hair)
         tailor.outfit(b,**kit);tailor.drape(b);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)
