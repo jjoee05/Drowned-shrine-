@@ -83,7 +83,8 @@ function Lesson.new(area, p, g)
 		shown += (want - shown) * (1 - exp(-dt * 9))
 		root.Visible = shown > 0.02
 		if said then
-			if live then saidT += dt end
+			local gui = area:FindFirstAncestorOfClass("ScreenGui")
+			if live and not (gui and gui:FindFirstChild("Dialogue", true)) then saidT += dt elseif saidT > 0 and live then saidT = 0 end -- somebody else is talking up there: he waits his turn
 			said.GroupTransparency = 1 - smooth(saidT / 0.4) * (1 - smooth((saidT - 5.5) / 0.6))
 			if saidT > 6.2 then said:Destroy() said = nil end
 		end
