@@ -308,6 +308,17 @@ local function seen(came)
 	end
 end
 -- a better cart on the forest road: the same wood, the same pitch, what stands on it is new
+local function benchNews(after: number) -- what the new bench brings, in words, when the other news has been read
+	task.delay(after, function()
+		if D.day <= 1 then -- the first lesson has one thing on the screen at a time: said the day after, when one goes to the bench again
+			while D.day <= 1 do task.wait(2) end
+			task.wait(8)
+		end
+		local Luck = require(Shared.Luck)
+		local say = Luck.NEWS[Luck.level(D)]
+		if say then Cast.toast("bench_news", {}, say, "good", "wand") end
+	end)
+end
 local function newCart()
 	Crafting.stopAll()
 	local cart = Items.cart(D.upgrades)
@@ -331,7 +342,7 @@ local function newCart()
 	task.wait(DayUnveil.DARK - 1.4)
 	seen(came)
 	Save.write()
-	Cast.toast("bench_better", {}, "A better bench: something new to put in a wand, and more luck.", "good", "wand")
+	benchNews(1)
 end
 local function cartDue(): boolean return os.clock() >= tipped and D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
 local function moveHouse()
@@ -365,6 +376,7 @@ local function moveHouse()
 		seen(came)
 	else task.wait(5.6) end
 	Cast.toast("stage" .. to, { shop = Items.stages[to].name }, "{shop}!", "good", "key")
+	benchNews(6)
 	Cast.event("stage" .. to)
 	Patterns.check()
 	Save.write()
