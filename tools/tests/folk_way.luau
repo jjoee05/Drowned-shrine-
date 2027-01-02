@@ -33,6 +33,10 @@ run("crossing", { { a = V(0, 0, 0), b = V(20, 0, 0) }, { a = V(10, 0, -10), b = 
 run("along a queue", { { a = V(-15, 0, 0), b = V(20, 0, 0) }, { a = V(0, 0, 0.3), b = V(0, 0, 0.3) }, { a = V(3.8, 0, -0.4), b = V(3.8, 0, -0.4) }, { a = V(7.6, 0, 0.2), b = V(7.6, 0, 0.2) } }, 3.2, 18)
 run("overtaking", { { a = V(0, 0, 0), b = V(40, 0, 0), v = 6 }, { a = V(5, 0, 0), b = V(38, 0, 3), v = 3 } }, 3.2, 20)
 run("indoors", { { a = V(0, 0, 0), b = V(16, 0, 0) }, { a = V(16, 0, 1), b = V(0, 0, 1) } }, 1.5, 14)
+-- the shop itself: he leaves the counter for the door while three wait, and the way in is free for the last of them
+run("out past the line", { { a = V(1, 0, 10.2), b = V(-8, 0, 5.6) }, { a = V(-2.6, 0, 9.2), b = V(-2.6, 0, 9.2) }, { a = V(-5.9, 0, 7.9), b = V(-5.9, 0, 7.9) }, { a = V(-9.3, 0, 9.3), b = V(-9.3, 0, 9.3) } }, 1.5, 9)
+run("in to the end of the line", { { a = V(-8, 0, 1.6), b = V(-9.3, 0, 9.3) }, { a = V(-2.6, 0, 9.2), b = V(-2.6, 0, 9.2) }, { a = V(-5.9, 0, 7.9), b = V(-5.9, 0, 7.9) } }, 1.5, 9)
+run("one out, one in", { { a = V(1, 0, 10.2), b = V(-8, 0, 2) }, { a = V(-8, 0, -2), b = V(-9.3, 0, 9.3) }, { a = V(-5.9, 0, 7.9), b = V(-5.9, 0, 7.9) } }, 1.5, 12)
 local a, b = W.place(R.CFrame.new(5, 0, 5), 12, 1), W.place(R.CFrame.new(5, 0, 5), 12, 1)
 check((a.Position - b.Position).Magnitude < 1e-4 and (a.Position - V(5, 0, 5)).Magnitude < 0.8, "his own place")
 print(if bad == 0 then `FOLK WAY OK ({n} checks)` else `{bad} of {n} FAILED`)

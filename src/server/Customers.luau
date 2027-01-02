@@ -115,6 +115,14 @@ local function face(e, look: Vector3) -- turns on the spot to look that way
 	local goal = e.goal
 	Actor.turn(a, CFrame.lookAt(Vector3.zero, look * FLAT), function() return e.goal == goal end)
 end
+local rang = 0
+local function throughDoor(from: Vector3, to: Vector3) -- the bell over the door rings when somebody goes under it, in or out, and it rings THERE; not when he has reached the counter
+	local d = Cast.spot("Door")
+	local a, b = d:PointToObjectSpace(from), d:PointToObjectSpace(to)
+	if a.Z * b.Z > 0 or a.Z == b.Z or math.abs(b.X) > 4 or os.clock() - rang < 1.2 then return end
+	rang = os.clock()
+	Net.all("Sound", "door_bell", d.Position + Vector3.new(0, 8, 0))
+end
 local function mover(e)
 	while e.actor.Parent do
 		local goal = e.goal
@@ -148,7 +156,9 @@ local function mover(e)
 				if i == #way and d.Magnitude < 2.4 then to = to:Lerp((goal.LookVector * FLAT).Unit, 1 - d.Magnitude / 2.4) end -- the last two steps already turn him to the counter
 				local look = (a.CFrame.LookVector * FLAT):Lerp(to, math.min(1, dt * 6))
 				if look.Magnitude < 0.05 then look = d.Unit end
+				local was = a.Position
 				Actor.move(a, CFrame.lookAt(pos, pos + look), real)
+				if Cast.indoors() then throughDoor(was, pos) end
 			end
 			o.a = target
 			if not a.Parent or e.goal ~= goal then break end
@@ -695,7 +705,6 @@ local function serve(e)
 	if not e.prompt then handle(e) end
 	local a, out = e.actor, not Cast.indoors()
 	if a:GetAttribute("Lamp") then a:SetAttribute("Lamp", "down") end -- their own light is set down by their feet: yours is better
-	if not out then Net.all("Sound", "door_bell", a.Position) end
 	if out and not c.special and not c.quick and (c.arrives == "dark" or rng() < 0.2 + 0.5 * late()) then -- out of the black trees, into your lantern
 		Actor.anim(a, "shade")
 		task.wait(1.1)
