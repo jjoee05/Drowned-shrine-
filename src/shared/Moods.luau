@@ -109,6 +109,7 @@ Moods.stages = {
 	{ name = "Forge", at = "WandRest", also = { "Coals", "Bellows" }, length = 2.0, far = 0.2, near = 0.3, depth = 1.5 },
 	{ name = "Bench", at = "BenchBlank", group = "Blank", length = 0, far = 0.24, near = 0.3, depth = 1.2 },
 	{ name = "Workroom", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40 }, -- the whole bench is in the picture and the eye walks: nothing is blurred
+	{ name = "Stump", at = "BenchHorse", length = 0, far = 0, near = 0, depth = 40, open = true, air = 0.4 }, -- the log in the morning, beside the cart
 	{ name = "Workcart", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40, open = true, air = 0.28 }, -- the same bench at the cart: open = it stands under the sky and keeps the hour outside; air = how much of the mist, because everything there is that many times larger
 	{ name = "Workwagon", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40, open = true, air = 0.28 },
 	{ name = "Worklane", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40, open = true, air = 0.28 },

@@ -26,10 +26,12 @@ who.bridge = function(A)
 	if not near or not far then return nil end
 	local over = ((far.Position - near.Position) * FLAT).Unit
 	local home = A.ground(far.Position + over * 6 + V3(0, 6, 0))
-	local t = Actor.spawn("troll", face(home, -over), { Anim = "sit", Mood = "happy", Hold = "none" }, nil, "grumbold")
+	local t = Actor.spawn("troll", face(home, -over), { Anim = "sit", Mood = if A.was("troll") then "calm" else "happy", Hold = "none" }, nil, "grumbold")
 	local mode, since, said = "sit", 0, 0
-	local HELLO = { "YOU! You came back! Nobody comes back!", "Is it throwing day? It's not throwing day. Sit with me.", "I kept the cup. I keep it under the hat.", "I counted to nine. Then you came. That's all the numbers I had." }
-	local CLOSE = { "The bridge likes you. It told me. It creaks.", "I had a sheep. It went home. That's fine. It had a home.", "You smell of wood shavings. That's a good smell.", "Don't look down. I looked down once. It was just me, upside down." }
+	local sore = A.was("troll")
+	local HELLO = if sore then { "OH. IT'S YOU.", "I've got eight left. I counted them." } else {
+		"I PUT THE BRIDGE BACK! There were bits left over. I expect they were spare.", "YOU! You came back! Nobody comes back!", "Is it throwing day? It's not throwing day. Sit with me.", "I kept the cup. I keep it under the hat.", "I counted to nine. Then you came. That's all the numbers I had." }
+	local CLOSE = if sore then { "I'm not holding my hand out this time.", "Margaret says I shouldn't talk to you." } else { "The bridge likes you. It told me. It creaks.", "I had a sheep. It went home. That's fine. It had a home.", "You smell of wood shavings. That's a good smell.", "Don't look down. I looked down once. It was just me, upside down." }
 	return { { t }, function(dt)
 		since += dt
 		local r, d = nearest(A.people(), home)
@@ -50,7 +52,7 @@ end
 
 who.glade = function(A) -- she grazes on the far side of the water; too near, and she is between the trees and gone
 	local pool, arrive = A.marker("Pool"), A.marker("Arrive1")
-	if not pool or not arrive then return nil end
+	if not pool or not arrive or A.was("unicorn") then return nil end -- whoever cut her mane does not see her again
 	local to = ((pool.Position - arrive.Position) * FLAT).Unit
 	local side = V3(-to.Z, 0, to.X) * (if (A.day or 1) % 2 == 0 then 1 else -1)
 	local at = A.ground(pool.Position + to * 36 + side * 14 + V3(0, 8, 0))
@@ -94,12 +96,23 @@ who.cliffs = function(A) -- high up, round and round the top, and now and then i
 	local nest = A.marker("Nest") or A.marker("Arrive1")
 	local arrive = A.marker("Arrive1")
 	if not nest then return nil end
+	-- the seven fires up the cliff: pits where we lit them. They burn (client/Missions/stroll), unless the bird went home in a jar: then they are cold and nothing flies
+	local pits = {}
+	local catch = A.marker("Catch")
+	local list = A.markers("Shelter", 6)
+	if catch and arrive then table.insert(list, 1, CFrame.new(arrive.Position:Lerp(catch.Position, 0.6))) end
+	for i, cf in list do
+		local g = A.ground(cf.Position)
+		table.insert(pits, Actor.spawn("real_firepit", CFrame.new(if math.abs(g.Y - cf.Position.Y) < 6 then g else cf.Position) * CFrame.Angles(0, i * 1.3, 0), { Look = { scale = 1.05 } }, nil, "beacon" .. i))
+	end
+	if A.was("phoenix") then return { pits, function() end } end
 	local mid = V3(nest.Position.X, math.min(nest.Position.Y + 12, arrive.Position.Y + 130), nest.Position.Z + 70)
 	local R, a, t = 74, (A.day or 1) * 1.3, 0
 	local function at(q) return mid + V3(math.cos(q) * R, 7 * math.sin(q * 2), math.sin(q) * R * 0.8) end
 	local b = Actor.spawn("phoenix", CFrame.lookAt(at(a), at(a + 0.05)), { Look = { scale = 2.2, groups = { form = "reborn" } }, Anim = "glide", Heat = 1 }, nil, "phoenix")
 	local call = 9
-	return { { b }, function(dt)
+	table.insert(pits, b)
+	return { pits, function(dt)
 		t += dt
 		a += dt * 17 / R
 		local p, n = at(a), at(a + 0.06)
@@ -209,7 +222,7 @@ end
 
 who.dragon = function(A) -- asleep. One does not wake it: one goes and looks
 	local lair = A.marker("Lair")
-	if not lair then return nil end
+	if not lair or A.was("dragon") then return nil end
 	local kind = A.flags.dragonType or "cinder"
 	local a = Actor.spawn("dragon", lair, { Look = { groups = { type = kind, wound = "plate" } }, Anim = "sleep", Mood = "calm" }, nil, "dragon")
 	local snore = 3
@@ -225,6 +238,7 @@ end
 function Folk.start(id, A)
 	local log = A.flags.missions and A.flags.missions[id]
 	if not who[id] or not log or (log.n or 0) < 1 then return nil end
+	A.was = A.was or function(name) return (A.flags.allies or {})[name] == "wronged" end -- how it ended: client and server read the same book
 	local r = who[id](A)
 	if not r then return nil end
 	return { actors = r[1], step = r[2], stop = function() for _, a in r[1] do if a.Parent then a:Destroy() end end end }

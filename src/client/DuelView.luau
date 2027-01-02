@@ -92,7 +92,7 @@ function View.men(out: boolean)
 			local mark = marks:FindFirstChild("Straw" .. i)
 			local best, d0 = nil, 3
 			for _, m in map:GetDescendants() do
-				if mark and (m.Name == "Prop_straw_man" or m.Name == "Prop_hall_straw_man") then
+				if mark and m:IsA("Model") and string.find(m.Name, "straw_man", 1, true) then
 					local p = m:FindFirstChildWhichIsA("BasePart", true)
 					local d = p and ((p.Position - mark.Position) * Vector3.new(1, 0, 1)).Magnitude
 					if d and d < d0 then best, d0 = m, d end

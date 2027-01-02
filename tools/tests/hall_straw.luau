@@ -11,10 +11,11 @@ local function part(name, cf) local o = { Name = name, Parent = true, CFrame = c
 local marks, all, men = {}, {}, {}
 for _, m in src:FindFirstChild("Markers"):GetChildren() do if m.Name == "Ring" or string.find(m.Name, "^Straw%d") then marks[m.Name] = part(m.Name, m.CFrame) end end
 for _, m in src:GetDescendants() do
-	if (m.Name == "Prop_straw_man" or m.Name == "Prop_hall_straw_man") then
+	if string.find(m.Name, "straw_man", 1, true) and m.ClassName == "Model" then
 		local kids = {}
 		for _, d in m:GetDescendants() do if d.ClassName == "Part" or d.ClassName == "MeshPart" then table.insert(kids, part(d.Name, d.CFrame)) end end
 		local o = { Name = m.Name }
+		function o:IsA(c) return c == "Model" end
 		function o:GetDescendants() return kids end
 		function o:FindFirstChildWhichIsA() return kids[1] end
 		table.insert(all, o)

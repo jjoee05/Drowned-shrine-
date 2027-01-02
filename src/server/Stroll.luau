@@ -97,6 +97,26 @@ function Stroll.after.oak(map, flags) -- it fell, and we rode it down the mounta
 	for _, p in if trunk then trunk:GetDescendants() else {} do if p:IsA("BasePart") then set(p, p.Transparency, false) end end
 	return function() for _, e in was do if e[1].Parent then e[1].Transparency, e[1].CanCollide = e[2], e[3] end end end
 end
+function Stroll.after.bridge(map) -- it went into the gorge with him on it. He has put it back: nearly every plank, and nearly straight
+	local g = map:FindFirstChild("BridgeSpan", true)
+	if not g then return nil end
+	local was, i = {}, 0
+	for _, m in g:GetDescendants() do
+		if string.find(m.Name, "bridge_plank", 1, true) and not m:IsA("BasePart") then
+			i += 1
+			local parts, wood = {}, nil
+			for _, p in m:GetDescendants() do if p:IsA("BasePart") then table.insert(parts, p) if not wood or p.Size.Magnitude > wood.Size.Magnitude then wood = p end end end
+			if wood and i % 3 == 0 then -- a plank and its nails go together
+				local turn = wood.CFrame * CFrame.Angles(math.rad((i * 7) % 5 - 2), math.rad((i * 13) % 19 - 9), math.rad((i * 5) % 7 - 3)) * wood.CFrame:Inverse()
+				for _, p in parts do
+					table.insert(was, { p, p.CFrame, p.Transparency })
+					if i % 12 == 0 then p.Transparency = 1 else p.CFrame = turn * p.CFrame end -- what your feet believe in stays whole
+				end
+			end
+		end
+	end
+	return function() for _, e in was do if e[1].Parent then e[1].CFrame, e[1].Transparency = e[2], e[3] end end end
+end
 local function strip(area)
 	local m = Maps.get(area)
 	local q = m and dressed[m]

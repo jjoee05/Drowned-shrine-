@@ -14,7 +14,7 @@ local Meshes = require("./Meshes")
 local State = require("./State")
 local InspectStage = {}
 local WorkPlace = require(game:GetService("ReplicatedStorage").Shared.WorkPlace)
-InspectStage.stages = { "Inspect", "Forge", "Bench" } -- the threading desk (CoreBench) is not brought in any more: the long bench has its own
+InspectStage.stages = { "Inspect", "Forge" } -- the threading desk (CoreBench) is not brought in any more: the long bench has its own
 InspectStage.always = { Inspect = true } :: { [string]: boolean }
 InspectStage.linger = 60 -- seconds the crafting stages stay after the last job, so a second wand straight away does not wait for them
 local holds, last, up = 0, 0, false
@@ -31,10 +31,14 @@ function InspectStage.want()
 	local place = WorkPlace.of(State.data) -- where they make it: at the cart or in the shop
 	if up and place == InspectStage.place then return end
 	if up and holds > 1 then return end -- somebody is at work in the other one: it stays until he has done
-	InspectStage.place = place
+	InspectStage.place, InspectStage.stump = place, WorkPlace.stump(State.data)
+	Maps.unload(if InspectStage.stump == "Bench" then "Stump" else "Bench")
 	for _, n in WorkPlace.ALL do if n ~= place then Maps.unload(n) end end
 	if up then
-		task.spawn(bring, place)
+		task.spawn(function()
+			bring(place)
+			bring(InspectStage.stump)
+		end)
 		return
 	end
 	up = true
@@ -43,7 +47,10 @@ function InspectStage.want()
 		for _, name in InspectStage.stages do
 			if up and not InspectStage.always[name] then bring(name) end
 		end
-		if up then bring(InspectStage.place) end
+		if up then
+			bring(InspectStage.place)
+			bring(InspectStage.stump)
+		end
 	end)
 end
 function InspectStage.hold()
@@ -62,6 +69,8 @@ function InspectStage.sweep() -- put the crafting stages away if nobody has need
 		if not InspectStage.always[name] then Maps.unload(name) end
 	end
 	for _, name in WorkPlace.ALL do Maps.unload(name) end
+	Maps.unload("Bench")
+	Maps.unload("Stump")
 	return true
 end
 function InspectStage.start()

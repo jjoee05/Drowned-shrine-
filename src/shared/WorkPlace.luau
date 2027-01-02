@@ -12,6 +12,9 @@ function P.of(d): string
 	if n == 2 then return "Worklane" end -- the wagon, in town
 	return if (d.upgrades or {}).cart3 then "Workwagon" else "Workcart"
 end
+-- the log in the morning: world/Stump = the stump on the verge, world/Bench = the shop's own corner
+function P.stump(d): string return if P.of(d) == "Workroom" then "Bench" else "Stump" end
+function P.findStump(ws, d) return ws:FindFirstChild(P.stump(d)) or ws:FindFirstChild("Bench") or ws:FindFirstChild("Stump") end
 function P.find(ws, d)
 	local m = ws:FindFirstChild(P.of(d))
 	if m then return m end

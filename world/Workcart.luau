@@ -28,7 +28,7 @@ return function(Kit, NAME, WAGON)
 	local PALE = { "#b08d64", "#a5825a", "#b8956b", "#9d7b55" } -- the wagon's own boards (art/models/shop_wagon)
 	if not WAGON then
 		for i = 0, 1 do wood(11, -0.15 + i * 0.78, -7.0, 48, 0.62, 0.2, i == 0 and "#8d6d50" or "#9a7858", 0, 0, r(-0.15, 0.15)) end
-		local POSTS = { -7.4, 11.55, 30.2 }
+		local POSTS = { -7.4, 11.55, 27.0 }
 		for _, x in POSTS do wood(x, 3.6, -6.75, 0.5, 10.4, 0.5, "#97765a") iron(x, 0.3, -6.72, 0.62, 0.16, 0.62) end
 		wood(11, 8.5, -6.75, 40, 0.42, 0.42, "#8b6c52")
 		wood(11, 3.3, -6.6, 38, 0.2, 0.2, "#a5866a") -- the rail things hang from
@@ -111,9 +111,11 @@ return function(Kit, NAME, WAGON)
 
 	-- ───────── 2: THE FIRE. A travelling smith's pan: sheet iron on three legs, a bent shield behind it, the bellows on their cradle ─────────
 	local function f(x, y, z, rx, ry, rz) return at(x2 - x, y, -2.35 - z, 180) * A(rx or 0, ry or 0, rz or 0) end
-	kit:box(at(x2, 0.02, -1.75), V(4.2 * S, 0.05 * S, 3.2 * S), "CorrodedMetal", "#57504b", { skin = "iron", collide = false }) -- a sheet under it, or the cart would burn
+	for i, q in { { -1.15, -1.0, 2.2, 1.55, 3 }, { 1.1, -1.05, 2.15, 1.5, -2 }, { -1.05, -2.65, 2.3, 1.6, -3 }, { 1.2, -2.6, 2.0, 1.65, 4 } } do -- four flat stones from the road under it, or the cart would burn
+		kit:box(at(x2 + q[1], 0.09, q[2], q[5]), V(q[3] * S, 0.2 * S, q[4] * S), "Slate", ({ "#857f76", "#777168", "#8d867b", "#7f786e" })[i], { collide = false })
+	end
 	local cz = -2.05
-	for i = 0, 2 do local a = math.rad(i * 120 + 90) iron(x2 + math.cos(a) * 0.82, 0.42, cz - math.sin(a) * 0.72, 0.13, 0.95, 0.13, math.sin(a) * 9, 0, math.cos(a) * 9) end
+	for i = 0, 2 do local a = math.rad(i * 120 + 90) iron(x2 + math.cos(a) * 0.82, 0.5, cz - math.sin(a) * 0.72, 0.13, 0.95, 0.13, math.sin(a) * 9, 0, math.cos(a) * 9) end
 	for i = 0, 11 do -- the pan: twelve staves of iron leaning outward, lower in front where the irons go in
 		local a = math.rad(i * 30)
 		local front = math.sin(a) < -0.6
@@ -145,6 +147,7 @@ return function(Kit, NAME, WAGON)
 		for _, d in g:GetChildren() do if d.Name == "flame" then d:Destroy() end end
 		kit:marker("Wick" .. i, at(x3 + c[1], 0.335 * c[3], c[2]))
 	end
+	if not WAGON then put("cart_wheel_a", at(x3 - 0.2, 0.75, -6.1, 90) * A(28, 0, -7), nil, LIFE * 1.05) put("cart_cloth", at(x3 + 1.2, -0.5, -5.0, 10), nil, LIFE) end -- the spare wheel, lashed to the rail: one sees at once that this is a cart
 	put("real_barrel", at(x3 + 3.6, -0.85, -5.2, 40), nil, LIFE) put("real_sack", at(x3 - 1.9, -0.85, -5.4, 130), nil, LIFE)
 
 	-- ───────── the verge, the road and the wood, as large as life ─────────
@@ -171,6 +174,11 @@ return function(Kit, NAME, WAGON)
 	end
 	grow("birch_real_a", -12, 0, -15.5, 40, 0.95) grow("birch_real_b", 4.4, 0.2, -36, 200, 1) grow("oak_real_a", 20.6, 0, -37, 100, 1) grow("birch_real_a", 35, 0, -17, 150, 1.05) grow("pine_real_a", 11.5, 0.3, -44, 20, 1)
 	crowd({ "oak_mid", "pine_mid", "birch_mid", "pine_mid" }, 13, -60, 84, -66, -46, 0.85, 1.15, 13)
+	-- what is left of the evening comes down the road: cool on the nearest trunks; and somebody's lantern on the finger post, to show how far it is
+	for _, x in { -16, 3, 21, 39 } do kit:light(at(x, G + 8, -24), { color = "#a9bbea", brightness = 1.5, range = 60 }) end
+	for _, x in { -6, 13, 32 } do kit:light(at(x, G + 9, -39), { color = "#8fa3d8", brightness = 1.3, range = 60 }) end
+	grow("real_signpost", 13.6, 0, -18.2, 150, 1)
+	grow("real_lantern", 14.7, 0, -17.2, 20, 1.3) kit:light(at(14.7, G + 2.4, -16.6), { color = "#ffb46b", brightness = 1.8, range = 34 })
 	crowd({ "pine_far", "oak_far", "pine_far" }, 22, -84, 108, -98, -70, 0.9, 1.25, 11)
 	crowd({ "bracken_real_a", "fern_real", "grass_real", "bush_real_a", "grass_real", "bracken_real_b", "bush_real_b" }, 20, -28, 50, -19, -12.5, 0.8, 1.15, 3.6)
 	crowd({ "bracken_real_a", "bush_real_a", "fern_real", "boulder_real_a", "bracken_real_b", "bush_real_b", "log_real" }, 20, -45, 70, -46, -35.5, 0.9, 1.4, 6)
