@@ -1581,6 +1581,17 @@ function F.build(H)
 			end
 		end
 	end
+	function A.sitdoze(T, c) -- asleep in a chair by the fire (the old Master of the hall, front chat 2 Jan): the chin goes down, he catches himself, he goes back under
+		A.sit(T, c)
+		local t = c.at
+		local k = ss(0.6, 3, t)
+		local br = math.sin(t * 1.5)
+		local up = pulse(t % 11, 9.2, 9.4, 9.6, 10.6)
+		T.nrx -= (0.60 + 0.05 * br) * k * (1 - up)
+		T.nrz += 0.17 * k * (1 - up)
+		T.crx -= (0.12 - 0.03 * br) * k
+		T.lid -= 1.2 * k * (1 - up)
+	end
 	function A.lookback(T, c) -- over the shoulder: the eyes first, then the head, the chest a little. A neck is not an owl's
 		A.idle(T, c)
 		local k = pulse(c.at, 0.05, 0.5, 1.7, 2.3)
