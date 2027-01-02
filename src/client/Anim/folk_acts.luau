@@ -156,7 +156,7 @@ function F.build(H)
 	}
 	-- and who stands how (2 Jan: dealt by chance, Osric and Fred both had their arms behind them, like one man copied). Anybody not named here: by chance, as before
 	local STANDS = {
-		wat = { "down", "belt", "half" }, nan = { "clasp", "down", "elbow" }, hob = { "belt", "down", "hip" }, bess = { "hip", "clasp", "down" }, jory = { "belt", "hip", "down" }, mags = { "elbow", "down", "hip" },
+		wat = { "down", "belt", "half" }, nan = { "clasp", "down", "elbow" }, hob = { "belt", "down", "hip" }, bess = { "clasp", "down", "elbow" }, jory = { "belt", "hip", "down" }, mags = { "elbow", "down", "hip" },
 		silas = { "wrist", "elbow", "down" }, enoch = { "behind", "down", "half" }, tam = { "belt", "down", "elbow" }, strake = { "half", "behind", "down" }, osric = { "elbow", "down", "wrist" }, nib = { "down", "wrist", "belt" },
 		brimble = { "belt", "clasp", "down" }, fitch = { "down", "half", "hip" }, tobias = { "belt", "down", "clasp" }, posy = { "wrist", "down", "elbow" }, ned = { "down", "belt", "hip" }, alf = { "hips", "down", "belt" },
 		fred = { "clasp", "down", "half" }, walter = { "hips", "down", "belt" }, percy = { "down", "half", "clasp" }, ben = { "belt", "elbow", "down" }, crake = { "behind", "clasp", "down" }, rafe = { "hip", "down", "belt" },
