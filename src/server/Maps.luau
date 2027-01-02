@@ -23,10 +23,11 @@ function Maps.load(name: string): Model?
 	loaded[name] = m
 	return m
 end
-function Maps.unload(name: string)
+-- later: it stands that many seconds more (nobody is told its markers any more): the players' screens need time to fetch what comes in its place
+function Maps.unload(name: string, later: number?)
 	local m = loaded[name]
 	loaded[name] = nil
-	if m then m:Destroy() end
+	if m and later then task.delay(later, function() m:Destroy() end) elseif m then m:Destroy() end
 end
 function Maps.get(name: string): Model? return loaded[name] end
 function Maps.shopName(stage: number): string return "Shop" .. stage end

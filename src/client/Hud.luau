@@ -27,6 +27,7 @@ local DayGuide = require("./DayGuide")
 local DayFair = require("./DayFair")
 local DayCoach = require("./DayCoach")
 local DayCase = require("./DayCase")
+local RankLook = require("./UI/RankLook")
 local DayJar = require("./DayJar")
 local DaySheet = require("./DaySheet")
 local DaySeven = require("./DaySeven")
@@ -227,6 +228,12 @@ local function stepTopRight(dt)
 	end
 	put(sky.word, "Text", if d.phase == "Day" and DayKinds.WORD[d.dayKind] then DayKinds.WORD[d.dayKind] else WORD[d.phase] or "")
 	put(sky.num, "Text", "Day " .. tostring(math.max(1, d.day or 1)))
+	local rank = player:GetAttribute("Rank")
+	if rank ~= sky.rank then -- my own rank in the Guild: a seal on the rim of the day
+		sky.rank = rank
+		if sky.seal then sky.seal:Destroy() sky.seal = nil end
+		if RankLook.WAX[rank] then sky.seal = Theme.waxSeal(sky.frame, 12, 116, 58, { color = RankLook.WAX[rank], letter = RankLook.NUM[rank], seed = 7, z = 9, name = "Rank" }) end
+	end
 	local right = -margin.x - (if small then 76 else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
 	local up = margin.y - (1 - visible) * 300
 	put(sky.frame, "Position", UDim2.new(1, right - 148, 0, up))
@@ -350,6 +357,12 @@ local function lockets()
 				e.tick = Kit.seal(e.frame, 82, 84, 44, "good", "tick", 9)
 				e.tick.Visible = false
 				party[p] = e
+			end
+			local rank = p:GetAttribute("Rank")
+			if rank ~= e.rank then -- his rank in the Guild: a small seal in its colour on the rim of the locket
+				e.rank = rank
+				if e.seal then e.seal:Destroy() e.seal = nil end
+				if RankLook.WAX[rank] then e.seal = Theme.waxSeal(e.frame, 12, 88, 46, { color = RankLook.WAX[rank], letter = RankLook.NUM[rank], seed = 7, z = 9, name = "Rank" }) end
 			end
 			local hp = Maths.clamp01((i.hp or 100) / math.max(1, i.maxHp or 100))
 			if hp ~= e.hp then

@@ -421,6 +421,10 @@ local function orders(day) return function(W)
 	W.step(1.4)
 end end
 L.orders, L.orders2 = orders(20820), orders(20823)
+local function rank(n) return function(W) boot(W, { phase = "Day", day = 9, players = two }) W.UI.open("RankUp", { n = n, from = n - 1 }) W.step(2.4) end end
+local hr = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
+L.hudrank = function(W) W.player.GetAttribute = function(_, k) return if k == "Rank" then 3 else nil end return hr(W) end
+L.rank2, L.rank3, L.rank5 = rank(2), rank(3), rank(5)
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
