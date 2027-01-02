@@ -14,6 +14,7 @@ local Board: any = { saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
 local Hall: any = nil
 local looks: { [Player]: string } = {} -- who stands at it → what he was last told
 local ready: { [Player]: boolean } = {}
+Board.ready = ready -- server/HallTest: the owner's stand-ins say that they are ready
 local since: { [any]: number } = {} -- party → when the last one got in
 local count: { [any]: number } = {}
 local pals: { [string]: any } = {}
@@ -28,6 +29,7 @@ local function friend(a: Player, b: Player): boolean -- asked once in a while, n
 	return pals[k] == true
 end
 local function held(q): number -- seconds until the owner may drive without the last ones
+	if count[q] ~= #q.members then return Board.WAIT end -- somebody has just got in and his half minute has not begun (Board.step): the old one counted, and he was driven off at once
 	return math.max(0, math.ceil(Board.WAIT - (os.clock() - (since[q] or os.clock()))))
 end
 local function mayGo(q): boolean
@@ -74,6 +76,7 @@ local function tell(p: Player, force)
 		Net.fire(p, "Board", v)
 	end
 end
+function Board.shut(p: Player) looks[p] = nil Net.fire(p, "Board", false) end -- he is led away from it: the page closes and stays closed
 function Board.step() -- twice a second: whoever stands at it sees what has changed
 	for _, q in Hall.parties do
 		if count[q] ~= #q.members then count[q], since[q] = #q.members, os.clock() end

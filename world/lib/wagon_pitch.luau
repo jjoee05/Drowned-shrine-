@@ -14,8 +14,8 @@ return function(kit, Kit, T, o)
 	-- on the counter
 	kit:prop("till", T * CF(-3.2, 3.62, -2.5) * A(0, 170, 0), nil, 0.8) require("./till_count").place(kit, T * CF(-3.2, 3.62, -2.5) * A(0, 170, 0), 0.8) kit:prop("scales", T * CF(-1.9, 3.62, -2.5) * A(0, 10, 0), nil, 0.8)
 	kit:prop("wand_cushion", T * CF(0, 3.62, -3.0)) kit:prop("wandbox_open", T * CF(1.4, 3.62, -2.6) * A(0, 60, 0), { colors = { box = "#7a4a44" } }, 0.85)
-	kit:prop("ledger", T * CF(-4.0, 3.62, -3.05) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, -2.4), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -3.1), nil, 0.5)
-	kit:prop("shop_boxrow_b", T * CF(3.1, 3.62, -2.5), nil, 0.7) kit:prop("room_candles", T * CF(4.0, 3.62, -3.1), nil, 0.9) kit:light(T * CF(4.0, 4.7, -3.1), { color = "#ffa24d", brightness = 1.3, range = 8 })
+	kit:prop("ledger", T * CF(4.0, 3.62, -3.0) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, -2.4), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -3.1), nil, 0.5)
+	kit:prop("shop_boxrow_b", T * CF(3.1, 3.62, -2.5), nil, 0.7) kit:prop("room_candles", T * CF(-4.05, 3.62, -3.05), nil, 0.8) --[[ 2 Jan: they stood at the end where WE stand, as large as the customer ]] kit:light(T * CF(-4.05, 4.7, -3.05), { color = "#ffa24d", brightness = 1.3, range = 8 })
 	kit:prop("counter_bell", T * CF(2.4, 3.62, -3.2), nil, 1.1)
 	-- inside, seen through the hatch: two shelves of boxed wands along the back wall, a lamp from the hoops
 	for i, y in { 3.9, 5.0 } do

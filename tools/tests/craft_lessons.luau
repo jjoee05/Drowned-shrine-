@@ -106,6 +106,15 @@ for _, kind in KINDS do
 		print(string.format("%-8s %-6s %4.1f s, score %.2f, worst %.2f", kind, if touch then "finger" else "stick", T / c, S / c, worst))
 	end
 end
+do -- the word after a game that did not go well: short, for every one of the first games, and never an error on a game cut short
+	for _, kind in { "carve", "catch", "dip", "candles", "brand", "tug", "weave", "heart", "amber", "charm", "mend", "stars", "birds", "collar", "silver", "spiral", "surge", "stitch", "grow", "cups", "rebirth" } do
+		local g = Play.new(kind, { walk = walk, level = 4, core = if kind == "rebirth" then "phoenix" elseif kind == "heart" then "dragon_pale" else "feather", rune = "spark", handle = "cord", assist = 0, skill = 0, seed = 1 })
+		for _ = 1, 400 do g:step(1 / 60, { sx = 0, sy = 0 }) end
+		local w = L.why(g, 0.2)
+		ok(w == nil or #w < 44, kind .. ": too many words afterwards")
+		ok(L.why(g, 0.95) == nil, kind .. ": nothing to say when it went well")
+	end
+end
 for _, hz in { 2, 2.5, 3, 4, 6 } do
 	for seed = 1, 6 do
 		local g = Play.new("brand", { walk = walk, level = 2, core = "feather", rune = "spark", handle = "cord", assist = 0, skill = 0, seed = seed })

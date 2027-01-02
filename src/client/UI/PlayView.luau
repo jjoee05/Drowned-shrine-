@@ -9,6 +9,8 @@ local Theme = require("./Theme")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local View = {}
 local played = {} -- in this visit
+local poor = {} -- [kind] = it went badly last time: the hand of light shows it once more
+local soft = 0 -- 0..1: it has gone badly, and the next games are kinder for it. Nobody is told; when it goes well again it wears off (craft, 2 Jan)
 -- with a mouse there is no stick and no finger: what is said for a finger, in the words of a mouse (it moves the hand just as a finger does)
 local function mouse(t)
 	t = string.gsub(t, "Slide your finger", "Move the mouse")
@@ -73,7 +75,7 @@ function View.make(id, stage, data, coreColor)
 		if not kind then return nil end
 		local fresh = not played[kind] and next(played) ~= nil -- the first few are all new: nothing to shout about
 		local okG, glyph = pcall(function() return require("./Draw").runeGlyph(if p.rune and p.rune ~= "none" then p.rune else "leaf") end)
-		local g = Play.new(kind, { walk = walk, level = level, core = p.core, rune = p.rune, handle = p.handle, assist = p.assist, skill = p.skill, seed = p.seed or 1, color = coreColor, wood = p.wood, shape = stage.shape and stage.shape() or nil, glyph = okG and glyph or nil, bright = p.lesson == true })
+		local g = Play.new(kind, { walk = walk, level = level, core = p.core, rune = p.rune, handle = p.handle, assist = math.max(p.assist or 0, soft), skill = p.skill, seed = p.seed or 1, color = coreColor, wood = p.wood, shape = stage.shape and stage.shape() or nil, glyph = okG and glyph or nil, bright = p.lesson == true })
 		if not stage.play(id, kind, g) then return nil end
 		played[kind] = (played[kind] or 0) + 1
 		local T = TEACH[kind]
@@ -93,9 +95,14 @@ function View.make(id, stage, data, coreColor)
 		local pic = nil
 		local shown = nil
 		local lesson, lineAt = nil, nil
-		local new = played[kind] == 1 and require(game:GetService("ReplicatedStorage").Shared.CraftLesson).NEW[kind] -- the first time a game comes the light shows it, as on day one (craft)
-		if p.lesson or new then local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end) if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end end
-		V.lesson = lesson
+		local new = (played[kind] == 1 or poor[kind]) and require(game:GetService("ReplicatedStorage").Shared.CraftLesson).NEW[kind] -- the first time a game comes the light shows it, as on day one (craft)
+		local function teach()
+			local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end)
+			if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end
+			V.lesson = lesson
+		end
+		if p.lesson or new then teach() end
+		local best, stuck = 0, 0 -- nine seconds and no further: he has forgotten how, and the light shows him (craft, 2 Jan). A game could run for a whole minute with nothing done and nothing said
 		local function prompt()
 			local str = if V.teaching or not stage.live() then "" else lesson and lesson.say() or g.prompt or ""
 			if str == shown then return end
@@ -167,6 +174,14 @@ function View.make(id, stage, data, coreColor)
 		end
 		local ended, waited = false, 0
 		function V.render(dt)
+			if not lesson and stuck >= 0 and not g.done and stage.live() then
+				local now = g:progress()
+				if now > best + 0.02 then best, stuck = now, 0 else stuck += dt end
+				if stuck > 9 then
+					stuck = -1
+					teach()
+				end
+			end
 			if lesson then
 				lesson.step(dt, stage.live() and not g.done)
 				local spot, long = lesson.spot()
@@ -184,6 +199,9 @@ function View.make(id, stage, data, coreColor)
 				if not ended then
 					ended = true
 					line.Visible = false
+					local sc = g:score()
+					poor[kind] = sc < 0.4 or nil
+					soft = if sc < 0.4 then math.min(1, soft + 0.5) elseif sc > 0.75 then math.max(0, soft - 0.25) else soft
 					stage.over()
 				end
 				waited += dt

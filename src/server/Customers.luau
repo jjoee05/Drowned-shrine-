@@ -89,6 +89,27 @@ Actor.steer = function(p, dir, v, dt, o)
 	me.vel, me.at = (pos - p.Position) / math.max(dt, 1e-3), os.clock()
 	return pos, real
 end
+local landing: RaycastParams? = nil
+Actor.floor = function(pos: Vector3): number? -- only the forest road is not flat. What is not the ground itself (leaves, stones, a log) is looked through
+	if not Cast.onRoad() or (pos - Cast.spot("Till").Position).Magnitude > 260 then return nil end
+	local params = landing
+	if not params then
+		params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {}
+		landing = params
+	end
+	for _ = 1, 4 do
+		local hit = workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -5, 0), params)
+		if not hit or not hit.Instance then return nil end
+		if hit.Instance.Name == "Ground" then return hit.Position.Y + 0.07 + Cast.crown(pos) end
+		local all = params.FilterDescendantsInstances
+		if #all > 600 then all = {} end
+		table.insert(all, hit.Instance)
+		params.FilterDescendantsInstances = all
+	end
+	return nil
+end
 local function face(e, look: Vector3) -- turns on the spot to look that way
 	local a = e.actor
 	local goal = e.goal
@@ -122,6 +143,7 @@ local function mover(e)
 				local pos, real = FolkWay.step(a.Position, d.Unit, math.min(v, d.Magnitude / dt), dt, around(e), o)
 				e.vel = (pos - a.Position) / math.max(dt, 1e-3)
 				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, real * dt / d.Magnitude), pos.Z)
+				pos = Actor.onGround(pos, a.Position.Y, real * dt)
 				local to = if real > 0.6 then (e.vel * FLAT).Unit else d.Unit
 				if i == #way and d.Magnitude < 2.4 then to = to:Lerp((goal.LookVector * FLAT).Unit, 1 - d.Magnitude / 2.4) end -- the last two steps already turn him to the counter
 				local look = (a.CFrame.LookVector * FLAT):Lerp(to, math.min(1, dt * 6))
@@ -234,6 +256,7 @@ local function show(s)
 end
 local function speak(s, text: string, mood: string?, anim: string?)
 	if text == "" then return end
+	text = DayKinds.heard(s.case, text, mood, own())
 	Cast.say(if s.case.special == "hollow" then "hollow" else s.case.name, text, { actor = s.e.actor, mood = mood, anim = anim, wait = false })
 	s.lastText = text
 	said = os.clock()
@@ -242,6 +265,13 @@ local function annoy(s, n: number) s.patience -= n / (1 + Economy.effect("patien
 local function behind(e): string -- somebody further back says something; on a fog day it does not arrive
 	if e.case.muffled then return DayKinds.MUFFLED[1 + math.floor(own() * #DayKinds.MUFFLED * 0.999)] end
 	return Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
+end
+local function empty(e, all: boolean?) -- there is nothing left for him. One half of a wedding does not make a joke about the shelf: the other may have had the last one (front, 2 Jan)
+	local who = e
+	if all then for _, q in line do if q.case.pair and not q.gone and q.actor.Parent then who = q break end end end
+	local c = who.case
+	local text = if c.pair then (if c.pair == 2 and D.flags.pairSold == D.day then DayKinds.PAIR.share else DayKinds.PAIR.none) else Cast.bark("sold_out", c.vars, "Sold out? Already? I'll be first in the queue tomorrow, then.")
+	Cast.say(c.name, DayKinds.heard(c, text, "sad", own()), { actor = who.actor, wait = false })
 end
 -- ── the queue is an audience: what happens at the counter happens to them too ─────────────────────────────────
 local ACT = { bang = { "laugh", "shake", "laugh", "think" }, joy = { "clap", "clap", "nod", "laugh", "clap" } }
@@ -260,7 +290,7 @@ local function crowd(kind: string)
 				spoke = true
 				said = os.clock()
 				task.wait(if kind == "bang" then 0.5 else 1.4)
-				if e.actor.Parent and not e.gone then Cast.say(e.case.name, Remarks.crowd(function() return own() end, kind, { used = used }), { actor = e.actor, anim = how, wait = false }) end
+				if e.actor.Parent and not e.gone then Cast.say(e.case.name, DayKinds.heard(e.case, Remarks.crowd(function() return own() end, kind, { used = used }), if kind == "bang" then "worried" else nil, own()), { actor = e.actor, anim = how, wait = false }) end
 			end
 			task.wait(3)
 			if e.actor.Parent and not e.gone and not e.busy and line[1] ~= e and e.actor:GetAttribute("Anim") == how then Actor.anim(e.actor, "idle") end
@@ -375,6 +405,7 @@ local function sell(s, wand, price, m, player)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
 	if s.remark and not c.forged then thanks = s.remark .. (if #thanks > 0 and #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
+	thanks = DayKinds.heard(c, thanks, if m > 0.55 then "jolly" else nil, own())
 	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
@@ -402,6 +433,7 @@ local function sell(s, wand, price, m, player)
 		for _, w in D.wands do table.insert(rest, w) end
 		D.flags.pairBy, D.flags.pairThing = DayFit.twinOf(wand, rest, D.flags.pairBy)
 		D.flags.pairWood = wand[D.flags.pairBy]
+		D.flags.pairSold = D.day
 	elseif c.pair == 2 and m > 0.9 then -- two of one tree
 		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
 		Economy.coins(n)
@@ -1120,7 +1152,7 @@ function Customers.runDay()
 		local kept = false
 		for _, q in line do kept = kept or q.picked ~= nil end
 		if served > 0 and #Line.free() == 0 and kept and not e.picked and not Crafting.busy() and e.case.special == nil then -- nothing left for him, but somebody behind him has his already
-			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? Already? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			empty(e)
 			task.wait(1.6)
 			table.remove(line, 1)
 			leave(e)
@@ -1134,7 +1166,7 @@ function Customers.runDay()
 			Economy.day.customers = served
 			Net.all("Sound", "reveal_good")
 			Cast.toast("sold_out_day", {}, "SOLD OUT! Every last one.", "good", "star")
-			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? Already? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			empty(e, true)
 			task.wait(3)
 			-- THE LAST DAY COMES ALL THE SAME (31 Dec): the Inspector stood at the end of this list and was sent home with it, whenever we had sold out before his turn; then nothing ever ended, day after day
 			local last = nil

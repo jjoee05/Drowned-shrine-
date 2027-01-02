@@ -44,6 +44,12 @@ do
 		local at = root and root.Position
 		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X - door.X) < 60 and at.Z > door.Z - 2 and at.Z < door.Z + 100, T.ROUND[i][1] .. ": where does he stand? " .. tostring(at))
 	end
+	local Hall, Board, M = w.require("src/server/Hall.luau"), w.require("src/server/HallBoard.luau"), w.require("src/server/HallMates.luau").list -- his own carriage: Oswin asks, is let in, is ready
+	Hall.press(p) w.run(6)
+	ok(Board.view(p).mine and #Board.view(p).mine.asks == 1, "Oswin asks for a seat")
+	Hall.answer(p, M.oswin) w.run(6)
+	ok(#Board.view(p).mine.folk == 2 and Board.view(p).mine.may, "he is in, and ready")
+	Hall.leave(p) w.run(1)
 	w.run(130) -- two rounds of the hall's own writing
 	Room.away({ p }) w.run(2)
 	ok(flat(S.shop_1.data) == before and S.shop_1.lock == nil, "HIS SAVE IS AS IT WAS")

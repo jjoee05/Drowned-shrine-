@@ -67,6 +67,7 @@ local function show(w)
 	end
 end
 function Chapter.isUp(): boolean return live ~= nil end
+function Chapter.soon(): boolean return live ~= nil or #waits > 0 and calm > 0 end -- up, or only waiting for the last note to be read: no new ones now (client/Hud)
 function Chapter.due(): boolean return live ~= nil or #waits > 0 end -- up, or about to be
 function Chapter.now(): any return live and live.n end
 function Chapter.ask(n: any) if Count.CARD[n] or Count.DONE[n] then table.insert(waits, n) calm = 0 end end
@@ -82,7 +83,7 @@ local function step(dt, canvas)
 	local d = ClientState.data
 	if ok and Story.busy() or ok2 and UI.current or d.phase == "Title" or d.mission then calm = 0 return end
 	calm += dt
-	if calm < 0.8 then return end -- the film has let go, we can see where we are
+	if calm < 0.8 or Chapter.wait and calm < 9 then return end -- the film has let go, we can see where we are
 	live = build(canvas, table.remove(waits, 1))
 	calm = 0
 	show(live)

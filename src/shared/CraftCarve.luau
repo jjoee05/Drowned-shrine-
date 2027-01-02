@@ -497,6 +497,7 @@ function Dip:step(dt, inp)
 		return self:take()
 	end
 	local want = 0.42 - MARKS[self.i] -- the depth at which the lacquer stands at the mark
+	self.mark = want -- and the hand of light lets go there (CraftLesson)
 	if self.state == "wait" then
 		self.h = near(self.h, 0.5, dt, 6)
 		self.prompt = "Hold down to dip it. Let go at the shining ring"
@@ -510,6 +511,7 @@ function Dip:step(dt, inp)
 		if not down and self.h < -0.08 or -self.h > want + 0.28 then
 			local off = abs(-self.h - want)
 			self.q = if off < 0.055 * (1 + self.easy) then 1 elseif off < 0.12 * (1 + self.easy) then 0.85 else 0.6
+			if self.q < 0.9 then if -self.h < want then self.soon = (self.soon or 0) + 1 else self.late = (self.late or 0) + 1 end end -- for the word afterwards (CraftLesson.why)
 			if self.q < 0.7 then self.hits += 1 end
 			self.state, self.from, self.v = "draw", -self.h, 0
 			self.strain, self.sung, self.way, self.note, self.torn, self.over = 0, 0, 0, 0, false, 0
@@ -541,6 +543,7 @@ function Dip:step(dt, inp)
 		self.over = if self.strain > 1.08 then self.over + dt else max(0, self.over - dt * 2)
 		if self.over > 0.16 and not self.torn then
 			self.torn, self.ring = true, 0
+			self.tears = (self.tears or 0) + 1
 			self.runs[self.i] = 0.3 + 0.5 * left
 			self:say("tear", { p = V3(POT.X, TOPY + 0.12, POT.Z), w = 0.8 })
 		end

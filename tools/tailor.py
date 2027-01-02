@@ -96,7 +96,7 @@ def outfit(b,shirt='#d8cbb0',body='#5a3a26',kind='Tweed',edge='#2c1c12',neck='#e
     join(b,'button_Metal',nm,P,button)
     yy=np.linspace(low+.02,hy+.10,14);q=np.array([[0,y,front(y)-.004] for y in yy]);P,I,_,_=tubes([(q,np.full(14,.010),1)],4);join(b,'placket_Leather',nm,[(P,I,1)],edge)
     # the shirt: what the waistcoat hides of it goes, unless it is worn long
-    if not skirt:s.clip(s.P[:,1]-(hy+hem+.16))
+    if not skirt:s.clip(np.maximum(s.P[:,1]-(hy+hem+.16),s.arm()-.5)) # of the trunk only: under a short waistcoat the sleeves lost their ends (characters, 2 Jan)
     x,y,z=s.P.T;seen=np.where(z<.05,np.maximum(.34-np.abs(x),0)*((y>low-.15)|(y<hy+.2)),0);s.clip(np.maximum(s.arm()-.015,seen-.02)) # nor what nobody can see under it
     s.put(T,shirt,.30)
     # the neckcloth: wound twice, knotted, two short ends

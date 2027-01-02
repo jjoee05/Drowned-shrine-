@@ -130,7 +130,7 @@ local function maker(i: number)
 			Economy.coins(coins)
 			Cast.toast("maker_coins", { coins = coins }, "There is something in the lamp. +{coins}", "good", "coin")
 		end
-		if D.guide == "Maker6" then dawnGoal() end
+		if D.guide == "Maker5" then dawnGoal() end
 		if n == 13 and not f.thirteen then
 			f.thirteen = true
 			State.patch({ flags = f })
@@ -230,8 +230,19 @@ local function everyoneHome(key: string?)
 	for i, p in Players.list() do Players.teleport(p, wake(i) or Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
 end
 -- ── ready up: all = go, half = countdown, anybody = a minute ───────────────────────────────────────────────
+local emptyAsked = -99
 function Game.ready(p: Player, on: boolean)
 	if D.phase ~= "Dawn" and D.phase ~= "Closing" and D.phase ~= "Ending" then return end
+	if on and D.phase == "Dawn" and D.day > 1 then -- a bell wants to be rung, and with an empty shelf that is a whole day thrown away: said once, and whoever means it rings again
+		local have = Crafting.busy()
+		for _, w in D.wands do if not w.keep then have = true break end end
+		if not have and os.clock() - emptyAsked > 25 then
+			emptyAsked = os.clock()
+			Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
+			Cast.toast("bell_empty", {}, "Nothing on the shelf yet! Make a wand first. Or ring again, and we open with nothing.", "info", "bell", { p })
+			return
+		end
+	end
 	local first = true
 	for _, q in Players.list() do if Players.info(q).ready then first = false end end
 	Players.setReady(p, on)
@@ -361,6 +372,8 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
+	D.flags.movedDay = D.day -- the new place is ours to enjoy before the purse speaks of the next (Shared/FirstDay)
+	Cast.goal("closing", {}, "Close for the night") -- it is bought: "Buy the shop: 260 coins" stood there through everything that is said on the doorstep
 	D.flags.hook = from -- the chapter that has ended has one more thing to show (alone)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
@@ -595,7 +608,7 @@ dawnGoal = function()
 			makerDay, makerSince = D.day, os.clock()
 			task.delay(41, function() if D.phase == "Dawn" and not Crafting.busy() then dawnGoal() end end)
 		end
-		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
+		return Cast.goal("maker", {}, "Look at the Bent Twig sign, across the lane")
 	end
 	for _ in D.wands do n += 1 end
 	local come = #(Customers.today or {})
@@ -668,6 +681,21 @@ local function dawn()
 		return -- no bell: there is a man on the road already, and he has seen the light
 	end
 	dawnGoal()
+	if D.stage >= 3 and not D.flags.ownBench then -- the first time one of us walks into the workroom: what it is for
+		task.spawn(function()
+			while D.phase == "Dawn" do
+				for _, p in Players.list() do
+					local r, b = Players.root(p), Cast.has("Bench") and Cast.spot("Bench")
+					if r and b and (r.Position - b.Position).Magnitude < 9 then
+						Cast.flag("ownBench", true)
+						Cast.toast("own_bench", {}, "A workroom of our own. Every wand is made in here now.", "good", "wand")
+						return
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
 	local last = Night.last
 	Night.last = nil
 	if last and not last.progress then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
@@ -741,6 +769,7 @@ local function day()
 		for _, w in D.wands do table.insert(shelf, w) end
 		DayFit.open(rng, Customers.today or {}, shelf, D.chapter, { match = WandMath.match, wants = Wants.list, give = DayMix.give, regular = function(c) local q = c.regular and Regulars.byId[c.regular] return q and q.wants end })
 		D.flags.pairBy, D.flags.pairThing = DayFit.alike(shelf)
+		D.flags.pairWood = nil -- what the first of the two bought at the LAST wedding is nobody's wish today
 	end
 	if kindRats then DayRats.start() elseif kindWant then DayChores.start(kindWant) end
 	Customers.runDay()

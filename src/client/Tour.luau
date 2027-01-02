@@ -62,25 +62,25 @@ local function build()
 	head.TextColor3, head.Font, head.TextSize, head.TextXAlignment = Color3.fromRGB(220, 190, 130), Enum.Font.GothamBold, 16, Enum.TextXAlignment.Left
 	head.Text = "Every level (only you see this)"
 	head.Parent = list
+	local hall = button("The Guild Hall (to try things)", 40, 46, list, Color3.fromRGB(96, 62, 26)) -- on top: on a phone it lay under fifteen rows (hands, 2 Jan)
+	hall.Name = "Hall"
+	hall.Activated:Connect(function() Net.send("Tour", "hall") show(false) end)
 	for i, st in Items.stages do
-		local b = button(`{i}   {st.name}`, 40 + (i - 1) * 52, 46, list)
+		local b = button(`{i}   {st.name}`, 40 + i * 52, 46, list)
 		b.Name = "Level" .. i
 		b.Activated:Connect(function() Net.send("Tour", i) show(false) end)
 		first = first or b
 	end
 	for i, e in { { "road", "Forest road: the handcart" }, { "road2", "Forest road: the bigger cart" }, { "road3", "Forest road: the wagon" } } do
-		local b = button("1   " .. e[2], 40 + (n + i - 1) * 52, 46, list, Color3.fromRGB(52, 44, 24))
+		local b = button("1   " .. e[2], 40 + (n + i) * 52, 46, list, Color3.fromRGB(52, 44, 24))
 		b.Name = "Road" .. i
 		b.Activated:Connect(function() Net.send("Tour", e[1]) show(false) end)
 	end
 	for i, e in NIGHTS do
-		local b = button("night   " .. e[2], 40 + (n + 2 + i) * 52, 46, list, Color3.fromRGB(26, 34, 58))
+		local b = button("night   " .. e[2], 40 + (n + 3 + i) * 52, 46, list, Color3.fromRGB(26, 34, 58))
 		b.Name = "Night" .. i
 		b.Activated:Connect(function() Net.send("Tour", "night:" .. e[1]) show(false) end)
 	end
-	local hall = button("The Guild Hall (to try things)", 40 + (rows - 2) * 52, 46, list, Color3.fromRGB(74, 48, 24))
-	hall.Name = "Hall"
-	hall.Activated:Connect(function() Net.send("Tour", "hall") show(false) end)
 	local home = button("My game (put it back)", 40 + (rows - 1) * 52, 46, list, Color3.fromRGB(34, 60, 40))
 	home.Name = "Home"
 	home.Activated:Connect(function() Net.send("Tour", "home") show(false) end)

@@ -22,6 +22,7 @@ local STEPS = { "carve", "core", "bind", "flick" }
 local SPLIT = { -- who does what with n crafters
 	[1] = { { 1, 2, 3, 4 } }, [2] = { { 1, 3 }, { 2, 4 } }, [3] = { { 1, 4 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, { 4 } },
 }
+local WORK = { carve = "the carving", core = "the core", bind = "the binding", flick = "the first spell" }
 local ROLES = { carve = "Carver", core = "Threader", bind = "Binder", flick = "Flicker" }
 local jobs: { [string]: any } = {}
 local serial = 0
@@ -60,8 +61,13 @@ end
 -- and has two alike for a wedding. Not for the very rare: there is never a second of those. How many in a morning: TWINS
 Crafting.TWIN = 0.7
 Crafting.TWINS = { 0, 1, 2, 3, 3, 4 } -- so many in a morning, by shop: more people come to a big one, and the morning is to stay as long as it was
+local named = { day = 0, set = {} } -- the names given today: a wand that is sold this morning is still talked of this evening
 local function number(w) -- "No. 14 by Jimponio" (Shared/GuildMark); only for a wand that holds
 	local f = State.data.flags
+	if named.day ~= State.data.day then named = { day = State.data.day, set = {} } end
+	local taken = table.clone(named.set)
+	for _, o in State.data.wands do if o.id ~= w.id then taken[o.name] = true end end
+	named.set[WandMath.christen(w, taken)] = true
 	w.no, w.day = Mark.next(f, w.maker, State.data.wands), State.data.day
 	State.patch({ flags = f })
 end
@@ -101,6 +107,7 @@ local function finish(j)
 	end
 	local names = {}
 	for _, p in j.crew do table.insert(names, p.DisplayName) end
+	for _, p in j.helped or {} do if p.Parent and not table.find(j.crew, p) then table.insert(names, p.DisplayName) end end -- he did a part of it before somebody took the rest: his name is on it too
 	-- what it becomes: luck (Shared/Luck). The bench, the cupboard, the lucky tenth, and how well it was made
 	local f = State.data.flags
 	local mine = Luck.of(State.data)
@@ -119,7 +126,7 @@ local function finish(j)
 	local new = f.found[key] == nil
 	f.found[key] = (f.found[key] or 0) + 1
 	State.patch({ flags = f })
-	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
+	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = math.max(1, #names), roll = Cast.rng() })
 	wand.rarity = r
 	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, left = Luck.of(State.data).left, new = new } -- left = how many more before the next lucky tenth; 0 = the next one is it
 	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
@@ -154,7 +161,7 @@ local function finish(j)
 		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker, no = wand.no } end
 		Net.all("FX", if wand.grade >= 78 then "levelup" else "sparkle", at, { color = Items.materials[d.core].color })
 	end
-	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #j.crew > 1, roll = roll, made = j.design })
+	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #names > 1, roll = roll, made = j.design })
 	publish()
 	Patterns.check()
 	Crafting.made:Fire(if exploded then nil else wand, lead, exploded)
@@ -165,6 +172,13 @@ local function missing(j)
 	return r
 end
 local function check(j) if #missing(j) == 0 then finish(j) end end
+-- his bench says every few seconds that his hands are moving (client/UI/Bench: CraftStart { at = job }). Somebody who is slow is not somebody who is away
+function Crafting.working(j, p): boolean
+	local t = j.hands and j.hands[p]
+	if not t or os.clock() - t > 20 then return false end
+	for _, s in j.roles[Players.uid(p)] or {} do if not j.done[s] then return true end end
+	return false
+end
 -- lobby over: hand out the steps
 local function launch(j)
 	if jobs[j.id] ~= j or not j.lobby then return end
@@ -189,16 +203,25 @@ local function launch(j)
 				for _, s in j.roles[Players.uid(p)] or {} do if not j.done[s] then open += 1 end end
 				if open > 0 then
 					behind += 1
-					if os.clock() - math.max(j.seen and j.seen[p] or 0, j.since and j.since[p] or j.t0) > Crafting.LATE[1] + Crafting.LATE[2] * open then late = p end
+					if not Crafting.working(j, p) and os.clock() - math.max(j.seen and j.seen[p] or 0, j.since and j.since[p] or j.t0) > Crafting.LATE[1] + Crafting.LATE[2] * open then late = p end
 				end
 			end
-			if late and behind == 1 and jobs[j.id] == j then
+			if late and behind < #j.crew and jobs[j.id] == j then -- somebody has his hands free (two dawdlers of three used to hold him for the whole 150 seconds)
 				rest(late)
 				Crafting.hand(late, j)
 			end
 		end
 	end) end
-	task.delay(if j.coop then Balance.time.craftCoop else Balance.time.craftSolo, function()
+	local limit = if j.coop then Balance.time.craftCoop else Balance.time.craftSolo
+	task.delay(limit, function()
+		local more = if j.coop then 50 else limit -- slow is not away: whoever still has his hands in it is let finish (a clumsy first wand takes over four minutes, and all of it went back on the shelf)
+		while jobs[j.id] == j and more > 0 do
+			local at = false
+			for _, p in j.crew do if Crafting.working(j, p) then at = true end end
+			if not at then break end
+			task.wait(2)
+			more -= 2
+		end
 		if jobs[j.id] ~= j then return end
 		if next(j.done) == nil then -- nobody touched it: everything goes back on the shelf
 			drop(j, true)
@@ -229,6 +252,14 @@ local function start(p, d)
 	if type(d) ~= "table" or not Players.isUp(p) then return end
 	if type(d.join) == "string" then
 		join(p, d.join)
+		return
+	end
+	if type(d.at) == "string" then -- his hands are at it
+		local j = jobs[d.at]
+		if j and table.find(j.crew, p) then
+			j.hands = j.hands or {}
+			j.hands[p] = os.clock()
+		end
 		return
 	end
 	local phase = State.data.phase
@@ -286,8 +317,33 @@ local function done(p, d)
 	j.seen[p] = os.clock() -- he is at it: his time begins anew
 	j.marks = j.marks or {}
 	table.insert(j.marks, Link.clean(d.marks, sent)) -- only for the steps just handed in, in our words
+	local part = Crafting.share(j, p)
 	publish()
+	if part then begin(j, p, { part }) end
 	check(j)
+end
+-- HANDS FREE: he is done and a friend still has two parts before him. He takes the last of them, instead of standing there for half a minute reading that his friend is still at it
+function Crafting.share(j, p): string?
+	if not j.coop or #j.crew < 2 then return nil end
+	local function open(c)
+		local l = {}
+		for _, s in STEPS do if not j.done[s] and table.find(j.roles[Players.uid(c)] or {}, s) then table.insert(l, s) end end
+		return l
+	end
+	if #open(p) > 0 then return nil end
+	for _, c in j.crew do
+		local l = open(c)
+		if c ~= p and #l >= 2 then
+			local s, his = l[#l], j.roles[Players.uid(c)]
+			table.remove(his, table.find(his, s))
+			table.insert(j.roles[Players.uid(p)], s)
+			j.since = j.since or {}
+			j.since[p] = os.clock()
+			Cast.toast("craft_share", { player = p.DisplayName, part = WORK[s] }, "{player} takes {part}.", "info", "wand", { c })
+			return s
+		end
+	end
+	return nil
 end
 -- somebody left, or has wandered off from his part (only): their unfinished steps go to a friend, or the wood goes back on the shelf
 local function left(p, only)
@@ -298,6 +354,10 @@ local function left(p, only)
 			local uid = Players.uid(p)
 			local mine = j.roles[uid] or {}
 			j.roles[uid] = nil
+			for _, s in mine do if j.done[s] then
+				j.helped = j.helped or {}
+				if not table.find(j.helped, p) then table.insert(j.helped, p) end
+			end end
 			if #j.crew == 0 then
 				drop(j, true)
 			elseif not j.lobby then
@@ -305,7 +365,12 @@ local function left(p, only)
 				for _, s in mine do if not j.done[s] then table.insert(open, s) end end
 				if #open > 0 then
 					local heir = j.crew[1]
-					for _, c in j.crew do if #(j.roles[Players.uid(c)] or {}) < #(j.roles[Players.uid(heir)] or {}) then heir = c end end
+					local function load(c) -- whoever has his hands free comes first, then whoever has done least; never by chance the next dawdler
+						local n, all = 0, j.roles[Players.uid(c)] or {}
+						for _, s in all do if not j.done[s] then n += 1 end end
+						return n * 10 + #all + (if Players.awake(c, Crafting.AWAY) then 0 else 5)
+					end
+					for _, c in j.crew do if load(c) < load(heir) then heir = c end end
 					for _, s in open do table.insert(j.roles[Players.uid(heir)], s) end
 					j.since = j.since or {}
 					j.since[heir] = os.clock()

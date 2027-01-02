@@ -42,6 +42,12 @@ local function place(root, modal)
 	root.Position = UDim2.new(0.5, 0, 1, if modal then -44 else -150)
 	if not modal and UI.current == "Reveal" then -- a new wand is up and its label is at the bottom: words go above it
 		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 232 else 150)
+	elseif not modal and UI.current == "Trade" then -- the trading cloth: in the seam between his things and mine, clear of the bag and the seal
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 208, 0, if Theme.device() == "touch" then 350 else 420)
+	elseif not modal and UI.current == "Board" then -- over the bare wood: the carriage and its buttons are on the right, the orders at the foot
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 1), UDim2.new(0.5, -310, 1, if Theme.device() == "touch" then -150 else -190)
+	elseif not modal and UI.current == "RankUp" then -- the seal and its words have the middle, the button the foot
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
 	elseif not modal and UI.current == "Bench" then -- hands are at work, and what they are to do is written at the bottom: whoever talks now is heard from above, under the name of the step
 		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 220, 0, if Theme.device() == "touch" then 118 else 108) -- to the right: the knife stands on the left, and nobody talks over it
 	end

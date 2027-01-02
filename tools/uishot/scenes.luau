@@ -316,8 +316,8 @@ for _, k in { "look", "walk" } do L["first_" .. k] = function(W)
 	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to the light. It's your cart", players = {} }, function() W.step(1.3) end)(W)
 end end
 -- minute fifteen to sixty as somebody new meets it (shots/day/first_hour_sheet.jpg)
-for k, s in { d2dawn = { "Dawn", 2, 1, 8, "Make wands: 0 of 2. Then ring the bell", { cart2 = true } }, d2day = { "Day", 2, 1, 8, "Show Wat your wands. Watch the eyes", { cart2 = true } }, d3dawn = { "Dawn", 3, 1, 42, "Make wands: 0 of 3. Then ring the bell", { cart2 = true, cart3 = true } }, d3day = { "Day", 3, 1, 60, "Rush! Serve them all", { cart2 = true, cart3 = true } }, lane = { "Closing", 3, 2, 107, "Close for the night", {} }, laneday = { "Day", 4, 2, 130, "Show Wat your wands. Watch the eyes", {} }, sign = { "Dawn", 4, 2, 107, "Whose old sign is that, across the lane?", {} }, shop = { "Closing", 5, 3, 144, "Close for the night", {} }, shopdawn = { "Dawn", 6, 3, 144, "Make wands: 0 of 6. Then ring the bell", {} }, shopday = { "Day", 7, 3, 300, "Which wand for Hester?", {} } } do
-	L["hour_" .. k] = hud({ phase = s[1], day = s[2], stage = s[3], chapter = math.min(s[3], 3), coins = s[4], objective = s[5], upgrades = s[6], flags = { missions = { oak = { n = 1, tries = 1 }, bridge = { n = 1, tries = 1 }, wood = { n = 1, tries = 1 } } }, players = {} })
+for k, s in { d2dawn = { "Dawn", 2, 1, 8, "Make wands: 0 of 2. Then ring the bell", { cart2 = true } }, d2day = { "Day", 2, 1, 8, "Show Wat your wands. Watch the eyes", { cart2 = true } }, d3dawn = { "Dawn", 3, 1, 42, "Make wands: 0 of 3. Then ring the bell", { cart2 = true, cart3 = true } }, d3day = { "Day", 3, 1, 60, "Rush! Serve them all", { cart2 = true, cart3 = true } }, lane = { "Closing", 3, 2, 107, "Close for the night", {} }, laneday = { "Day", 5, 2, 211, "Show Wat your wands. Watch the eyes", {} }, sign = { "Dawn", 4, 2, 107, "Look at the Bent Twig sign, across the lane", {} }, shop = { "Closing", 5, 3, 144, "Close for the night", {} }, shopdawn = { "Dawn", 6, 3, 144, "Make wands: 0 of 6. Then ring the bell", {} }, shopday = { "Day", 7, 3, 300, "Which wand for Hester?", {} } } do
+	L["hour_" .. k] = hud({ phase = s[1], day = s[2], stage = s[3], chapter = math.min(s[3], 3), coins = s[4], objective = s[5], upgrades = s[6], flags = { movedDay = if k == "lane" or k == "sign" or k == "laneday" then 3 elseif k == "shop" or k == "shopdawn" then 5 else nil, missions = { oak = { n = 1, tries = 1 }, bridge = { n = 1, tries = 1 }, wood = { n = 1, tries = 1 } } }, players = {} })
 end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
@@ -526,6 +526,17 @@ local function person(k) return function(W)
 end end
 L.person, L.personnew, L.personteach = person(), person("new"), person("teach")
 L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
+for nm, on in { hallcard = true, hallcardshut = false } do L[nm] = function(W) -- the owner's test hall
+	boot(W, { phase = "Hall", players = two, flags = {} })
+	W.env.workspace.GetAttribute = function(_, k) return if k == "HallTest" then true else nil end
+	W.player.GetAttribute = function(_, k) return if k == "TourOK" then true else nil end
+	W.player.GetAttributeChangedSignal = function() return { Connect = function() end } end
+	local Card = W.require("src/client/HallCard")
+	Card.start()
+	W.step(0.3)
+	if on then W.ev(Card.gui:FindFirstChild("Tab", true), "Activated"):Fire() end
+	W.step(1)
+end end
 L.titlehall = function(W) W.require("src/shared/HallWay").TITLE = true L.title(W) end
 local crowd = {}
 for i, nm in { "Jo", "Marlow", "Sorrel_the_Unready", "Ann", "Hob", "Dora", "Kit", "Bess", "Wren", "Ezra", "Hugh", "Fenella" } do crowd[tostring(i)] = { name = nm, coat = (i - 1) % 4 + 1, ready = false, hp = 100, maxHp = 100, down = false, where = "Area_hall" } end

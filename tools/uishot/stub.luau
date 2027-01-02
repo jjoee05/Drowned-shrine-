@@ -627,6 +627,7 @@ function Stub.new(opts)
 	end
 	W.v2 = V2.new
 	function W.panel() return W.UI and W.UI.panel() end
+	ctl.title = function() end
 	W.mods["src/client/Controls"] = ctl
 	W.mods["src/client/Camera"] = { setUIMode = function(on) W.uiMode = on end, shake = function(a) W.shaken = (W.shaken or 0) + a end, kick = function() end, punchFov = function() end }
 	W.mods["src/client/Hud"] = { show = function(on) W.hud = on end }
