@@ -3,7 +3,7 @@
 // church_wall / _wall_b aisle bay 14 wide · church_arch / _arch_b arcade bay 14 wide · church_pier · church_clere / _clere_b · church_west portal and rose · church_east great window
 // church_truss · church_pew · church_saint (feet at 0) · church_organ · church_buttress. slots: stone weed glass1 glass2 glass3 wood pipe gilt
 import {noise} from './_nature.mjs';
-import {dress} from './_photo.mjs';
+import {dress,photo} from './_photo.mjs';
 export default k=>{const{limb,T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,sqrt,surf,ball,cyl,lathe,tube,deform}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'church'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  const STONE={color:'#8b948f',slot:'stone',mat:'Limestone',shape:'Block'},SH=['#1d3f66','#5e1a20','#6b4a16'];
@@ -106,6 +106,13 @@ export default k=>{const{limb,T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max
   for(let i=0;i<8;i++){const s=R()<.5?-1:1,e=R()<.5;M.push(put(k.ball(R.r(.5,1.1),R.r(.18,.4),.22,7,5),e?R.r(-.45,.45)*w:s*w*.5,R.r(-1.1,-.3),e?s*d*.5:R.r(-.45,.45)*d,0,e?0:PI/2))}
   m.piece('stone','Root',merge(g),{...STONE,color:'#6a726b'});m.piece('moss','Root',merge(M),{color:'#33402b',slot:'weed',mat:'Grass',shape:'Block',shadow:false})};
  plinth('church_stone',111,6.5,6,3,3);plinth('church_stone_b',117,6,7,2,3);plinth('church_altar',123,20,14,5,4);
+ // Bare cut stone, and the damp painted over it by height (the PM, 2 Jan: "moss from floor to vault in one even speckle"): black and green to the tide's mark, green in the joints and in rags above it, dry and pale from there to the vault
+ for(const m of out){const ids=m.pieces.filter(p=>p.mat=='Limestone'&&p.slot=='stone'&&!p.skin&&p.tris>4).map(p=>p.id);if(!ids.length)continue;const low=/^church_(stone|altar)/.test(m.name);photo(m,{skin:'ashlar',ids,tile:7,tint:'#ffffff'});
+  for(const p of m.pieces)if(ids.includes(p.id)){const P=p.geo.attributes.position,N=p.geo.attributes.normal,C=p.geo.attributes.color,[ox,oy,oz]=p.pos;for(let i=0;i<P.count;i++){const x=P.getX(i)+ox,y=P.getY(i)+oy,z=P.getZ(i)+oz,v=(C.getX(i)-.45)/.6,up=N.getY(i);
+    const joint=ss(.62,.45,v),n=noise(x*.33,y*.24,z*.33+4),f=noise(x*1.3,y*.9,z*1.3),tideY=2.4+1.1*noise(x*.3,1,z*.3),wet=ss(tideY+.9,tideY-.5,y);
+    const moss=max(ss(5.6,1.4,y+3.4*n)*ss(-.3,.3,f+.5*n+.08)*.92,joint*ss(13,3,y+4*n)*.9,ss(.55,.9,up)*ss(-.1,.35,n+.3*f)*.8),streak=ss(.1,.5,noise(x*1.1,y*.07,z*1.1+9))*.35;
+    const dry=[.37,.355,.31],warm=[.42,.35,.25],k2=.5+.5*noise(x*.21+7,y*.3,z*.21),gr=[.125,.150,.058],dk=[.055,.062,.048],sh=lerp(.55,1.12,v)*(1-streak);
+    const q=[0,1,2].map(c=>lerp(lerp(lerp(dry[c],warm[c],k2)*sh,dk[c],wet*.82),gr[c]*lerp(.75,1.35,.5+.5*f),low?max(moss*.5,.35*ss(-.2,.4,f)):moss));C.setXYZ(i,...q)}}}
  const done=dress(out)||out;
  // a round pier wears its photograph wrapped once about it: laid on from the four sides it folded at every corner, like a kaleidoscope (nights, 31 Dec)
  for(const m of done)if(m.name=='church_pier')for(const p of m.pieces)if(p.id=='stone'){const P=p.geo.attributes.position,U=p.geo.attributes.uv,[cx,cy,cz]=p.pos;for(let i=0;i<P.count;i+=3){const A=V(P.getX(i),P.getY(i),P.getZ(i)),B=V(P.getX(i+1),P.getY(i+1),P.getZ(i+1)),C=V(P.getX(i+2),P.getY(i+2),P.getZ(i+2)),n=B.clone().sub(A).cross(C.clone().sub(A)).normalize();if(abs(n.y)>.75)continue;const a=[A,B,C].map(q=>Math.atan2(q.z+cz,q.x+cx)/(2*PI));for(const j of[1,2]){while(a[j]-a[0]>.5)a[j]-=1;while(a[0]-a[j]>.5)a[j]+=1}[A,B,C].forEach((q,j)=>U.setXY(i+j,-a[j],-(q.y+cy)/8+.5))}U.needsUpdate=true}

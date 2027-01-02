@@ -714,8 +714,8 @@ end
 
 -- ── glyphs ──────────────────────────────────────────────────────────────────────────────────────────────────
 local glyphs = {
-	gamepad = { Confirm = "A", Back = "B", Interact = "X", Journal = "Y", Cast = "RT", Ward = "LT", Sprint = "LB", Next = "RB", Prev = "LB", Pause = "≡", Dodge = "B", Jump = "A", Alt = "X", Extra = "Y", Stick = "L", Look = "R", Flick = "▸", Inspect = "R3" },
-	keyboard = { Confirm = "↵", Back = "Q", Interact = "E", Journal = "J", Cast = "LMB", Ward = "RMB", Sprint = "⇧", Next = "E", Prev = "Z", Pause = "P", Dodge = "Q", Jump = "␣", Alt = "F", Extra = "R", Stick = "WS", Look = "◎", Flick = "G", Inspect = "V" },
+	gamepad = { Confirm = "A", Back = "B", Interact = "X", Journal = "Y", Cast = "RT", Ward = "LT", Sprint = "LB", Next = "RB", Prev = "LB", Pause = "≡", Dodge = "B", Jump = "A", Alt = "X", Extra = "Y", Stick = "L", Look = "R", Flick = "▸", Map = "▴", Inspect = "R3" },
+	keyboard = { Confirm = "↵", Back = "Q", Interact = "E", Journal = "J", Cast = "LMB", Ward = "RMB", Sprint = "⇧", Next = "E", Prev = "Z", Pause = "P", Dodge = "Q", Jump = "␣", Alt = "F", Extra = "R", Stick = "WS", Look = "◎", Flick = "G", Map = "M", Inspect = "V" },
 }
 local btnColor = { A = hex("#3f8a4a"), B = hex("#a3322a"), X = hex("#2f62a8"), Y = hex("#c79224") }
 function Theme.glyphText(action, d)

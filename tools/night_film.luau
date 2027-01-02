@@ -32,6 +32,11 @@ function F.start(W, map, mood)
 	local base = serde.decode("json", fs.readFile("build/maps/" .. map .. ".json"))
 	local film = { list = {}, extra = {}, hide = {} }
 	function film.still(k, name, cf, fov, lampsOff)
+		local look = require("@lune/process").env.LOOK -- LOOK="x,y,z": from the same eyes, but this way (to see the sky)
+		if look then
+			local x, y, z = string.match(look, "([^,]+),([^,]+),([^,]+)")
+			cf = R.CFrame.lookAt(cf.Position, cf.Position + R.Vector3.new(tonumber(x), tonumber(y), tonumber(z)))
+		end
 		local parts, lights, eye = {}, {}, cf.Position
 		for _, q in base.parts do
 			if film.moved and film.moved[q] then continue end

@@ -6,6 +6,25 @@ local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
 local BRONZE, SEA, HOT = Color3.fromHex("#ffb866"), Color3.fromHex("#69e0c8"), Color3.fromHex("#ff8a4a")
 local sin, cos, pi = math.sin, math.cos, math.pi
 return function(C)
+	local above = require("./_nightsky")(C, { moon = Vector3.new(-0.62, 0.52, -1), size = 19, clouds = 6, tint = "#35494f", lit = "#c6dcdc" }) -- over the broken roof, to the left of the tower
+	-- she glitters on the flood: in the churchyard, and inside only where the roof is gone
+	local shine, mid = require("./_moonwater")(C), nil
+	local HOLES = { { -1, 11, 10 }, { 3, -24, 9 }, { -2, -57, 7 } }
+	C:frame(function(_, t)
+		if not mid then
+			local map = workspace:FindFirstChild("Area_church", true)
+			local mk = map and map:FindFirstChild("Markers")
+			local a = mk and mk:FindFirstChild("Arrive1")
+			if not a then return end
+			mid = Vector3.new(a.Position.X - 2, 0, a.Position.Z - 94) -- the middle of the church, at the height of the water
+		end
+		shine(t, true, above.dir, 0.06, function(at)
+			local x, z = at.X - mid.X, at.Z - mid.Z
+			if z > 46 then return z < 84 and math.abs(x) < 60 end
+			for _, h in HOLES do if (x - h[1]) ^ 2 + (z - h[2]) ^ 2 < h[3] ^ 2 then return true end end
+			return false
+		end)
+	end)
 	local Draw = C.Draw
 	local bells, S, level = {}, nil, 0
 	local rings = {}

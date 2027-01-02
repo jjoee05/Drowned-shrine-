@@ -44,15 +44,7 @@ return function(C)
 
 	-- ── the sky of this night: stars, and one moon that stays where it is until you get there ──
 	do
-		local ids = Ids.images
-		if ids and ids.sky_ft and ids.sky_up then
-			local s = Instance.new("Sky")
-			local function uri(n) return "rbxassetid://" .. string.format("%.0f", ids[n]) end
-			s.Name, s.SkyboxFt, s.SkyboxLf, s.SkyboxBk, s.SkyboxRt, s.SkyboxUp, s.SkyboxDn = "GladeSky", uri("sky_ft"), uri("sky_lf"), uri("sky_bk"), uri("sky_rt"), uri("sky_up"), uri("sky_dn")
-			s.CelestialBodiesShown, s.StarCount = false, 3000
-			s.Parent = Lighting
-			C:keep(s)
-		end
+		require("./_heaven")(C)
 	end
 	local tint = Instance.new("ColorCorrectionEffect")
 	tint.Name, tint.Parent = "NightSky", Lighting

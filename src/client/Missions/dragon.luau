@@ -524,6 +524,7 @@ return function(C)
 	local pull, show, flash, fling, brace = 0, 0, 0, 0, 0
 	local down, hintNow = false, nil
 	local clouds, moon, stars = nil, nil, nil
+	local above = require("./_nightsky")(C, { moon = V3(0.42, 0.44, -1), size = 20, clouds = 6, tint = "#4a4a62", lit = "#d3d2e2" }) -- over the mountain he comes from; the ride has a sky of its own
 	local tint2 = Instance.new("ColorCorrectionEffect")
 	tint2.Name, tint2.Parent = "DragonSky", game:GetService("Lighting")
 	C:keep(tint2)
@@ -707,6 +708,7 @@ return function(C)
 		if new then
 			C:drive(d.actor, function() return if ride and ride.plan and clock() > 0 then Ride.at(ride.plan, clock()) else nil end)
 			if table.find(d.order, C.uid) then begin() end
+			above.show(false)
 			clouds, moon = Clouds(C, { air = "#34446e" }), Moon(C)
 			C:keep(function() clouds.off() end)
 		end
@@ -924,6 +926,7 @@ return function(C)
 		if ride then for _, p in ride.parts or {} do Draw.fade(p, 1.2) end end
 		if heartP then heartP:Destroy() heartP = nil end
 		if clouds then clouds.off() moon.off() end
+		above.show(true)
 		if Atmosphere and Atmosphere.set then Atmosphere.set(nil, 1) end
 		ride = nil
 		open = nil

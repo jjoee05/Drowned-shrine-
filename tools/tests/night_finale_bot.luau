@@ -19,6 +19,38 @@ local function setup(o)
 		local task = W.task
 		if o.pre then o.pre(W) end
 		local st = W.state.data
+		-- o.person = { block, step, mind }: somebody real: looks, aims, misses four in ten; blocks a blow with the chance `block`, steps out of what is drawn on the floor with `step`, gets a question of wits right with `mind`
+		local P = o.person
+		local seed = o.pseed or 1
+		local function dice() seed = (seed * 16807 + 11) % 2147483647 return seed / 2147483647 end
+		for _ = 1, 5 do dice() end
+		local function fight(p)
+			if not P then return W.fight(p) end
+			local C, me, best, bd = W.require("src/server/Combat.luau"), W.pos(p), nil, 90
+			for _, e in C.enemies do if e.alive and not e.thing then local d = (e:center() - me).Magnitude if d < bd then best, bd = e, d end end end
+			if not best then return false end
+			W.lookAt(p, best:center())
+			task.wait(0.35 + 0.4 * dice())
+			if best.alive and W.alive(p) and dice() < 0.6 then W.shoot(p, best, 0) end
+			return true
+		end
+		if P then table.insert(W.listeners, function(p, n, k, x)
+			if n ~= "MissionCue" or p ~= W.players[1] or k ~= "tell" or not x.time then return end
+			for _, q in W.players do
+				if x.at then
+					if dice() < P.step then task.delay(math.max(0, x.time - 0.5), function() if W.alive(q) and W.require("src/server/Combat.luau").inside(W.pos(q) - V3(0, 3, 0), x) then
+						local me = W.pos(q) - V3(0, 3, 0)
+						for i = 0, 15 do local at = me + V3(math.cos(i * 0.393), 0, math.sin(i * 0.393)) * (4 + i % 3 * 2) if not W.require("src/server/Combat.luau").inside(at, x) then W.goTo(q, at, 16, 0.5, 0.6) break end end
+					end end) end
+				elseif dice() < P.block then
+					local fly = if x.kind == "bolt" and x.part and x.part.Parent then (x.part.Position - W.pos(q)).Magnitude / 40 else 0
+					task.delay(math.max(0, x.time + fly - 0.14), function()
+						if not W.alive(q) then return end
+						W.send(q, "Ward", true) task.wait(if x.kind == "bolt" then 0.8 else 0.35) W.send(q, "Ward", false)
+					end)
+				end
+			end
+		end) end
 		st.records = table.clone(RECORDS)
 		local marks = {}
 		for id, c in W.require("src/server/Missions/_finale_clues.luau").byId do if c.sign ~= "false" then marks[c.text] = c.sign end if id == "candle_flat" then marks[c.text] = "lie" end end
@@ -56,7 +88,7 @@ local function setup(o)
 			if T.dbg then print("J", c.name, c.bad, bad, c.mark, table.concat(n, ","), a:GetAttribute("Tells"), q.text) end
 			W.stats.judged += 1
 			if bad ~= c.bad then W.stats.wrong += 1 end
-			if o.door == "wrong" then bad = not c.bad end
+			if o.door == "wrong" or P and dice() > P.mind then bad = not c.bad end
 			if has.keep then
 				n.done = true
 				if bad then return "leave" end
@@ -96,7 +128,7 @@ local function setup(o)
 							for k, c in d.callers or {} do if c.state == "waiting" and not (notes[c.a] or {}).done and (k % #W.players + 1 == i or #W.players == 1) then mine = mine or c end end
 							if not mine and d.twin and not d.twin.done and i == 1 then for _, c in { d.twin.inside, d.twin.door } do if c.state == "waiting" and not (notes[c.a] and notes[c.a].done and c.fresh) then mine = mine or c end end end
 						end
-						if mine and mine.h and mine.h.alive then W.use(p, mine.h.prompt, { timeout = 8 }) repeat task.wait(0.2) until not (d.talking or {})[p] else W.fight(p) end
+						if mine and mine.h and mine.h.alive then W.use(p, mine.h.prompt, { timeout = 8 }) repeat task.wait(0.2) until not (d.talking or {})[p] else fight(p) end
 					elseif d.stage <= 2 and (function() for _, q in W.players do if q ~= p and not W.alive(q) then return q end end end)() and not danger(W.pos(p) - V3(0, 3, 0)) and W.t > hushT[2] and M.goalKey ~= "opening" then
 						for _, q in W.players do if not W.alive(q) then Combat.mend(q, p, 0.34) break end end -- a warm spell at a friend on the floor
 						task.wait(0.5)
@@ -105,20 +137,20 @@ local function setup(o)
 						local hx = d.hollow.Position
 						W.lookAt(p, hx + V3(0, 3, 0))
 						if cl then cl.lookAt(hx + V3(0, 3, 0)) end
-						if W.t > hushT[1] and W.t < hushT[2] then continue end
+						if W.t > hushT[1] and W.t < hushT[2] and not (P and dice() > 0.97) then continue end
 						local me = W.pos(p) - V3(0, 3, 0)
-						if danger(me) and not o.clumsy then
+						if danger(me) and not o.clumsy and not P then
 							for k = 0, 15 do
 								local a = k / 16 * 6.283
 								local at = me + V3(math.cos(a), 0, math.sin(a)) * (4 + k % 3 * 2)
 								if not danger(at) then W.goTo(p, at, 14, 0.4, 0.8) break end
 							end
-						elseif math.abs(W.t - tellT) < 0.2 and not o.clumsy then
+						elseif math.abs(W.t - tellT) < 0.2 and not o.clumsy and not P then
 							tellT = -9
 							ward(true)
 							task.wait(1.1)
 							ward(false)
-						elseif M.goalKey == "opening" and e.alive then W.shoot(p, e, 0) end
+						elseif M.goalKey == "opening" and e.alive then if P then task.wait(0.5 + 0.5 * dice()) if dice() > 0.6 then continue end end W.shoot(p, e, 0) end
 					elseif d.stage == 2 then
 						local best = nil
 						for _, e in Combat.enemies do
@@ -131,9 +163,10 @@ local function setup(o)
 						if best and i == 1 or best and o.which == "wrong" then
 							W.lookAt(p, best:center())
 							task.wait(1.5)
+							if P then task.wait(3 + 5 * dice()) if dice() > P.mind then for _, e in Combat.enemies do if e.alive and e ~= best and e.part:GetAttribute("Model") == "hollow" then best = e break end end end end
 							if best.alive then W.shoot(p, best, 0) end
 						end
-						if math.abs(W.t - tellT) < 0.2 then ward(true) task.wait(0.8) ward(false) end
+						if not P and math.abs(W.t - tellT) < 0.2 then ward(true) task.wait(0.8) ward(false) end
 					elseif d.stage == 3 then
 						if T.dbg and W.t > 400 and W.t < 402 then print(p.Name, W.alive(p), d.who, d.breath, ((W.pos(p) - d.hollow.Position) * FLAT).Magnitude, W.root(p).Anchored, ring and ring.t, M.goalKey, W.t) end
 						if d.who == p then
@@ -141,6 +174,8 @@ local function setup(o)
 							local dist = ((W.pos(p) - d.hollow.Position) * FLAT).Magnitude
 							local soon = ring and r < dist + 1 and dist - r < 9
 							if o.twig == "bad" and d.falls < 1 then soon = false end
+							if P and soon and ring.seen ~= true then ring.seen = true ring.miss = dice() > P.mind end
+							if P and ring and ring.miss then soon = false end
 							if o.shout and #W.players > 1 then soon = false end
 							if soon then
 								if cl then cl.press("Ward", 0.75) else

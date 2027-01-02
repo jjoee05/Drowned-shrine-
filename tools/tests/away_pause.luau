@@ -45,7 +45,7 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "keyboard", 13
 		end
 		check(seen == #S.defs - (if v[1] == "gamepad" then 2 else 4), tag .. "settings shown: " .. seen .. " of " .. #S.defs)
 		check(find(W, "Row_stickSwap") == nil, tag .. "last page still there")
-		if v[1] == "touch" then local c = 0 for _, q in find(W, "Body"):GetDescendants() do if q.Name == "Disc" then c += 1 end end check(c == 10, tag .. "touch buttons are pictured: " .. c) end
+		if v[1] == "touch" then local c = 0 for _, q in find(W, "Body"):GetDescendants() do if q.Name == "Disc" then c += 1 end end check(c == 11, tag .. "touch buttons are pictured: " .. c) end
 		local function changed() local c = 0 for _, d in S.defs do if S.get(d.key) ~= d.default then c += 1 end end return c end
 		local c = changed()
 		tap(W, find(W, "Reset"))

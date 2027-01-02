@@ -81,7 +81,11 @@ return function(Kit)
 			return "Ground", Land.mix("#fffdf6", "#e6e8ea", 0.5 + n), { skin = "shingle" }
 		end,
 	})
-	kit:box(CF(O + V(0, -0.1, 340)), V(1200, 0.4, 760), "Glass", "#2c4a5c", { trans = 0.18, refl = 0.2, collide = false, shadow = false, name = "Sea" })
+	kit:box(CF(O + V(0, -1.5, 86)), V(2040, 0.4, 252), "Glass", "#16303a", { trans = 0.1, refl = 0.16, collide = false, shadow = false, name = "Sea" }) -- under the swells the flat water lies lower, or it would fill their troughs
+	for _, q in { { 0, 1201, 2040, 1998 }, { -2040, 1100, 2040, 2040 }, { 2040, 1100, 2040, 2040 }, { -585, 120, 870, 170 }, { 585, 120, 870, 170 } } do -- and round them the open sea, in the colour the swells end in: from up the cliff they lay in it like a dark mat
+		kit:box(CF(O + V(q[1], -0.1, q[2])), V(q[3], 0.4, q[4]), "SmoothPlastic", "#323e40", { refl = 0.1, collide = false, shadow = false, name = "Sea" })
+	end
+	kit:group("Surf", function() kit:prop("night_sea", CF(O + V(0, 0.12, 34))) end) -- swells and breakers over it, as far out as anybody can tell them apart
 	-- summit plateau
 	local NEST = { 0, -118 }
 	local summit = Land.new(kit, O, {
@@ -227,6 +231,6 @@ return function(Kit)
 	-- the beach is bare shingle, right up to the rock (nobody rakes leaves by the sea)
 	require("./lib/ground").cover(kit, summit, { x0 = -16, x1 = 26, z0 = -134, z1 = -82, max = 30, gap = 7.6, focus = { { 14, -94, 13 }, { 0, -118, 32 } }, kind = function(x, z) return if (x / 1.15) ^ 2 + (z - NEST[2]) ^ 2 > 19 ^ 2 then "moss" else nil end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
-	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
 	return Set.finish(kit, "Area_cliffs")
 end

@@ -704,7 +704,7 @@ function F.build(H)
 	end
 	-- ── one thing, then back ───────────────────────────────────────────────────────────────────────────────
 	-- hats that come off to say hello, half as wide as here (hoods and linen caps stay on)
-	local ROBE = { hugh = 2, ezra = 2, fenella = 2, hob = 1, ambrose = 1, dorcas = 2, edie = 2, hester = 2, tansy = 2 } -- 2 = and no cloak over it
+	local ROBE: { [string]: number } = { adela = 2, avery = 2, granny = 2, lil = 2, moll = 2, nan = 2, dorcas = 2, hester = 2, tansy = 2, edie = 2 } -- those in a shawl (the robes are one piece of cloth since 1 Jan, tools/folk_robe.py, and bear it)
 	local HAT = { wat = 0.43, hob = 0.62, jory = 0.30, mags = 0.54, silas = 0.27, enoch = 0.37, strake = 0.43, joan = 0.29, ezra = 0.41, brimble = 0.39, ada = 0.64, avery = 0.54, hugh = 0.45, ned = 0.33, george = 0.51, fred = 0.33, hester = 0.53, lil = 0.51, percy = 0.33, martha = 0.63, crake = 0.54, nib = 0.31, collector = 0.39, pip = 0.28 }
 	function A.wave(T, c) -- hello, and by it you know who has come: a hat is lifted, a child waves with the whole arm, the old lay a hand on the heart, the others have a small wave beside the shoulder
 		A.idle(T, c)
@@ -1288,8 +1288,9 @@ function F.build(H)
 			if not c.leftBusy then to(T, "L", k, 0.16, -1.02, -0.18, -0.6, -0.3, 0.7) end
 		elseif way == 1 then -- one in the air, and change over
 			local a, b = if left then 1 else 0.15, if left then 0.15 else 1
-			if free then to(T, "R", k, 0.34, lerp(-0.55, 0.92, a), -0.42, 0.6, 0.2, 0.7) end
-			if not c.leftBusy then to(T, "L", k, 0.34, lerp(-0.55, 0.92, b), -0.42, 0.6, 0.2, 0.7) end
+			local high = if ROBE[c.m.person] then 0.42 else 0.92 -- a shawl opens under an arm straight up
+			if free then to(T, "R", k, 0.34, lerp(-0.55, high, a), -0.42, 0.6, 0.2, 0.7) end
+			if not c.leftBusy then to(T, "L", k, 0.34, lerp(-0.55, high, b), -0.42, 0.6, 0.2, 0.7) end
 		else -- elbows
 			if free then to(T, "R", k, 0.06, -0.50 + 0.14 * s, -0.62, 0.8, -0.7, 0.3) wrist(T, "R", 0.1, 0.1, 0.9) end
 			if not c.leftBusy then to(T, "L", k, 0.06, -0.50 - 0.14 * s, -0.62, 0.8, -0.7, 0.3) wrist(T, "L", 0.1, 0.1, 0.9) end
@@ -1380,7 +1381,7 @@ function F.build(H)
 		glow(T, k, 0.6)
 		T.lid -= 1.3 * pulse(t, 0.5, 0.8, 2.0, 2.4)
 	end
-	-- a robe is cut close under the arm: straight up it would tear. Whoever wears one holds the wand high before him, and says hello with a small wave
+	-- a shawl rides up and opens with an arm straight up. Whoever wears one holds the wand high before him, and says hello with a small wave
 	function A.cheer(T, c) -- the arm with the wand straight up, twice, from the knees
 		A.idle(T, c)
 		local t = c.at

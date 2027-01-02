@@ -69,6 +69,8 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 - `room_s_work` (sawn ends and target: drawn here; boards and dust from Poly Haven weathered_planks, aerial_wood_snips), `room_s_vault` and `art/scans/room_vault.json` (Poly Haven medieval_blocks_05): CC0
 - `wild_snow` (Poly Haven snow_02, relief of snow_03), `wild_ash` (Poly Haven burned_ground_01), `wild_shingle` (Poly Haven low_tide_rocks): CC0, copies at github.com/zuujis-cc0
 - `assets/images/night_clouds.png` | our own: light walked through vapour by `tools/cloud_bake.py`, no photograph in it | no words, no marks
+- `assets/images/world_map.png`, `assets/images/map_fog.png` | our own: drawn line by line in `tools/map_draw.py`, no photograph in it | no words, no marks
+- `assets/images/nsky_*.png` | our own: a clear night worked out from numbers in `tools/night_heaven.py`, no photograph in it | no words, no marks
 - `assets/images/night_moon.png` | our own: seas and craters thrown by dice in `tools/moon_bake.py`, no photograph in it | no words, no marks
 - `assets/images/fx_ring.png`, `assets/images/fx_bar.png` | our own: soft light worked out from numbers in `tools/night_glows.py` | no words, no marks
 - `assets/textures/wild_coat_*.jpg`, `wild_whale_*.jpg`, `wild_wool_*.jpg` | our own: hair, wet hide and fleece laid by dice in `tools/coat_bake.py`, `tools/whale_bake.py`, `tools/wool_bake.py`, no photograph in them | no words, no marks

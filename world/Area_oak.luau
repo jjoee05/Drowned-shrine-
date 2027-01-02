@@ -36,7 +36,7 @@ return function(Kit)
 		paint = function(x, y, z, up)
 			local n = fbm(x, z, 24, 6)
 			if up < 0.72 then return "Slate", Land.mix("#55534e", "#46443f", 0.5 + n) end
-			return "LeafyGrass", "#ffffff", { skin = if lane(x, z) > 0.3 or n > 0.25 then "leaf" else "moss" }
+			return "LeafyGrass", if lane(x, z) > 0.3 or math.sqrt(x * x + z * z) + 34 * n < 27 then "#ffffff" else Land.mix("#c4d2a4", "#f0ecd4", 0.5 + n), { skin = if lane(x, z) > 0.3 or math.sqrt(x * x + z * z) + 34 * n < 27 then "leaf" else "moss" }
 		end,
 	})
 	-- ───────── the oak ─────────
@@ -66,6 +66,39 @@ return function(Kit)
 kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3])
 		kit:solid(land.at(q[1], q[2]) * CF(0, 2.2 * q[3], 0), V(7, 5.5, 6) * q[3])
 		table.insert(put, { q[1], q[2], 8 * q[3] })
+	end
+	-- its bark was black from every side: the last of the sky on the face you come to, and a lantern somebody has stood between its roots
+	kit:light(CF(foot + V(-2, 15, 20)), { color = "#aab4e0", brightness = 2.7, range = 30 })
+	kit:light(CF(foot + V(-16, 14, 9)), { color = "#aab4e0", brightness = 2, range = 26 })
+	kit:prop("real_lantern", CF(foot + V(4.4, 0.1, 10.6)) * A(0, 30, 0)) kit:light(CF(foot + V(4.2, 2, 11.4)), { color = "#ffb066", brightness = 2.4, range = 18 })
+	-- ───────── what grows in its shade (2 Jan: it stood on a bald brown mound). Old roots that have broken the ground, fern in their elbows, long pale grass down the sides; nothing in the lane where it will fall ─────────
+	do
+		local function free(x, z, w) return lane(x, z) < 0.1 and near(x, z) > w and (x - CX) ^ 2 + (z - CZ) ^ 2 > 90 end
+		local GRASS = { "#8f8d57", "#7c8a55", "#a39a63", "#6f8050" }
+		for i = 1, 7 do
+			local b = i / 7 * 6.283 + 0.5
+			local x, z = math.cos(b) * r(14, 18), math.sin(b) * r(14, 18)
+			if free(x, z, 4) then kit:prop("roots", land.lean(x, z, math.deg(-b) + r(-20, 20), 0.8, -0.5), { colors = { moss = "#5d7750" } }, r(0.8, 1.15)) end
+		end
+		for i = 1, 26 do
+			local b, d = i * 2.399, 10 + (i * 0.618 % 1) * 17
+			local x, z = math.cos(b) * d, math.sin(b) * d
+			if free(x, z, 3.4) then kit:prop("fern", land.lean(x, z, r(0, 360), 0.7, -0.1), { colors = { leaf = pick({ "#6f8458", "#8a7f4c", "#5f7a4e" }) } }, r(0.8, 1.45)) end
+		end
+		for i = 1, 74 do
+			local b, d = i * 2.399 + 1.1, 15 + math.sqrt(i * 0.618 % 1) * 42
+			local x, z = math.cos(b) * d, math.sin(b) * d
+			if free(x, z, 3) and fbm(x, z, 16, 12) > -0.22 then kit:prop("grass_tuft", land.lean(x, z, r(0, 360), 0.8, -0.1), { colors = { leaf = pick(GRASS) } }, r(1.2, 2.3)) end
+		end
+		-- leaves lie deepest where the wind leaves them: in the elbows of the roots
+		for i = 1, 5 do
+			local b = i / 5 * 6.283 + 0.2
+			local x, z = math.cos(b) * 10.5, math.sin(b) * 10.5
+			if free(x, z, 2) then Ground.piece(kit, land, if i % 2 == 0 then "floor_leaf_a" else "floor_leaf_b", x, z, r(0, 360), 0.8, 0.12) end
+		end
+		for _, q in { { 11, 6, 0.9 }, { -7, -10, 0.8 }, { 9, -9, 1 } } do kit:prop("night_fungus", land.lean(q[1], q[2], r(0, 360), 0.8, -0.1), nil, q[3]) end
+		kit:prop("log", land.lean(22, 20, 65, 0.9, -0.2), { colors = { moss = "#5d7750" } }, 1)
+		kit:prop("log", land.lean(-22, -29, 150, 0.9, -0.2), { colors = { moss = "#5d7750" } }, 0.85)
 	end
 	-- ───────── our own handcart: the shop's, stripped for the road (the same pieces as world/Shop1) ─────────
 	local C = Kit.look(land.at(CX, CZ).Position, land.at(CX, CZ).Position + V(-CX, 0, -CZ)) -- faces the oak

@@ -45,7 +45,7 @@ return function(Kit)
 	land.mark("Exit", 10, 98, 0, 40)
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ 0, 5, -4, 7 })[i], ({ 91, 90, 95, 94 })[i], 0, 0) end
 	for i, p in { { -30, 78 }, { 40, 70 }, { 80, 44 }, { 84, -30 }, { 30, -78 }, { -22, -76 }, { -84, -26 }, { -78, 44 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
-	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#10192a", { trans = 0.12, refl = 0.3, collide = false, shadow = false })
+	kit:prop("night_pool", CF(O + V(0, -0.9, -4))) -- the far bank and the sky lie in it
 	Set.lanternPole(kit, land.at(10, 98, 200), { shadow = true })
 	Set.ringWall(kit, O, 0, 0, 106, 106, -8, 60, 20)
 	require("./lib/ground").cover(kit, land, { x0 = -100, x1 = 100, z0 = -100, z1 = 112, max = 26, focus = { { 3, 92, 12 }, { 0, 34, 14 }, { -40, 0, 9 }, { 40, 0, 9 }, { CAMP[1], CAMP[2], 12 } }, kind = function(x, z) if pool(x, z) < 25 then return nil end return if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 12 then "mud" else "moss" end }) -- ground close to, where people stand
@@ -79,7 +79,7 @@ return function(Kit)
 		{ "tree_pale", 0.75, 1.15, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_pale", 0.6, 0.9, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_birch", 0.8, 1.2, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.2, colors = MOONLIT }, { "tree_pine", 0.7, 1, solid = V(2, 14, 2), sink = 0.3, lean = 0.1 } } })
 	-- the wood goes on up the hill all round, and its tops are the skyline; open only where the moon comes up
 	local function hill(a, b) return function(x, z) local R = math.sqrt(x * x + z * z) return R > a and R < b and not (math.abs(x) < 19 and z < 0) end end
-	for _, w in { { 104, 122, 58, 7.5, { { "pine_mid", 0.8, 1.25, sink = 0.6, lean = 0.1 }, { "pine_far", 0.8, 1.2, sink = 0.6, lean = 0.1 }, { "tree_pale", 0.7, 1.1, sink = 0.5, lean = 0.25 }, { "tree_dead", 0.8, 1.2, sink = 0.5, lean = 0.3 } } }, { 122, 141, 84, 6.5, { { "pine_far", 0.85, 1.5, sink = 0.8, lean = 0.1 }, { "pine_far", 0.7, 1.1, sink = 0.8, lean = 0.15 }, { "pine_far", 1.1, 1.7, sink = 0.8, lean = 0.08 } } }, { 98, 124, 9, 24, { { "cliff_real_b", 0.7, 1.1, sink = 2.4, lean = 0.4 } } }, { 96, 122, 60, 5, { { "fern", 1.2, 2 }, { "bush_brown", 0.8, 1.4, sink = 0.2 } } } } do
+	for _, w in { { 104, 122, 58, 7.5, { { "pine_mid", 0.8, 1.25, sink = 0.6, lean = 0.1 }, { "pine_far", 0.8, 1.2, sink = 0.6, lean = 0.1 }, { "tree_pale", 0.7, 1.1, sink = 0.5, lean = 0.25 }, { "tree_dead", 0.8, 1.2, sink = 0.5, lean = 0.3 } } }, { 122, 141, 84, 6.5, { { "pine_far", 0.85, 1.5, sink = 0.8, lean = 0.1 }, { "pine_far", 0.7, 1.1, sink = 0.8, lean = 0.15 }, { "pine_far", 1.1, 1.7, sink = 0.8, lean = 0.08 } } }, { 98, 124, 9, 24, { { "cliff_real_b", 0.7, 1.1, sink = 4.6, lean = 0.5 } } }, { 96, 122, 60, 5, { { "fern", 1.2, 2 }, { "bush_brown", 0.8, 1.4, sink = 0.2 } } } } do
 		Set.scatter(kit, land, { n = w[3], x0 = -142, x1 = 142, z0 = -142, z1 = 142, gap = w[4], keep = keep, region = hill(w[1], w[2]), list = w[5] })
 	end
 	Set.scatter(kit, land, { n = 9, x0 = -76, x1 = 76, z0 = -66, z1 = 66, gap = 24, keep = keep, region = function(x, z) return oval(x, z) > 1.55 and math.abs(x) > 20 end, list = { { "tree_birch", 0.75, 1, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.3, colors = MOONLIT } } })
@@ -137,6 +137,9 @@ return function(Kit)
 	end
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "glade path")
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	for _, p in kit.model:GetDescendants() do -- a boulder stood out of the slope over the way home as if it hung in the air (the PM, 2 Jan)
+		if p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "^cliff_real") and (p.CFrame.Position - O - V(19, 7, 109)).Magnitude < 9 then p:Destroy() end
+	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_glade")
 end

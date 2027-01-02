@@ -52,6 +52,19 @@ return function(C)
 			C:sound("ember_loop", nil, { vol = 0.4 })
 		end
 	end
+	-- ── the sea: it leans up the stones and is pulled back; seen from the beach, the climb and the fall ──
+	local surf = nil
+	C:frame(function(_, t)
+		if not surf then
+			local map = workspace:FindFirstChild("Area_cliffs", true)
+			local g = map and map:FindFirstChild("Surf", true)
+			if not g then return end
+			surf = {}
+			for _, p in g:GetDescendants() do if p:IsA("BasePart") then surf[p] = p.CFrame end end
+		end
+		local y, z = math.sin(t * 0.62) * 0.2, math.sin(t * 0.62 - 1.1) * 1.9 + math.sin(t * 0.23) * 0.8
+		for p, cf in surf do if p.Parent then p.CFrame = cf + V3(math.sin(t * 0.17) * 1.2, y, z) else surf = nil break end end
+	end)
 	-- ── the ember ──
 	local lamp = C:part({ Name = "EmberLight", Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CF(0, -500, 0) })
 	local glow = Instance.new("PointLight")
@@ -254,6 +267,20 @@ return function(C)
 	-- ───────── the storm, the fall, and what comes after you ─────────
 	local Camera, Atmosphere = sib("Camera") or {}, sib("Atmosphere")
 	local fall, bird, moon = nil, nil, Moon(C)
+	-- the sky, and her road over the sea to wherever you stand
+	local above = require("./_nightsky")(C, { moon = V3(0.3, 0.3, 1), size = 21, clouds = 6, tint = "#4c5d85", lit = "#cdd8ee" })
+	local shine, shore = require("./_moonwater")(C), nil
+	C:frame(function(_, t)
+		above.show(fall == nil)
+		if not shore then
+			local map = workspace:FindFirstChild("Area_cliffs", true)
+			local mk = map and map:FindFirstChild("Markers")
+			local a = mk and mk:FindFirstChild("Arrive1")
+			if not a then return end
+			shore = a.Position * V3(1, 0, 1) + V3(0, 0.9, 19) -- the edge of the water; its swells stand that high
+		end
+		shine(t, fall == nil, above.dir, shore.Y, function(at) return at.Z > shore.Z end, true)
+	end)
 	local handle, release, eyeCF, eyeFov = nil, nil, CF(), 84
 	local flash = Instance.new("ColorCorrectionEffect")
 	flash.Name, flash.Parent = "EmberDawn", game:GetService("Lighting")

@@ -67,25 +67,30 @@ def under(p): # → along the spine 0..399, angle from straight down (0) round t
     i=cKDTree(LINE).query(p)[1];t=LT_[i];w=p-LINE[i];up=A(0,1,0)[None]-t*t[:,1:2];up/=np.linalg.norm(up,axis=1)[:,None]+1e-6;y=(w*up).sum(1);x=w[:,0];return i,np.arctan2(np.abs(x),-y)
 def reach_(z): return np.interp(z,[-28,-20,-11,-5,4,12,22],[.95,.95,.88,.74,.66,.6,.35]) # how far round they go
 def plates():
+    k9=np.hanning(91);k9/=k9.sum();LT_=np.stack([np.convolve(np.pad(globals()['LT_'][:,q],45,'edge'),k9,'valid') for q in range(3)],1);LT_/=np.linalg.norm(LT_,axis=1)[:,None] # turned slowly, or the plates fan open at the breast and bunch in the crook of the neck
     from scipy.spatial import cKDTree
     kd=cKDTree(v);out=[];RU=lambda z:np.interp(z,[-27,-20,-9,0,12,21],[1.9,2.45,6.2,6.2,4.1,2.4]);UP=A(0,1,0)[None]-LT_*LT_[:,1:2];UP/=np.linalg.norm(UP,axis=1)[:,None]
-    U_=v[kd.query(LINE-UP*RU(LINE[:,2])[:,None],k=6)[1]].mean(1);ker=np.ones(9)/9;U_=np.stack([np.convolve(np.pad(U_[:,q],4,'edge'),ker,'valid') for q in range(3)],1);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(U_,axis=0),axis=1))]+1e-6*np.arange(400);at=.8 # measured along her belly, not her backbone: they are longer at the breast
+    def out_(o,dr,r0): # the skin seen from the backbone along dr: every corner on its own ray, so no plate bunches up or stretches
+        r=r0.copy()
+        for _ in range(7): q=v[kd.query(o+dr*r[:,None],k=4)[1]].mean(1);r=.35*r+.65*np.clip(((q-o)*dr).sum(1),.3*r0,1.8*r0)
+        return o+dr*r[:,None]
+    U_=out_(LINE,-UP,RU(LINE[:,2]));ker=np.ones(17)/17;U_=np.stack([np.convolve(np.pad(U_[:,q],8,'edge'),ker,'valid') for q in range(3)],1);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(U_,axis=0),axis=1))]+1e-6*np.arange(400);at=.8 # measured along her belly, not her backbone: they are longer at the breast
     while True:
         i=int(np.searchsorted(s,at))
         if i>=398 or LINE[i][2]>21: break
-        q=LINE[i];z=q[2];L=float(np.interp(z,[-27,-20,-9,2,12,21],[.95,1.15,1.75,1.7,1.4,.9]));wide=float(reach_(z));nu,nv=14,5;U,VV=np.meshgrid(np.linspace(-1,1,nu+1),np.linspace(0,1,nv+1));u,w=U.ravel(),VV.ravel()
-        back=1-.30*np.abs(u)**2.6;d=at+L*1.42*(w*back)-.1;fi=np.interp(d,s,np.arange(400.));o=np.stack([np.interp(fi,np.arange(400.),LINE[:,q]) for q in range(3)],1);t=unit(np.stack([np.interp(fi,np.arange(400.),LT_[:,q]) for q in range(3)],1));up=A(0,1,0)[None]-t*t[:,1:2];up/=np.linalg.norm(up,axis=1)[:,None]
-        a=u*wide;dr=-up*np.cos(a)[:,None]+A(1,0,0)[None]*np.sin(a)[:,None];r0=RU(o[:,2]);_,k_=kd.query(o+dr*r0[:,None],k=4);p=v[k_].mean(1);nn=n[k_].mean(1);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-6
-        rise=.05+.26*w**1.6*(1-.55*np.abs(u)**3);rise=np.where(w>.97,.02,rise);rise=np.where(np.abs(u)>.97,.01,rise);p=p+nn*(rise*(.55+.25*L))[:,None]
-        tone=R.uniform(.86,1.06);co=np.repeat(BE[None],len(p),0)*(tone*(.50+.55*ss(0,.55,w))*(1-.30*np.abs(u)**4)*(1-.35*(w>.97)))[:,None]*(1+.16*noise(p*A(1.6,.8,.8),6)+.10*noise(p*5,3))[:,None];co=mix(co,np.repeat((MD*1.1)[None],len(p),0),.45*ss(.62,1,np.abs(u)))
+        q=LINE[i];z=q[2];L=float(np.interp(z,[-27,-20,-9,2,12,21],[.62,.78,1.16,1.14,.95,.68]));wide=float(reach_(z));nu,nv=20,6;s0,s1=-.44+R.normal(0,.05),.44+R.normal(0,.05);gu=np.r_[np.linspace(-1,s0-.05,5),s0,np.linspace(s0+.05,s1-.05,9),s1,np.linspace(s1+.05,1,5)];U,VV=np.meshgrid(gu,np.r_[0,.22,.45,.68,.87,.97,1.]);u,w=U.ravel(),VV.ravel()
+        gap=np.minimum(np.abs(u-s0),np.abs(u-s1))<.02;mid=(u>s0)&(u<s1);jut=np.where(mid,0,np.where(u<0,R.uniform(-.10,.05),R.uniform(-.10,.05)));back=1-.26*np.abs(u)**2.6+jut-.07*gap+.03*np.sin(u*17+i);d=at+L*1.42*(w*back)-.1;fi=np.interp(d,s,np.arange(400.));o=np.stack([np.interp(fi,np.arange(400.),LINE[:,q]) for q in range(3)],1);t=unit(np.stack([np.interp(fi,np.arange(400.),LT_[:,q]) for q in range(3)],1));up=A(0,1,0)[None]-t*t[:,1:2];up/=np.linalg.norm(up,axis=1)[:,None]
+        a=u*wide;dr=-up*np.cos(a)[:,None]+A(1,0,0)[None]*np.sin(a)[:,None];r0=RU(o[:,2]);p=out_(o,dr,r0);_,k_=kd.query(p,k=4);nn=n[k_].mean(1);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-6
+        rise=.03+.44*w**1.25*(1-.45*np.abs(u)**3)*(1-.10*np.where(mid,(u/.44)**2,0));rise=np.where(w>.98,.0,np.where(w>.95,rise*.72,rise));rise=np.where(gap,rise*.35,rise);rise=np.where(np.abs(u)>.97,.01,rise);p=p+nn*(rise*(.55+.25*L))[:,None]
+        tone=R.uniform(.86,1.06);co=np.repeat(BE[None],len(p),0)*(tone*(.20+.82*ss(0,.50,w)+.12*(np.abs(w-.87)<.05))*(1-.30*np.abs(u)**4)*np.where(w>.98,.28,np.where(w>.95,.72,1))*np.where(gap,.38,1))[:,None]*(1+.20*noise(p*A(2.6,.8,.8),6)+.16*noise(p*5,3))[:,None];co=mix(co,np.repeat((MD*1.1)[None],len(p),0),.45*ss(.62,1,np.abs(u)))
         m=np.arange((nu+1)*nv).reshape(nv,nu+1)[:,:-1].ravel();tr_=np.concatenate([np.c_[m,m+1,m+nu+2],np.c_[m,m+nu+2,m+nu+1]]);g_=np.cross(p[tr_[:,1]]-p[tr_[:,0]],p[tr_[:,2]]-p[tr_[:,0]])
         if (g_*nn[tr_[:,0]]).sum()<0: tr_=tr_[:,::-1];g_=-g_
         N_=np.zeros_like(p)
         for q_ in range(3): np.add.at(N_,tr_[:,q_],g_)
         out.append(dict(v=p,n=unit(N_+1e-9),c=np.clip(co,0,1),i=tr_,src=p,W=W(np.repeat(p[(nu+1)*2+nu//2][None],len(p),0)*.5+p*.5)));at+=L
     return out
-PLT=plates();from scipy.spatial import cKDTree as KD_;KP=KD_(np.concatenate([(q['v'][q['i'][:,0]]+q['v'][q['i'][:,1]]+q['v'][q['i'][:,2]])/3 for q in PLT]))
-plated=lambda c:np.where(KP.query(c)[0]<.42,0,1)
+PLT=plates();from scipy.spatial import cKDTree as KD_;KP=KD_(np.concatenate([x for q in PLT for x in(q['v'],(q['v'][q['i'][:,0]]+q['v'][q['i'][:,1]]+q['v'][q['i'][:,2]])/3,(q['v'][q['i'][:,0]]+q['v'][q['i'][:,1]])/2)]))
+plated=lambda c:np.where(KP.query(c)[0]<np.interp(c[:,2],[-19,-14],[.20,.36]),0,1)
 sc=hidecoat(vf,nf,ff,B,60000,lambda c:1/slen(c)**2*np.where((c[:,2]<-26.2)&(c[:,1]>20),0,1)*plated(c),slen,W)
 hs=lambda p:np.clip(.62-.055*(-27-p[:,2]),.17,.62)*np.where(np.hypot(p[:,1]-25.85,p[:,2]+29.65)<1.5,.5,1)
 WH=lambda p:(lambda w:w)(np.eye(len(BN))[[BN.index('Head')]*len(p)]);WJ=lambda p:np.eye(len(BN))[[BN.index('Jaw')]*len(p)]
@@ -95,7 +100,7 @@ jt=lambda c:(c[:,1]>24.22+.02*(c[:,2]+30))&(c[:,2]<-28.0)
 jsC=hidecoat(jv,jn,jf,JW,14000,lambda c:np.where(jt(c),0,1/hs(c)**2),hs,WJ,room=.60)
 wrk=lambda p,N,q=1.:hide(p,N)*(.42+.22*np.abs(np.sin(noise(p*1.4,2)*9))[:,None])
 def mouth(p,c,m): r=mix(flat('#6b302c',len(p)),flat('#2a0f0e',len(p)),np.clip(.4+noise(p*A(3,1,1.6),4)+ss(-31,-28.5,p[:,2]),0,1));return np.where(m[:,None],r*(1+.18*np.sin(p[:,2]*7))[:,None],c)
-pl_=ss(.5,0,plated(v)*1.);skin=[dict(v=v,n=n,c=mix(wrk(v,n),np.repeat(BE[None],len(v),0)*(.62+.12*noise(v*A(1.5,.8,.8),6))[:,None],pl_),i=f,src=v,W=W(v)),dict(v=hv,n=hn,c=mouth(hv,wrk(hv,hn),inner(hv)&(hn[:,1]<-.2)),i=hf,src=hv,W=WH(hv)),dict(v=jv,n=jn,c=mouth(jv,wrk(jv,jn),jt(jv)&(hn[:0,0].sum()==0)),i=jf,src=jv,W=WJ(jv))]
+pl_=ss(.20,.08,KP.query(v)[0]);skin=[dict(v=v,n=n,c=mix(wrk(v,n),np.repeat(BE[None],len(v),0)*(.62+.12*noise(v*A(1.5,.8,.8),6))[:,None],pl_),i=f,src=v,W=W(v)),dict(v=hv,n=hn,c=mouth(hv,wrk(hv,hn),inner(hv)&(hn[:,1]<-.2)),i=hf,src=hv,W=WH(hv)),dict(v=jv,n=jn,c=mouth(jv,wrk(jv,jn),jt(jv)&(hn[:0,0].sum()==0)),i=jf,src=jv,W=WJ(jv))]
 k.add('skin','Skin',*skin);
 for q_ in PLT: # the belly plates: grain across each, by where it lies along her
     c_=q_['v'].mean(0);q_['u']=np.c_[q_['v'][:,0],np.linalg.norm(q_['v'][:,1:]-c_[1:],axis=1)*np.sign((q_['v'][:,1:]-c_[1:])@A(.5,-.8))]/3.+np.random.RandomState(int(abs(c_[2])*99)).rand(2)
@@ -134,7 +139,7 @@ for b,p,d in TOE: d=unit(d*A(1,0,1));l=R.uniform(1.15,1.45);bone.append(k.on(b,t
 th=[]
 for s in(1,-1):
     for i in range(15):
-        z=-35.5+.46*i;wd=np.interp(z,[-35.8,-34.8,-33.4,-29.0],[.35,.95,1.08,1.66]);l=(.55+.42*np.sin(i*1.9+.6)**2)*R.uniform(.8,1.15)*(1 if i<11 else .6)*(1.75 if i in(2,3,7) else 1);tr_=.135*(1.45 if i in(2,3,7) else 1);p=A(wd*s,24.72,z)
+        z=-35.5+.46*i;wd=np.interp(z,[-35.8,-34.8,-33.4,-29.0],[.35,.95,1.08,1.66]);l=(.55+.42*np.sin(i*1.9+.6)**2)*R.uniform(.8,1.15)*(1 if i<11 else .6)*(1.5 if i in(2,3) else 1.15 if i==7 else 1);tr_=.135*(1.45 if i in(2,3,7) else 1);p=A(wd*s,24.72,z)
         if R.rand()>.07: th.append(k.on('Head',tube([p+A(0,.22,0),p+A(.05*s,-l*.45,-.02),p+A(-.02*s,-l,.10)],lambda t,tr_=tr_:tr_*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
         z+=.23;wd=np.interp(z,[-35.4,-34.6,-33,-29],[.3,.72,.86,1.45]);p=A(wd*s,24.18,z);l*=.8
         if R.rand()>.10 and i>1: th.append(k.on('Jaw',tube([p-A(0,.25,0),p+A(.05*s,l*.45,0),p+A(0,l,.08)],lambda t:.12*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
@@ -159,7 +164,8 @@ def veil(f,uv,seed,nu,nv,b,s,tear=1.):
     for _ in range(int(3*tear)+1): u0,dp,wd_=Q.uniform(.08,.92),Q.uniform(.08,.34),Q.uniform(.030,.055);end=end-dp*np.maximum(0,1-np.abs(u-u0)/wd_)*(1-.0*u) # old tears run up from the edge and close to a point
     p=f(u,vv*np.clip(end,.4,1));nz=noise(np.c_[p[:,0]*.9,p[:,2]*.9,0*u+seed],seed);p[:,1]+=.05*np.sin(vv*26+3*nz)+.10*nz*np.minimum(1,4*u*(1-u))
     ve=np.exp(-(np.abs(noise(np.c_[u*7+vv*1.4,vv*2.6,0*u+seed*3],seed+4))/.060)**2)*1.0+np.exp(-(np.abs(noise(np.c_[u*17,vv*8,0*u+seed*5],seed+9))/.07)**2)*.4;th=np.minimum(u,1-u)*2
-    c=mix(np.repeat(W0[None],len(u),0),np.repeat(W1[None],len(u),0),np.clip(.15+.75*th+.35*nz,0,1));c=c*(1+.12*noise(np.c_[u*30,vv*30,0*u],seed))[:,None]*(1-.62*np.clip(ve,0,1))[:,None]*(1-.40*ss(.8,1,vv))[:,None]*(.75+.25*ss(0,.2,vv))[:,None]
+    c=mix(np.repeat(W0[None],len(u),0),np.repeat(W1[None],len(u),0),np.clip(.02+1.05*th**.8*(.55+.45*ss(.05,.55,vv))+.30*nz,0,1));lit=(np.clip(th,0,1)**1.3*ss(.10,.5,vv)*(1-.5*ss(.86,1,vv)))[:,None];c=c*(1-.55*lit)+np.clip(W1*A(2.3,1.75,1.35)+A(.10,.02,0),0,1)*.55*lit # the moon stands behind his wings: between the bones the skin is lit through, along them it is dark
+    c=c*(1+.12*noise(np.c_[u*30,vv*30,0*u],seed))[:,None]*(1-.62*np.clip(ve,0,1))[:,None]*(1-.40*ss(.8,1,vv))[:,None]*(.75+.25*ss(0,.2,vv))[:,None]
     i=np.arange((nu+1)*nv).reshape(nv,nu+1)[:,:-1].ravel();t=np.concatenate([np.c_[i,i+1,i+nu+2],np.c_[i,i+nu+2,i+nu+1]]);pass
     if s<0: p=p*A(-1,1,1)
     g=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]);t=t if g[:,1].mean()>0 else t[:,::-1];nn=np.zeros_like(p)
@@ -186,8 +192,8 @@ k.add('fingers','Scale',*fing);k.add('web','Web',*web)
 def ember(sel,name,only=None):
     vv,nn,ff_=v,n,f;c=vv[ff_].mean(1);nm=nn[ff_].mean(1);t=ff_[sel(c,nm)];u,r=np.unique(t,return_inverse=True);q=dict(v=vv[u]+nn[u]*.05,n=nn[u],c=np.ones((len(u),3)),i=r.reshape(-1,3),src=vv[u]);q['W']=W(vv[u]);k.add(name,'Glow',q)
 und=lambda N:N[:,1]<-.15
-thr=lambda c,N:(np.abs(c[:,0])>.5)&(np.abs(c[:,0])<1.9)
-ember(lambda c,N:und(N)&thr(c,N)&(c[:,2]<-20)&(c[:,1]>20)&(noise(c*1.1,1)>-.1),'glow');ember(lambda c,N:(N[:,2]<0)&thr(c,N)&(c[:,2]>=-20)&(c[:,2]<-11.5)&(c[:,1]>13)&(np.abs(c[:,0])<2.8)&(noise(c*1.1,1)>-.05),'glow_neck');ember(lambda c,N:und(N)&(np.abs(c[:,0])>.7)&(np.abs(c[:,0])<4.2)&(c[:,2]>=-13)&(c[:,2]<-3)&(c[:,1]<14)&(noise(c*1.,1)>.05),'glow_chest')
+thr=lambda c,N:(np.abs(c[:,0])>.4)&(np.abs(c[:,0])<1.35)
+ember(lambda c,N:und(N)&thr(c,N)&(c[:,2]<-20)&(c[:,1]>20)&(noise(c*1.1,1)>-.1),'glow');ember(lambda c,N:(N[:,2]<0)&thr(c,N)&(c[:,2]>=-20)&(c[:,2]<-11.5)&(c[:,1]>13)&(np.abs(c[:,0])<2.8)&(noise(c*1.1,1)>-.05),'glow_neck');ember(lambda c,N:und(N)&(np.abs(c[:,0])>.7)&(np.abs(c[:,0])<2.3)&(c[:,2]>=-13)&(c[:,2]<-3)&(c[:,1]<14)&(noise(c*1.,1)>.05),'glow_chest')
 if KIND=='cinder': ember(lambda c,N:(np.abs(noise(c*.55,8))<.035)&(np.abs(c[:,0])<4.4)&(c[:,2]>-20)&(c[:,2]<4)&(c[:,1]>9.5)&(N[:,1]<.6)&(np.abs(c[:,0])<3.6)&~((c[:,1]>14)&(np.abs(c[:,0])>2.4)&(c[:,2]>-7)),'cracks')
 # ── the old wound: mismatched plates grown over a broken bolt; torn open when it breaks
 o=J['Wound'];nw=unit(A(.86,-.05,-.5));d_=v-o;al=d_@nw;nr_=np.linalg.norm(d_-al[:,None]*nw,axis=1)<.9;o=o+nw*max(0,al[nr_].max()-.15 if nr_.any() else 0);side=unit(np.cross(nw,A(0,1,0)));up=np.cross(side,nw)
@@ -202,4 +208,17 @@ if (gs['n']@nw).mean()<0: gs['i']=gs['i'][:,::-1];gs['n']=-gs['n']
 k.add('wound-open','Eyes',k.on('Wound',gs))
 if KIND=='pale': # moss and hanging lichen on his back: he has not moved for years
     P,N=scatter(v,n,f,9000,lambda c:np.where((c[:,1]>14.6)&(c[:,2]>-10)&(c[:,2]<13)&(np.abs(c[:,0])<3.4)&(noise(c*.5,4)>.05),1,0),R);c=mix(flat('#4d5a30',len(P)),flat('#8a8d58',len(P)),R.rand(len(P)));m=coat(P,N,A(0,-.6,.3)+N*.2+R.normal(0,.4,(len(P),3)),R.uniform(.25,.7,len(P))*(1+2*(np.abs(P[:,0])>2.4)*(R.rand(len(P))<.4)),np.full(len(P),.10),c*.45,c,R,lift=.5,clump=.5,per=14,seg=1);m['W']=W(m['src']);k.add('moss','Hair',m)
+# ── the head again (1 Jan, the PM beside Jamie's picture: "a crocodile's: long flat jaws. His has a shorter, deeper skull, a brow, and horns sweeping back from it"): the whole head, teeth, tongue and bones with it, is drawn shorter and deeper here, in one place
+def reshape(p):
+    p=p.copy();x,y,z=p.T;f=np.minimum(0,z+28.4);deep=ss(-25.5,-29.2,z)*(1-.80*ss(-30.2,-35.2,z))
+    y2=24.55+(y-24.55)*(1+np.where(y>24.55,.34,.42)*deep);brow=.30*np.exp(-((z+30.3)/1.1)**2-((np.abs(x)-1.75)/.7)**2)*ss(26.0,26.5,y)
+    q=np.c_[x*(1+.07*deep),y2+brow-.05*f*0,z-f*.23];piv=A(0,26.2,-27.4);d=q-piv;r=np.linalg.norm(d*A(.8,1,1),axis=1);k_=1+.38*ss(1.6,4.6,r)*ss(-28.2,-26.2,z)*ss(25.2,26.6,y);return piv+d*k_[:,None]
+hb_=[BN.index(b) for b in('Head','Jaw','Mouth') if b in BN];rig_=[b for b in BN if b[:3] in('Eye','Lid')]
+for d in k.parts:
+    w=d['W'][:,hb_].sum(1)
+    if w.max()>.01: d['v']=d['v']+(reshape(d['v'])-d['v'])*w[:,None]
+    for b in rig_:
+        m=d['W'][:,BN.index(b)]>.5
+        if m.any(): c=J[b];d['v'][m]=c+(d['v'][m]-c)*1.12+(reshape(c[None])[0]-c)
+for b in [b for b in BN if b=='Jaw' or b=='Mouth' or b in rig_ or k.PAR.get(b) in('Head','Jaw')]: J[b]=reshape(A(*J[b])[None])[0]
 k.save('dragon' if KIND=='cinder' else 'dragon_'+KIND)

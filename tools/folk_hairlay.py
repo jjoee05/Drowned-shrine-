@@ -45,7 +45,7 @@ def weave(b): # cuffs, sashes, fringes and two hats lay on one single point of t
             for q in list(m):
                 if isinstance(m[q],np.ndarray) and q!='I': m[q]=m[q][old]
             m['I']=i.ravel().astype(np.uint32);p=m['POSITION'].astype(float);w=np.stack([np.where(ax==0,p[:,2],p[:,0]),np.where(ax==1,p[:,2],-p[:,1])],1)/BOLT[k];m['TEXCOORD_0']=np.where((ax==3)[:,None],m['TEXCOORD_0'].astype(float),w).astype(np.float32);continue
-        P=m['POSITION'].astype(float);f=np.abs(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]))*[1,.9,1.15];a=f.argmax(1);u,i=np.unique((T*3+a[:,None]).ravel(),return_inverse=True);old,ax=u//3,u%3
+        P=m['POSITION'].astype(float);a=sides(P,T);u,i=np.unique((T*3+a[:,None]).ravel(),return_inverse=True);old,ax=u//3,u%3
         for q in list(m):
             if isinstance(m[q],np.ndarray) and q!='I': m[q]=m[q][old]
         m['I']=i.ravel().astype(np.uint32);p=m['POSITION'].astype(float);m['TEXCOORD_0']=(np.stack([np.where(ax==0,p[:,2],p[:,0]),np.where(ax==1,p[:,2],-p[:,1])],1)/BOLT[k]).astype(np.float32)
@@ -61,6 +61,16 @@ def worn(b): # cloth that has been lived in: pale where it rubs (elbows, folds, 
         w=u;[w:=.5*w+.5*avg(w) for _ in range(6)];d=((w-u)*N).sum(1);rim=np.zeros(z);rim[E[c==1].ravel()]=1;d[rim>0]=0;d=.5*d+.5*avg(d) # against the same cloth ironed: what stands out and what lies in
         r=rim;[r:=np.maximum(r,.55*(A@r>0)*np.minimum(avg(r)*3,1)) for _ in range(1)]
         k_=(1+.24*ss(.004,.022,-d)-.34*ss(.003,.022,d)+.20*np.clip(r,0,1))[k][:,None];C=m['COLOR_0'];q=1 if C.dtype==np.float32 else np.iinfo(C.dtype).max;v=np.clip(C[:,:3].astype(float)/q*k_,0,1);C=C.copy();C[:,:3]=(v*q).astype(C.dtype);m['COLOR_0']=C
+def over_scarf(b): # long hair falls over a scarf: what of the scarf came out through it in the nape goes away. 1 Jan
+    from scipy.spatial import cKDTree
+    H=[m['POSITION'] for n,m in b.M.items() if n.startswith('hair') and n.endswith('_Hair')]
+    if not H: return
+    nk=b.B['Neck'];H=np.concatenate(H).astype(float);H=H[H[:,2]>nk[2]-.05]
+    for n,m in b.M.items():
+        if not n.startswith('scarf'): continue
+        P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);c=P[T].mean(1)
+        if (H[:,1]<c[c[:,2]>nk[2]][:,1].min()-.15).sum()<60: continue # short hair ends above it
+        q=lambda p:np.stack([np.arctan2(p[:,0],p[:,2]-nk[2])*.45,p[:,1]],1);r=lambda p:np.hypot(p[:,0],p[:,2]-nk[2]);d,i=cKDTree(q(H)).query(q(c),k=14);R=np.where(d<.07,r(H)[i],0).max(1);m['I']=T[~((c[:,2]>nk[2])&(R>r(c)-.12)&((d<.07).sum(1)>=5))].ravel().astype(np.uint32)
 def weld(b): # corners that are the same in everything are one corner: less to load and to move
     for n,m in b.M.items():
         A=[k for k in m if isinstance(m[k],np.ndarray) and k!='I'];Z=[]
@@ -130,10 +140,17 @@ def hollows(b): # most lamps in the game throw no shadow and shine through a bod
         for _ in range(3): w=.5*w+.5*np.bincount(E[:,0],weights=w[E[:,1]],minlength=len(u))/c
         o=w[k][:,None];K=m['COLOR_0'];q=1 if K.dtype==np.float32 else np.iinfo(K.dtype).max;f=1-dark*o*(np.array([.72,1.05,1.1]) if kd=='Skin' else 1);K=K.copy();K[:,:3]=(np.clip(K[:,:3].astype(float)/q*f,0,1)*q).astype(K.dtype);m['COLOR_0']=K
 GRAIN=.5 # studs of the fine grain (cloth_grain) on one sheet
+def sides(P,T): # from which side each triangle is laid on its sheet. Chosen one by one the borders ran in zigzag, and every border doubles its corners: now neighbours agree, and only what would be pulled long goes its own way. 1 Jan
+    f=np.abs(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]));own=f*[1,.9,1.15];n=f/np.maximum(np.linalg.norm(f,axis=1,keepdims=True),1e-12);_,k=np.unique(P.round(4),axis=0,return_inverse=True);K=k.ravel()[T];z=K.max()+1;s=own.copy()
+    spread=lambda q:np.stack([sum(np.bincount(K[:,j],weights=q[:,c],minlength=z) for j in range(3)) for c in range(3)],1)
+    for _ in range(5): v=spread(s);v/=np.maximum(v.sum(1,keepdims=True),1e-12);s=v[K].mean(1)*own.sum(1,keepdims=True)
+    a=s.argmax(1);fix=lambda a:np.where(n[np.arange(len(a)),a]<.42,own.argmax(1),a);a=fix(a)
+    for _ in range(6): v=spread(np.eye(3)[a]);a=fix((v[K].sum(1)-2*np.eye(3)[a]+.01*n).argmax(1))
+    return a
 def grain(b): # faces and hands: each corner lies on the sheet as seen from the side it looks to; what looks to another side has corners of its own
     for n,m in b.M.items():
         if not n.endswith('_Skin'): continue
-        P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);f=np.abs(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]))*[1,.9,1.15];a=f.argmax(1);u,i=np.unique((T*3+a[:,None]).ravel(),return_inverse=True);old,ax=u//3,u%3
+        P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);a=sides(P,T);u,i=np.unique((T*3+a[:,None]).ravel(),return_inverse=True);old,ax=u//3,u%3
         for k in list(m):
             if isinstance(m[k],np.ndarray) and k!='I': m[k]=m[k][old]
         m['I']=i.ravel().astype(np.uint32);p=m['POSITION'].astype(float);m['TEXCOORD_0']=(np.stack([np.where(ax==0,p[:,2],p[:,0]),np.where(ax==1,p[:,2],-p[:,1])],1)/GRAIN).astype(np.float32)

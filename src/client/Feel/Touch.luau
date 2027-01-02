@@ -18,6 +18,7 @@ local PLACE = {
 	Jump = { x = 72, y = 194, d = 62, text = "Jump", tone = "#6b4527" },
 	Next = { x = 146, y = 214, d = 50, text = "Next", tone = "#6b4527" },
 	Journal = { x = 36, y = 262, d = 50, text = "Book", tone = "#5d2a1c" },
+	Map = { x = 168, y = 262, d = 50, text = "Map", tone = "#4f4220" },
 	Flick = { x = 208, y = 214, d = 50, text = "Trick", tone = "#3a2415" },
 	Inspect = { x = 102, y = 262, d = 50, text = "Look", tone = "#3a2415" },
 	Pause = { x = 36, y = 318, d = 44, text = "", tone = "#3a2415" },

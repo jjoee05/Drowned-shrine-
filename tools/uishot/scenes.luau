@@ -414,6 +414,18 @@ L.fight_charge = fight(function(R, t, st) R.hot, R.guard, R.charge = 0.6, 0.7, 0
 L.fight_flash = fight(function(R, t, st) R.hot, R.guard, R.charge, R.fullAt = 1, 0.66, 1, t end)
 L.fight_low = fight(function(R, t, st) R.guard, R.killT, R.hitT = 0.12, t, t end)
 L.demo_bar, L.demo_nights = demo(false), demo(true)
+-- the map (nights): somewhere in the third chapter, and on the first evening. Somebody stands on the Lane
+local function map(d, at) return function(W)
+	local V = W.env.Vector3
+	local root = { Position = V.new(20, 3, -14) }
+	W.player.Character = { FindFirstChild = function(_, n) return if n == "HumanoidRootPart" then root else nil end }
+	boot(W, d)
+	W.fire("Open", "Map", { at = at, go = true })
+	W.step(2)
+end end
+L.map = map({ phase = "Closing", day = 12, stage = 3, chapter = 3, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3, tries = 3 }, wood = { n = 1, tries = 2 }, bridge = { n = 0, tries = 1 } }, makers = { m6 = 1, m1 = 2, m5 = 4, m9 = 6, m13 = 8 } } }, "oak")
+L.mapfirst = map({ phase = "Day", day = 1, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = {} })
+L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
 	local fn = L[name] or error("no scene " .. name)

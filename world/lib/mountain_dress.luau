@@ -101,12 +101,12 @@ return function(kit, land, M)
 		local x, z, _, tx, tz = at(0.22 + i / 16 * 0.36)
 		local s = i % 2 == 0 and 1 or -1
 		local w = r(5.5, 7.5)
-		splat(x - tz * s * w, z + tx * s * w, r(5, 7), "Snow", { "#c9d7ea", "#bccbe0", "#d2deee" }, { t = r(0.7, 1.1), n = 7 })
+		if z > 26 then splat(x - tz * s * w, z + tx * s * w, r(5, 7), "Snow", { "#c9d7ea", "#bccbe0", "#d2deee" }, { t = r(0.7, 1.1), n = 7 }) end -- no snow under the cave's roof
 	end
 	for i, t in { 0.27, 0.39, 0.52 } do -- somebody marked the way, long ago
 		local x, z, _, tx, tz = at(t)
 		local cf = land.at(x - tz * 7, z + tx * 7, r(0, 360), -0.6)
-		kit:prop("standing_stone", cf, nil, 0.75)
+		kit:prop("standing_stone", cf * CF(0, -1.9, 0), nil, 0.95) -- its foot in the snow: the slope fell away under it and the cut end showed (1 Jan)
 		solid(cf, 2.6, 8, 1.8)
 		kit:light(cf * CF(0, 3, -2.4), { color = "#9ab8ff", brightness = 0.7, range = 13 })
 		if i == 2 then kit:prop("bones_pile", land.at(x + tz * 7, z - tx * 7, 40), nil, 0.9) end
@@ -126,9 +126,23 @@ return function(kit, land, M)
 			else
 				local cf = land.at(x + k * 7.3, z + r(-2, 2), r(0, 360), -0.3)
 				kit:prop(k > 0 and "night_ice_a" or "night_ice_b", cf, nil, r(0.9, 1.5))
-				if i % 2 == 0 then kit:light(cf * CF(-k * 1.5, 3, 0), { color = "#7fd4e8", brightness = 1.7, range = 24 }) end
+				if i % 2 == 0 then kit:light(cf * CF(-k * 1.5, 3, 0), { color = "#6fd0e6", brightness = 3, range = 22 }) end
+				kit:prop(if i % 2 == 0 then "night_wet_a" else "night_wet_b", land.lean(x + k * 4.6, z + r(-2, 2), r(0, 360), 1, 0.09), nil, r(0.7, 1.05)) -- it drips there, and the water takes their light
 			end
 		end
+	end
+	-- its floor: what has come down from the roof, big against the walls, grit in the middle where one walks
+	for i = 1, 64 do
+		local z = r(-62, 10)
+		local x = at(select(3, near(0, z)))
+		local side = if i % 2 == 0 then 1 else -1
+		local off = if i % 4 == 0 then r(1, 5) else r(5, 12.5)
+		kit:prop(if i % 3 == 0 then "rock_b" else "rock_a", land.lean(x + side * off, z, r(0, 360), 0.8, -0.1), { colors = { rock = "#575c74", moss = "#575c74" } }, if off < 5 then r(0.1, 0.2) else r(0.25, 0.85))
+	end
+	for i = 0, 3 do
+		local z = -4 - i * 16
+		local x = at(select(3, near(0, z)))
+		kit:prop("night_scorch_c", land.lean(x + r(-3, 3), z, r(0, 360), 1, 0.05), nil, r(0.75, 1)) -- cracked like a dried pan
 	end
 	land.mark("Look", 0, -61, 0, M.AZ)
 	for _, s in { -1, 1 } do -- the far mouth: two crags like door posts, icicles over it
@@ -175,6 +189,14 @@ return function(kit, land, M)
 			x, z, a = nx, nz, a + r(-0.4, 0.4)
 		end
 		if i % 2 == 1 then kit:emitter(land.at(x, z, 0, 0.6), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = Kit.roblox.NumberRange.new(3, 5), Speed = Kit.roblox.NumberRange.new(1.5, 3), Size = Kit.roblox.NumberSequence.new(1.5, 5), Transparency = Kit.roblox.NumberSequence.new({ Kit.roblox.NumberSequenceKeypoint.new(0, 0.8), Kit.roblox.NumberSequenceKeypoint.new(1, 1) }), Color = Kit.roblox.ColorSequence.new(Kit.hex("#8a8288")) }, V(3, 0.4, 3)) end
+	end
+	for i = 1, 19 do -- where he has breathed on the rock: crust split into plates, and in the worst places black glass
+		local a, d = i * 2.4 + 0.5, math.sqrt((i - 0.4) / 19) * 61
+		local x, z = math.cos(a) * d, M.AZ + math.sin(a) * d
+		if outside(x, z) < -7 then
+			kit:prop("night_scorch_" .. ({ "a", "c", "b" })[i % 3 + 1], land.at(x, z, r(0, 360), 0.02), nil, r(0.8, 1.35))
+			if i % 4 == 1 then kit:prop("bones_pile", land.at(x + r(-3, 3), z + r(-3, 3), r(0, 360), -0.1), { colors = { bone = kit.pick({ "#4a423b", "#6b6156", "#332d29" }) } }, r(0.6, 1)) end
+		end
 	end
 	for i = 1, 13 do -- scorches and ash break up the floor
 		local a, d = i * 2.4, math.sqrt(i / 13) * 60
