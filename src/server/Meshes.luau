@@ -6,6 +6,8 @@ local Ids = require(RS.Shared.gen.AssetIds) :: any
 local Meshes = { surfaces = 70582822650588 }
 local folder = Instance.new("Folder")
 folder.Name = "Meshes"
+local bare: { [Instance]: boolean } = {} -- places that were put up while one of their shapes had not come yet
+local mend: () -> ()
 function Meshes.init()
 	folder.Parent = RS
 	task.spawn(function()
@@ -13,7 +15,8 @@ function Meshes.init()
 		for name, id in Ids.packs or {} do
 			left += 1
 			task.spawn(function()
-				for try = 1, 4 do
+				local waited = true -- the start of the game still waits for this pack
+				for try = 1, 12 do -- 2 Jan: four tries and then never again could leave a whole server with boxes where a shop's walls and furniture belong. It keeps asking for about two minutes now, and the maps are mended when it comes
 					local ok, res = pcall(function() return InsertService:LoadAsset(id) end)
 					if ok then
 						for _, d in res:GetDescendants() do
@@ -32,12 +35,17 @@ function Meshes.init()
 							end
 						end
 						res:Destroy()
+						if not waited then task.defer(mend) end -- it came after the game had started: put its shapes into the places that are up
 						break
 					end
 					warn(`[Meshes] pack {name} try {try}: {res}`)
-					task.wait(2 * try)
+					if try == 4 and waited then
+						waited = false
+						left -= 1 -- the game starts without it
+					end
+					task.wait(math.min(2 * try, 12))
 				end
-				left -= 1
+				if waited then left -= 1 end
 			end)
 		end
 		-- real surfaces: five SurfaceAppearances made of uploaded pictures (tools/bench_look), so the game needs no "Mesh / Image APIs" switch. client/SurfaceMaps puts them on.
@@ -142,8 +150,9 @@ end
 -- replace placeholder parts under root with the real meshes (same size, place, colour)
 function Meshes.swap(root: Instance)
 	local n, land = 0, 0
+	local missed = false
 	for _, p in root:GetDescendants() do
-		local key = p:IsA("BasePart") and p:GetAttribute("Mesh")
+		local key = p:IsA("BasePart") and not p:IsA("MeshPart") and p:GetAttribute("Mesh") -- a piece that is real already is left alone (a place is gone over again when a late pack comes)
 		if key then
 			local tpl = folder:FindFirstChild(key :: string) :: MeshPart?
 			local old = p :: BasePart
@@ -167,13 +176,21 @@ function Meshes.swap(root: Instance)
 			elseif string.sub(key :: string, 1, 5) == "land_" then
 				old:Destroy() -- a box as big as a field is worse than nothing: the old ground is drawn there
 				land = -1e6
+			else
+				missed = true
 			end
 		end
 	end
+	bare[root] = if missed then true else nil
 	if land > 0 then -- one smooth surface lies over the land: its rough underside is only there to stand on (world/lib/wild_land)
 		for _, p in root:GetDescendants() do
 			if p:IsA("BasePart") and p:GetAttribute("Under") then p.Transparency, p.CastShadow = 1, false end
 		end
+	end
+end
+mend = function()
+	for root in table.clone(bare) do
+		if root.Parent then Meshes.swap(root) else bare[root] = nil end
 	end
 end
 return Meshes

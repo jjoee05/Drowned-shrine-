@@ -27,7 +27,7 @@ local function partsOf(m)
 	return l
 end
 -- one unit = one direct child of the group: a wall, or a whole piece of furniture. Lights belong to whatever hangs nearest above them
-local function gather(groups) -- a step may be laid down in several groups of one name (the front room's things and the new room itself): all of them rise. Until 31 Dec only the first did, and the vault stood there at once
+local function gather(groups, hid) -- a step may be laid down in several groups of one name (the front room's things and the new room itself): all of them rise. Until 31 Dec only the first did, and the vault stood there at once
 	local units, lights = {}, {}
 	local all = {}
 	for _, g in groups do for _, c in g:GetChildren() do table.insert(all, c) end end
@@ -38,8 +38,9 @@ local function gather(groups) -- a step may be laid down in several groups of on
 		for _, p in ps do
 			local l = p:FindFirstChildWhichIsA("Light")
 			if l then table.insert(lights, { l = l, on = l.Enabled, pos = p.CFrame.Position }) end
-			if p.Transparency < 1 then
-				table.insert(e.parts, { p = p, home = p.CFrame, trans = p.Transparency })
+			local tr = if hid and hid[p] then hid[p] else p.Transparency
+			if tr < 1 then
+				table.insert(e.parts, { p = p, home = p.CFrame, trans = tr })
 				local c2, s = p.CFrame.Position, p.Size.Magnitude / 2
 				if #ps == 1 then lo, hi = c2 - p.Size / 2, c2 + p.Size / 2 else lo, hi = V3(math.min(lo.X, c2.X - s), math.min(lo.Y, c2.Y - s), math.min(lo.Z, c2.Z - s)), V3(math.max(hi.X, c2.X + s), math.max(hi.Y, c2.Y + s), math.max(hi.Z, c2.Z + s)) end
 			end
@@ -63,6 +64,7 @@ end
 local function finish(s)
 	if s.over then return end
 	s.over = true
+	for p, tr in s.hid or {} do if p.Parent then p.Transparency = tr end end
 	for _, u in s.units or {} do for _, q in u.parts do if q.p.Parent then q.p.CFrame, q.p.Transparency = q.home, q.trans end end end
 	for _, l in s.lights or {} do if l.l.Parent then l.l.Enabled = l.on end end
 	if s.folder then s.folder:Destroy() end
@@ -137,9 +139,30 @@ function ShopBuild.start_(step)
 			local groups, n = {}, 0
 			for _, g in if map then map:GetChildren() else {} do if g.Name == "Step_" .. step then table.insert(groups, g) n += #g:GetDescendants() end end
 			if #groups > 0 then
+				-- 2 Jan (Jamie: "things oversized and walls missing, very glitchy"): one frame without a new piece used to count as "it has all come". On a phone the room comes in bursts, so
+				-- the show began with a third of it and the rest popped in at full size around half-risen walls. Now every piece is hidden the moment it lands, and the room rises when
+				-- nothing has come for half a second and the map is whole (the server writes how many pieces it has), or after five seconds whatever has come.
 				s.count = s.count or -1
-				if n == s.count then -- nothing more has arrived since the last frame
-					s.units, s.lights = gather(groups)
+				s.hid = s.hid or {}
+				s.first = s.first or s.t
+				if n ~= s.count then
+					s.quiet = s.t
+					for _, g in groups do for _, d in g:GetDescendants() do
+						if d:IsA("BasePart") and s.hid[d] == nil then
+							s.hid[d] = d.Transparency
+							d.Transparency = 1
+						end
+					end end
+				end
+				local whole = true
+				local all = map:GetAttribute("Pieces")
+				if type(all) == "number" and s.t - s.first < 5 then
+					local c = 0
+					for _, d in map:GetDescendants() do if d:IsA("BasePart") then c += 1 end end
+					whole = c >= all * 0.985
+				end
+				if n == s.count and whole and (s.t - s.quiet >= 0.5 or s.t - s.first >= 5) then
+					s.units, s.lights = gather(groups, s.hid)
 					s.plan = Show.plan(s.units, step)
 					s.rise = s.t
 					for _, l in s.lights do l.l.Enabled = false end

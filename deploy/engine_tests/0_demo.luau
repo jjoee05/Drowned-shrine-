@@ -82,4 +82,18 @@ for _, n in { "Street", "Shop3" } do
 		print(n, "windows", panes, "solid without a shadow", flat, "lamps", lamps, string.format("%.1f", sum))
 	end
 end
+-- 2 Jan: the bigger shops were never looked at in the real engine (Jamie saw boxes and missing walls after an upgrade). Every step up, every place: how much of it is real, and what is not
+for i = 1, 3 do
+	mods.Demo.press("up")
+	local t = os.clock()
+	task.wait(0.3)
+	while mods.State.data.demo.busy and os.clock() - t < 20 do task.wait(0.1) end
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") and string.sub(m.Name, 1, 4) == "Shop" then
+			local lost, n = {}, 0
+			for _, d in m:GetDescendants() do if d:IsA("BasePart") and d:GetAttribute("Mesh") and not d:IsA("MeshPart") then n += 1 if #lost < 12 then table.insert(lost, d:GetAttribute("Mesh")) end end end
+			print("up", i, mods.State.data.demo.name, m.Name, bare(m), if n > 0 then "NOT REAL: " .. table.concat(lost, " ") else "")
+		end
+	end
+end
 print("faults", faults)
