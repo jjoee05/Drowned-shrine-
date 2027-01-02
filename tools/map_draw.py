@@ -163,22 +163,9 @@ dn=lambda im,b=0:np.asarray(im.filter(ImageFilter.GaussianBlur(b*S)) if b else i
 ink=dn(I,.18)*(.78+.34*nz((H,W),90,8,2));g=dn(GR,1.1)*(.7+.6*nz((H,W),20,9,3));bl=dn(BL,2.4)*(.65+.7*nz((H,W),14,10,4))
 o=base*(1-.34*g[...,None])+np.float32([116,94,52])*.34*g[...,None];o=o*(1-.50*bl[...,None])+np.float32([92,122,122])*.50*bl[...,None];k=np.clip(ink,0,1)[...,None];o=o*(1-k)+np.float32([46,28,20])*k
 Image.fromarray(np.clip(o,0,255).astype('uint8')).save('assets/images/world_map.png',optimize=True)
-# the fog over what nobody has told us of: bare paper breathed on, with the curls a map-maker draws where he does not know (assets/images/map_fog.png, 512 by 384)
-R=random.Random(5);FW,FH=512,384
-def scallop(cx,cy,w,n,up): # one bank of cloud: a row of humps over a flat foot
-    p=[(cx-w/2,cy)];x0=cx-w/2
-    for i in range(n):
-        ww=w/n;r=ww*.62*(1+.35*math.sin((i+.5)/n*math.pi))*up
-        p+=[(x0+ww*(.5-.5*math.cos(t)),cy-math.sin(t)*r-math.sin((i+.5)/n*math.pi)*w*.10*up) for t in np.linspace(.1,math.pi-.1,9)];x0+=ww
-    return p+[(cx+w/2,cy)]
-M=Image.new('L',(FW*2,FH*2),0);DM=ImageDraw.Draw(M);K=Image.new('L',(FW*2,FH*2),0);DK=ImageDraw.Draw(K)
-DM.ellipse([FW*.30,FH*.34,FW*1.70,FH*1.70],fill=255)
-for cx,cy,w,n in((180,150,210,4),(340,140,200,4),(256,110,170,3),(130,215,200,4),(385,210,210,4),(256,190,230,5),(190,275,240,5),(345,272,220,4),(262,325,210,4)):
-    p=scallop(cx,cy,w,n,1);DM.polygon([(a*2,b*2) for a,b in p]+[((cx+w/2-20)*2,(cy+26)*2),((cx-w/2+20)*2,(cy+26)*2)],fill=255);DK.polygon([(a*2,b*2) for a,b in p],fill=0)
-    for i in range(len(p)-1):
-        if R.random()<.965:DK.line([(p[i][0]*2,p[i][1]*2),(p[i+1][0]*2,p[i+1][1]*2)],fill=170,width=R.choice((3,4,4,5)))
-    for _ in range(3):a=cx+R.uniform(-.32,.32)*w;DK.arc([a*2-18,cy*2-30,a*2+18,cy*2+2],190,R.uniform(300,420),fill=120,width=3)
-m=np.asarray(M.filter(ImageFilter.GaussianBlur(17)).resize((FW,FH),Image.LANCZOS),np.float32)/255;y,x=np.mgrid[0:FH,0:FW];fall=np.clip(np.minimum(np.minimum(x,FW-1-x),np.minimum(y,FH-1-y))/26,0,1)
-k=np.asarray(K.filter(ImageFilter.GaussianBlur(.7)).resize((FW,FH),Image.LANCZOS),np.float32)/255;n=nz((FH,FW),7,21)
-a=np.clip(m*1.5-.18*(1-n),0,1)*fall;c=np.float32([226,207,165])*(.94+.12*n)[...,None];k=(k*a*.62)[...,None];c=c*(1-k)+np.float32([92,68,46])*k
-Image.fromarray(np.dstack([np.clip(c,0,255),a*255]).astype('uint8'),'RGBA').save('assets/images/map_fog.png',optimize=True)
+# the fog over what nobody has told us of: ink and water spilt on the sheet, darker than the paper, soft, with the tide-lines a wash leaves as it dries (assets/images/map_fog.png, 512 by 384)
+FW,FH=512,384;y,x=np.mgrid[0:FH,0:FW];n=nz((FH,FW),3,31,5);m=nz((FH,FW),9,32,5);f=nz((FH,FW),70,33,2)
+d=np.hypot((x-FW/2)/(FW*.47),(y-FH/2)/(FH*.47))+.62*(n-.5)+.22*(m-.5);a=np.clip((1.02-d)/.46,0,1);a=a*a*(3-2*a)
+rim=np.exp(-((d-.86)/.035)**2)*.5+np.exp(-((d-.64-.1*(m-.5))/.03)**2)*.28;dens=np.clip(a*(.80+.34*(m-.5))+rim*.30,0,.96)
+c=np.float32([92,76,62])*(1-.0)+np.float32([62,58,52])*(n-.5)[...,None]*.9;c=c*(.86+.28*m[...,None])*(1-.28*rim[...,None])+(f[...,None]-.5)*9
+edge=np.clip(np.minimum(np.minimum(x,FW-1-x),np.minimum(y,FH-1-y))/30,0,1);Image.fromarray(np.dstack([np.clip(c,0,255),dens*edge*255]).astype('uint8'),'RGBA').save('assets/images/map_fog.png',optimize=True)

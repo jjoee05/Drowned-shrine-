@@ -203,6 +203,17 @@ function Set.thinShade(kit)
 	return off
 end
 function Set.finish(kit, name)
+	-- the signpost one comes home by (server/Stroll, 2 Jan): where the way out begins, its arms the same everywhere. Not where the cart stands for it (the oak)
+	if string.match(name, "^Area_%a+$") and name ~= "Area_road" and name ~= "Area_oak" then
+		local e = kit.markers:FindFirstChild("Exit")
+		local a = kit.markers:FindFirstChild("Arrive1")
+		if e and a then
+			local at, look = e.CFrame.Position, a.CFrame.Position
+			local d = (look - at) * V(1, 0, 1)
+			local u = if d.Magnitude > 0.1 then d.Unit else V(0, 0, 1)
+			kit:prop("real_signpost", CF(at - V(u.Z, 0, -u.X) * 4.6 - V(0, 0.35, 0)) * A(0, math.deg(math.atan2(u.X, u.Z)) + 70, 0), nil, 0.78) -- beside the lantern that hangs there
+		end
+	end
 	require("./wild_land").flush(kit)
 	if string.match(name, "^Area_%a+$") then print(string.format("  %s: %d far shapes throw no shadow", name, Set.thinShade(kit))) end
 	local n = 0

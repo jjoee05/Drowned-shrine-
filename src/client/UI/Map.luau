@@ -1,6 +1,6 @@
 --!nonstrict
 -- The map: one sheet of parchment, drawn by hand (tools/map_draw.py), with our pins in it. Owner: nights. Opens with M, the pad's up arrow, the Map button under a thumb (UI/init). d = { at = place id }?
--- What nobody has told us of yet lies under fog. Places we have stood in have their name in ink; places we have only heard of, in pencil with a question mark. What we know: Shared/WorldMap. Reads State, sends nothing.
+-- What nobody has told us of yet lies under fog. Places we have stood in have their name in ink; places we have only heard of, in pencil with a question mark. What we know: Shared/WorldMap. Reads State; "Walk there" sends Stroll (server/Stroll). d.go = opened at a signpost: one may set out.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -9,7 +9,7 @@ local WM = require(Shared.WorldMap)
 local Makers = require(Shared.DayMakers)
 local Theme = require("./Theme")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
-local INK, PENCIL, FOG = Theme.hex("#2c1a14"), Theme.hex("#6a5138"), Theme.hex("#dcc9a0")
+local INK, PENCIL, FOG = Theme.hex("#2c1a14"), Theme.hex("#6a5138"), Theme.hex("#5c4c3e")
 local W, H = 1800, 980
 local MW, MH = 1330, 914 -- the sheet on the desk
 local fogGone = {} -- what had already cleared when the map was last open: the rest clears before your eyes
@@ -51,33 +51,63 @@ return function(ui, d)
 	-- ── the slip beside it ───────────────────────────────────────────────────
 	local slip = Theme.parchment(root, 1372, 34, 412, 914, { seed = 77, tone = "cream", rot = 0, z = 1, lift = 6, mug = false })
 	local slipBox = box(slip, 0, 0, 412, 914, { name = "SlipBox", z = 3 })
+	local goBtn = nil
+	local function out() -- am I on a walk just now? → the place
+		local mine_ = (D().players or {})[tostring(Players.LocalPlayer.UserId)]
+		local q = mine_ and type(mine_.where) == "string" and WM.byArea[mine_.where]
+		return if q and q.id ~= "road" and q.id ~= "lane" and D().phase ~= "Night" and not D().mission then q else nil
+	end
+	local function company() -- somebody else is in the shop
+		local me = tostring(Players.LocalPlayer.UserId)
+		for uid, o in D().players or {} do if uid ~= me and o.where == "Shop" then return true end end
+		return false
+	end
 	local function write()
 		Theme.clear(slipBox)
+		goBtn = nil
 		local q = WM.byId[picked or "road"]
 		local how = WM.known(q.id, D())
-		local title = if how == "fog" then "Nobody has said" else q.name
-		text(slipBox, title, 36, 40, 340, 118, { font = F.head, size = 50, color = INK, v = "m", scaled = true, min = 28, z = 3, name = "PlaceName" })
-		Theme.rule(slipBox, 36, 164, 340, C.inkFaint)
-		text(slipBox, if how == "fog" then "There is something here. Keep the shop open and somebody will mention it." elseif how == "heard" and q.early then q.early else q.text, 36, 180, 340, 210, { font = F.hand, size = 38, color = INK, lh = 1.05, scaled = true, min = 25, z = 3 })
-		local log = D().flags and D().flags.missions and D().flags.missions[q.id]
-		local note = nil
-		if q.id == "road" or q.id == "lane" then note = nil
-		elseif how == "heard" then note = "Not been yet. Ask at the night board."
-		elseif how == "been" then note = if (log.n or 0) == 0 then "We went. We'll have to go again." elseif log.n == 1 then "We did it once." else `We've done it {log.n} times.` end
-		if note then text(slipBox, note, 36, 396, 340, 76, { font = F.handBold, size = 31, color = C.inkRed, scaled = true, min = 22, z = 3 }) end
-		-- the thirteen: as they are found, the lamp is lit and the name is written in
-		local lit = (D().stage or 1) >= 2
-		if lit then
+		text(slipBox, if how == "fog" then "Nobody has said" else q.name, 34, 36, 344, 112, { font = F.head, size = 50, color = INK, v = "m", scaled = true, min = 28, z = 3, name = "PlaceName" })
+		Theme.rule(slipBox, 36, 152, 340, C.inkFaint)
+		local say = if how == "fog" then "There is something here. Keep the shop open and somebody will mention it." elseif how == "heard" and q.early then q.early else q.text
+		if q.id == "lane" and how == "been" then
+			-- the thirteen: as they are found, the lamp is lit and the name is written in. One column, as big as the slip allows
+			text(slipBox, `The dead shops: {Makers.lit(D().flags)} of 13 lamps lit`, 34, 160, 344, 76, { font = F.hand, size = 35, color = C.inkRed, v = "m", scaled = true, min = 24, z = 3 })
 			local m = D().flags and D().flags.makers or {}
-			text(slipBox, "The dead shops", 36, 486, 340, 44, { font = F.head, size = 36, color = INK, v = "m", z = 3 })
-			text(slipBox, `{Makers.lit(D().flags)} of 13 lamps lit`, 36, 528, 340, 34, { font = F.italic, size = 27, color = C.inkSoft, v = "m", z = 3 })
 			for i, e in Makers.LIST do
-				local x, y = 30 + (i - 1) % 2 * 186, 570 + (i - 1) // 2 * 45
+				local y = 240 + (i - 1) * 50
 				local on = m["m" .. i] ~= nil
-				if on then box(slipBox, x - 5, y + 7, 28, 28, { color = C.lantern, trans = 0.6, corner = 0.5, z = 2 }) end
-				box(slipBox, x, y + 12, 18, 18, { color = if on then C.lantern else Theme.hex("#8d7a5c"), corner = 0.5, stroke = 2, strokeColor = INK, z = 3, trans = if on then 0 else 0.6 })
-				text(slipBox, if on then e.sign else "?", x + 28, y, 144, 42, { font = F.hand, size = 27, color = if on then INK else C.inkFaint, v = "m", scaled = true, min = 15, z = 3, name = "Maker" .. i })
+				if on then box(slipBox, 32, y + 7, 36, 36, { color = C.lantern, trans = 0.6, corner = 0.5, z = 2 }) end
+				box(slipBox, 38, y + 13, 24, 24, { color = if on then C.lantern else Theme.hex("#8d7a5c"), corner = 0.5, stroke = 2, strokeColor = INK, z = 3, trans = if on then 0 else 0.6 })
+				text(slipBox, if on then e.sign else "?", 84, y, 294, 50, { font = F.hand, size = 42, color = if on then INK else C.inkFaint, v = "m", scaled = true, min = 30, z = 3, name = "Maker" .. i })
 			end
+			return
+		end
+		text(slipBox, say, 34, 168, 344, 200, { font = F.hand, size = 40, color = INK, lh = 1.05, scaled = true, min = 27, z = 3, name = "Says" })
+		if how ~= "fog" and q.way then
+			text(slipBox, "The way", 34, 384, 344, 42, { font = F.head, size = 35, color = C.inkSoft, v = "m", z = 3 })
+			text(slipBox, q.way, 34, 426, 344, 176, { font = F.hand, size = 37, color = INK, lh = 1.05, scaled = true, min = 26, z = 3, name = "Way" })
+		end
+		local log = D().flags and D().flags.missions and D().flags.missions[q.id]
+		if log and how == "been" then
+			text(slipBox, if (log.n or 0) == 0 then "We went. We'll have to go again." elseif log.n == 1 then "We did it once." else `We've done it {log.n} times.`, 34, 610, 344, 50, { font = F.italic, size = 31, color = C.inkSoft, v = "m", scaled = true, min = 22, z = 3 })
+		end
+		-- may one go there now, and how
+		local there = out()
+		local function go(words, id)
+			goBtn = Theme.brassButton(slipBox, 34, 770, 344, 104, { text = words, color = "green", size = 42, name = "Go", on = function()
+				ui.send("Stroll", id)
+				ui.close()
+			end })
+		end
+		if there and (q.id == "road" or q.id == "lane" or q.id == there.id) then
+			text(slipBox, if q.id == there.id then "You are here." else "Home.", 34, 672, 344, 84, { font = F.handBold, size = 35, color = C.inkRed, v = "m", scaled = true, min = 24, z = 3, name = "Open" })
+			go("Walk home", "home")
+		elseif q.id ~= "road" and q.id ~= "lane" then
+			local ok, why = WM.can(q.id, D(), company())
+			if ok and not (d.go or there) then ok, why = false, if (D().stage or 1) >= 2 then "You can walk there. Start at the signpost in the Lane." else "You can walk there. Start at the signpost on the road." end
+			text(slipBox, if ok then "The way is open." else why, 34, 664, 344, if ok then 90 else 150, { font = F.handBold, size = 35, color = if ok then Theme.hex("#3f6b3a") else C.inkRed, v = "m", scaled = true, min = 24, z = 3, name = "Open" })
+			if ok then go("Walk there", q.id) end
 		end
 	end
 	-- ── the places ───────────────────────────────────────────────────────────
@@ -88,20 +118,18 @@ return function(ui, d)
 		write()
 		if not quiet then Theme.sound("quill", { vol = 0.35 }) end
 	end
-	local function fogOver(q, fading)
+	local function fogOver(q, fading, thin) -- thin: we have heard of it, and see it as through breath on a window
 		local r = Theme.rng(#q.id * 31 + math.floor(q.u * 1000))
 		local id = Theme.image("map_fog")
-		for i, o in { { 0, -12, 330 }, { -96, 26, 250 }, { 92, 34, 260 } } do
-			local w, x, y = o[3] * r(0.95, 1.08), q.u * MW + o[1], q.v * MH + o[2]
-			local c
-			if id then
-				c = Theme.new("ImageLabel", { Name = "Fog", Image = id, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, w * 0.75), ZIndex = 4, Parent = sheet })
-			else c = box(sheet, x, y, w * 0.7, w * 0.5, { anchor = { 0.5, 0.5 }, color = FOG, trans = 0.06, corner = 0.5, z = 4, name = "Fog" }) end
-			if fading then
-				Theme.tween(c, 2.4 + i * 0.3, if id then { ImageTransparency = 1, Position = UDim2.fromOffset(x + (i - 2) * 120, y - 40) } else { BackgroundTransparency = 1 }, nil, nil, 0.6)
-				task.delay(4.6, function() if c.Parent then c:Destroy() end end)
-			else table.insert(clouds, { i = c, x = x, y = y, k = r(0, 6), w = r(4, 9) }) end
-		end
+		local w, x, y, t = (if thin then 300 else 400) * r(0.95, 1.08), q.u * MW, q.v * MH - 6, if thin then 0.62 else 0.03
+		local c
+		if id then
+			c = Theme.new("ImageLabel", { Name = if thin then "Haze" else "Fog", Image = id, ImageTransparency = t, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, w * 0.75), Rotation = r(-14, 14), ZIndex = 4, Parent = sheet })
+		else c = box(sheet, x, y, w * 0.7, w * 0.5, { anchor = { 0.5, 0.5 }, color = FOG, trans = math.max(0.1, t), corner = 0.5, z = 4, name = if thin then "Haze" else "Fog" }) end
+		if fading then
+			Theme.tween(c, 2.8, if id then { ImageTransparency = 1, Size = UDim2.fromOffset(w * 1.25, w * 0.94) } else { BackgroundTransparency = 1 }, nil, nil, 0.6)
+			task.delay(3.9, function() if c.Parent then c:Destroy() end end)
+		else table.insert(clouds, { i = c, x = x, y = y, k = r(0, 6), w = r(3, 7) }) end
 	end
 	local function draw()
 		local before = next(fogGone) ~= nil -- the map has been open before: what has come out of the fog since then does so now
@@ -116,6 +144,7 @@ return function(ui, d)
 				if before then fogOver(q, true) end
 				fogGone[q.id] = true
 			end
+			if how == "heard" and q.id ~= "lane" then fogOver(q, false, true) end
 			local x, y = q.u * MW, q.v * MH
 			local b = Theme.button(sheet, x - 80, y - 80, 160, 150, { name = "Place_" .. q.id, z = 6, on = function() pick(q.id) end })
 			local ring = box(b, 80, 76, 138, 118, { anchor = { 0.5, 0.5 }, corner = 0.5, trans = 1, stroke = 4, strokeColor = C.inkRed, strokeTrans = 0.15, z = 6, name = "Ring" })
@@ -185,7 +214,7 @@ return function(ui, d)
 	end)
 	ui.bin:add(con)
 	Theme.closeButton(root, 1752, 30, function() ui.close() end)
-	p.first = spots[picked].b
+	p.first = goBtn or spots[picked].b
 	-- LB and RB (Q and E) go round the places, in the order one comes to them
 	function p.action(a)
 		if a ~= "Next" and a ~= "Prev" then return end
@@ -196,14 +225,22 @@ return function(ui, d)
 		if gs.SelectedObject and gs.SelectedObject:IsDescendantOf(root) then gs.SelectedObject = spots[picked].b end
 	end
 	function p.update(patch)
-		if not patch or not (patch.flags or patch.stage) then return end
+		if not patch or not (patch.flags or patch.stage or patch.phase or patch.players) then return end
 		local stale = false
 		for id, s in spots do if WM.known(id, D()) ~= s.how then stale = true end end
 		if stale then
 			draw()
 			if spots[picked] then spots[picked].ring.Visible = true end
 		end
+		-- the slip only when what stands on it has changed: the players' list comes ten times a minute, and a pad must not lose its button
+		local there = out()
+		local now = `{D().phase}{there and there.id}{company()}{D().stage}{patch.flags ~= nil and WM.count(D()) or ""}{Makers.lit(D().flags)}`
+		if now == p.was and not stale then return end
+		p.was = now
+		local gs = game:GetService("GuiService")
+		local had = goBtn ~= nil and gs.SelectedObject == goBtn
 		write()
+		if had then gs.SelectedObject = goBtn or spots[picked].b end
 	end
 	return p
 end

@@ -33,7 +33,7 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "touch", 1180,
 		end
 		local unknown = 0
 		for _, p in WM.LIST do if WM.known(p.id, state(stage, { oak = { n = 1 } })) == "fog" then unknown += 1 end end
-		check(fog == unknown * 3 and names == #WM.LIST - unknown, `{tag}: {fog} clouds and {names} names for {unknown} unknown places`)
+		check(fog == unknown and names == #WM.LIST - unknown, `{tag}: {fog} clouds and {names} names for {unknown} unknown places`)
 		check(r:FindFirstChild("Me", true) ~= nil, tag .. ": where am I?")
 		for i = 1, #WM.LIST do
 			W.press("Next")
@@ -57,6 +57,43 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "touch", 1180,
 		check(#W.errors == 0, tag .. ": " .. tostring(W.errors[1]))
 	end
 end
+do -- setting out, and coming home
+	for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 } } do
+		local W = Stub.new({ w = v[2], h = v[3], device = v[1] })
+		local st = state(3, { oak = { n = 2 } })
+		st.phase = "Closing"
+		local UI = scenes.boot(W, st)
+		W.fire("Open", "Map", { at = "oak" })
+		W.step(1)
+		local r = W.panel().root
+		check(r:FindFirstChild("Go", true) == nil and r:FindFirstChild("Open", true).Text ~= "", v[1] .. ": away from the signpost the map only says where to start")
+		UI.close("Map")
+		W.step(1)
+		W.fire("Open", "Map", { at = "oak", go = true })
+		W.step(1)
+		r = W.panel().root
+		local b = r:FindFirstChild("Go", true)
+		check(b ~= nil, v[1] .. ": no way to set out at the signpost")
+		if b then
+			W.click(b)
+			W.step(1)
+			local sent = nil
+			for _, q in W.sent do if q[1] == "Stroll" then sent = q[2] end end
+			check(sent == "oak" and UI.current == nil, v[1] .. ": Walk there asks for " .. tostring(sent))
+		end
+		W.fire("State", { players = { ["1"] = { name = "Jo", coat = 1, hp = 100, maxHp = 100, where = "Area_oak" } } }, false)
+		W.fire("Open", "Map", { at = "oak" })
+		W.step(1)
+		b = W.panel().root:FindFirstChild("Go", true)
+		check(b ~= nil, v[1] .. ": out there the map does not take me home")
+		if b then
+			W.click(b)
+			W.step(1)
+			check(W.sent[#W.sent][1] == "Stroll" and W.sent[#W.sent][2] == "home", v[1] .. ": Walk home")
+		end
+		check(#W.errors == 0, v[1] .. ": " .. tostring(W.errors[1]))
+	end
+end
 do -- the thinking part
 	local W = Stub.new({ w = 1920, h = 1080, device = "gamepad" })
 	local WM = W.require("src/shared/WorldMap")
@@ -68,5 +105,9 @@ do -- the thinking part
 	end
 	check(WM.where("Shop4", 0, 0) ~= nil and WM.where("Nowhere", 0, 0) == nil, "a shop is on the Lane, nowhere is nowhere")
 	check(WM.known("dragon", { stage = 1 }) == "fog" and WM.known("dragon", { stage = 6 }) == "heard" and WM.known("lane", { stage = 1 }) == "heard", "what is known")
+	local d = { stage = 3, day = 5, phase = "Day", flags = { missions = { oak = { n = 1 } } } }
+	check(WM.can("oak", d, true) == true and WM.can("oak", d, false) == false and WM.can("glade", d, true) == false and WM.can("dragon", d, true) == false, "who may go by day")
+	d.phase = "Night" check(WM.can("oak", d, true) == false, "not on foot by night")
+	d.phase, d.day = "Dawn", 1 check(WM.can("oak", d, true) == false, "not on the first morning")
 end
 print(if bad == 0 then `night_map: all good ({n} checks)` else `night_map: {bad} of {n} failed`)
