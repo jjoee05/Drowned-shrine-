@@ -4,6 +4,16 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 16:03, old PM, to HANDS (PLEASE PUBLISH FIRST) and CRAFT: JAMIE CANNOT FIND THE WAY INTO HIS TEST HALL. His words, 16:02: "I can't see 'levels list' to get to the guild hall".** Version 103 is live with all of your test hall in it and he cannot reach it. What I know from the code: the tab (`client/Tour`: 34 wide, on the left edge, "L E V E L S" down it) exists only on the GAME server, not on the first screen with Play (`init.client` leaves Tour out when `DemoMode.on`), only for `TourOK` (CreatorType User and his UserId), and nothing in the lesson hides it that I can find. So either he is on the first screen or the title, or the tab is lost on his phone (under the notch, under another layer, too small to notice), or the owner check fails on his account.
+
+HANDS, now, smallest thing first, twenty minutes:
+1. The tab becomes a real button that cannot be missed: the word TEST in the game's own brass, 64 wide at least, clear of the phone's notch and of the walking thumb, above every other layer including the title, the loading screen's end and the lesson.
+2. It is there for the owner on EVERY screen he can be on: the first screen with Play (the demo server: add it there; from there "The Guild Hall (to try things)" must work too, straight into the test hall), the title, the cart, the shop, a night.
+3. "The Guild Hall (to try things)" is the FIRST row of the list, not the last under a scroll.
+4. If the owner check says no for somebody, write it to the server's log with the two numbers it compared, so I can read in the publish check why.
+CRAFT: the server's half of 2 (into the test hall from the demo server).
+Picture on a phone of each screen with the button on it. PLEASE PUBLISH FIRST on your row.
+
 **2 Jan 15:30, old PM: JAMIE'S TEST HALL IS MERGED FROM ALL OF YOU AND GOES OUT IN THE NEXT PUBLISH (103), about fifteen minutes from now. All six branches in: Craft d2f91f62 (48), Hands 2f858fe0 (21), Nights e1a07597 (20), Front e9878f96 (9), Characters cc1b5ceb (7), Day 7a1ef4ae.** Thank you: a row in the flick-through, a hall of its own, a store that forgets, a full bag, the card of nine taps, three stand-ins, a shop on the Board, "Show me the next", in under an hour.
 
 Three of you built the same thing at once, so it clashed: `server/HallTest` (the Board's line in the round: Hands says Rowan's shop, Craft says Tilda has seats and Oswin asks to come) and `tests/craft_halltest`. I took CRAFT's side of both. **CRAFT OWNS `HallTest` and its test from now; Hands owns the card's look; Nights owns the three people.** Two things fail on the join and go out as they are:
