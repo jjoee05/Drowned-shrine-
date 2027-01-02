@@ -37,10 +37,10 @@ local V = w.env.Vector3
 local function go(p, x, z) local b = w.require("src/server/Maps.luau").marker("LaneDoor", "Area_hall").Position Players.root(p).CFrame = w.env.CFrame.new(b.X + x, 3, b.Z - 1.5 + z) end
 local from = {} for i, e in F.here do from[i] = e.a.Position end
 local hello = said["1"] and #said["1"] or 0 -- one arrives beside the porter
-go(ps[1], 0, 60) w.run(1) hello = said["1"] and #said["1"] or 0 w.run(40)
+go(ps[1], 0, 60) w.run(1) hello = said["1"] and #said["1"] or 0 local most = {} for _ = 1, 40 do w.run(1) for i, e in F.here do most[i] = math.max(most[i] or 0, (e.a.Position - from[i]).Magnitude) end end
 ok((said["1"] and #said["1"] or 0) == hello, "nobody shouts across the hall")
 for i, e in F.here do
-	local f, d = Folk.LIST[i], (e.a.Position - from[i]).Magnitude
+	local f, d = Folk.LIST[i], most[i]
 	if f.act == "sweep" or f.act == "stroll" then ok(d > 1, f.id .. " never moved") else ok(d < 0.1, f.id .. " wandered off by " .. d) end
 	ok(math.abs(e.a.Position.X - from[i].X) < 2, f.id .. " left the aisle")
 end

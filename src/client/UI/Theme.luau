@@ -225,6 +225,7 @@ function Theme.canvas(gui, name)
 	local sc = new("UIScale", { Parent = f })
 	local function fit()
 		local s = gui.AbsoluteSize
+		if s.X < 1 or s.Y < 1 then return end -- it has no size yet: nothing to divide by
 		local k = Theme.scaleFor(s)
 		sc.Scale = k
 		f.Size = UDim2.fromOffset(s.X / k, s.Y / k)

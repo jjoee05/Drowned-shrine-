@@ -425,6 +425,30 @@ local function rank(n) return function(W) boot(W, { phase = "Day", day = 9, play
 local hr = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
 L.hudrank = function(W) W.player.GetAttribute = function(_, k) return if k == "Rank" then 3 else nil end return hr(W) end
 L.rank2, L.rank3, L.rank5 = rank(2), rank(3), rank(5)
+local function duel(v) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	W.step(3)
+	local D = W.require("src/client/DuelView.luau")
+	v = table.clone(v)
+	v.t = W.now + 1e6 + (v.left or 0)
+	D.show(v)
+	W.step(0.3)
+end end
+local A, B = { uid = "1", name = "Jimponio", hp = 64, wins = 1 }, { uid = "2", name = "Sorrel_the_Unready", hp = 27, wins = 1 }
+L.duelfight = duel({ state = "fight", a = B, b = A, round = 3, left = 41 })
+L.duelcount = duel({ state = "count", a = A, b = B, round = 2, left = 2.6 })
+L.duelover = duel({ state = "over", a = { uid = "1", name = "Jimponio", hp = 12, wins = 2 }, b = B, round = 3, last = 1, left = 5 })
+L.duelask = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.UI.open("Ask", { title = "Marlow asks you for a duel", text = "A friendly one, best of three. Nobody loses anything.", yes = "Step into the ring", no = "Not now", seconds = 19 }) W.step(3) end
+L.letter = function(W) boot(W, { phase = "Dawn", day = 6, players = two }) W.step(3) W.UI.close() W.step(0.5) W.UI.open("GuildLetter") W.step(1.2) end
+local function person(k) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	W.step(3)
+	local w = W.require("src/shared/WandMath").make({ id = "w1", pattern = "cat", wood = "yew", core = "whisker", rune = "none", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "Marlow", roll = 0.3 })
+	w.no = 31
+	W.UI.open("Person", if k == "new" then { uid = "2", name = "Sorrel_the_Unready", can = { duel = false }, join = "invite" } else { uid = "2", name = "Marlow", rank = 4, rankName = "Master", shop = { stage = 5, day = 31, n = 88 }, wand = w, can = { trade = true, duel = true, join = true }, join = "ask" })
+	W.step(1.2)
+end end
+L.person, L.personnew = person(), person("new")
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
@@ -478,6 +502,7 @@ L.map = map({ phase = "Closing", day = 12, stage = 3, chapter = 3, players = { [
 L.maphall = function(W) L.map(W) W.ev(W.panel().root:FindFirstChild("Place_hall", true), "Activated"):Fire() W.step(0.4) end
 L.mapfirst = map({ phase = "Day", day = 1, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = {} })
 L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
+L.maproad = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { road = { woods = { "willow", "stormpine" }, cores = { "feather", "dragon_tempest" } }, missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "road")
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
 	local fn = L[name] or error("no scene " .. name)
