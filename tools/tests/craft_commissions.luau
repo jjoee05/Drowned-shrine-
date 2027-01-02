@@ -56,6 +56,13 @@ b["c1_1"] = D0 - 30 b["junk"] = "x"
 C.bring(C.board(D0 + 1), b, C.orders(D0 + 1)[1], 2, make(C.orders(D0 + 1)[1], 1, "feather"), now + 86400)
 check(b["c1_1"] == nil and b["junk"] == nil and b[o.id] == D0, "the ledger stays short")
 check(C.left(now) == 82800, "time left")
+-- a beginner with a borrowed masterpiece
+for stage = 1, 6 do
+	local new, log = C.settle({ stage = stage, coins = 7, wands = { w = good } }, C.board(D0), o.id, "w", 5, now)
+	local all = log.coins + log.purse
+	check(new.coins == 7 + all and log.purse >= 0 and log.first and log.rank == 5, "what is paid is what is written")
+	check(if C.CAP[stage] then all <= C.CAP[stage] else all == WandMath.value(good) + o.purse, "no more than his shop can bear: " .. stage .. " got " .. all)
+end
 -- what the card offers from his bag
 local hoard = { wands = { dear = make(o, 1, plainest(o)), cheap = make(o, 0.95, plainest(o)), dud = make(o, 0.1, plainest(o)), other = WandMath.make({ wood = "twig", core = "none", rune = "none", pattern = "twig", maker = "r", scores = { carve = 1, core = 1, bind = 1, flick = 1 } }) } }
 local off = C.offer(hoard, o)
