@@ -101,7 +101,7 @@ do
 	check(S.due(f) == nil and S.next(f, 1).id == "oak" and S.line(f) == "Cores for the Inspector: 0 of 7", "nothing won yet")
 	for i, id in S.ORDER do
 		check(S.next(f, S.CHAPTER[id]).id == id, "the next legend: " .. id)
-		check(#`Core {i} of 7: {S.TITLE[id]}` <= 46, "too long a goal")
+		check(#`Legend {i} of 7: {S.TITLE[id]}` <= 46, "too long a goal")
 		f.missions[id] = { n = 1, tries = 2 }
 		check(S.due(f) == id and #S.word(id, i) < 115 and #S.word(id, i) > 5, "he does not ask for " .. id)
 		f.seven[id] = true

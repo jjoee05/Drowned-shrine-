@@ -10,7 +10,7 @@ Toasts.list = {
 	craft_join = { text = "{player} picks up a tool, by nearly the right end", tone = "info", icon = "wand" },
 	craft_coop = { text = "{player} needs hands at the bench!", tone = "info", icon = "wand" },
 	no_material = { text = "No {item} left. We've looked under everything.", tone = "bad", icon = "leaf" },
-	order_new = { text = "An order from {name}: {coins} coins, by day {day}", tone = "info", icon = "book" },
+	order_new = { text = "{name} has written for a wand: \"{want}\". {coins} coins, by day {day}", tone = "info", icon = "book" },
 	day_done = { text = "Today: {sold} sold, {coins} coins", tone = "good", icon = "coin" },
 	rush_done = { text = "Everybody served! +{coins}", tone = "good", icon = "star" },
 	wonder_tip = { text = "They throw coins! +{coins}", tone = "good", icon = "coin" },
