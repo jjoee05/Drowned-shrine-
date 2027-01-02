@@ -123,7 +123,8 @@ function W:score()
 	local function roll(cf, a) return cf * A(0, 0, rad(a)) end
 	local low = aim(V3(x0 - 1.6, 0.1, 3.0), V3(0.3, 0.3, -0.9))
 	local show = aim(V3(x0 - 0.5, 1.2, 1.7), V3(0.72, 0.26, -0.64)) -- turned across to be looked at
-	local function carry(x) return aim(V3(x - 0.95, 1.72, 1.5), V3(0.62, 0.42, -0.66)) end
+	local function carry(x) return aim(V3(x - 0.9, 1.3, 1.15), V3(0.9, 0.24, -0.36)) end -- across and low, the hand in front of its sleeve: pointed away from the eye, the cuff hid the hand and filled the picture
+	local function across(x) return aim(V3(x + 0.5, 1.25, 1.25), V3(-0.88, 0.24, -0.4)) end -- to the furnace, and to the last board, it goes the way it will lie there: turned round on arrival, the wrist went further back than a wrist goes
 	local stand = CF(x1 - 0.25, 3.04, -0.1) * A(rad(-90), 0, 0) -- tip down in the vice
 	local above = CF(x1 - 0.25, 4.35, -0.02) * A(rad(-90), 0, 0) * A(0, rad(6), 0)
 	local onrest = CFrame.lookAt(V3(x2 + 0.36, 0.545, 1.0), V3(x2 - 2, 0.5, 1.0))
@@ -137,12 +138,12 @@ function W:score()
 		{ K0 - 3.5, 1.3, carry(x0 + 2.0), "s" }, { K0 - 2.5, 1.7, carry(x1 - 0.2), "s" },
 		{ K0 - 0.9, 1.3, above, "s" }, { K0 + 0.55, 1.0, stand, "h" },
 		-- out of the vice again, and along to the furnace
-		{ B0 - 3.55, 0.9, above, "h" }, { B0 - 2.9, 1.4, carry(x1 + 2.6), "s" }, { B0 - 2.0, 1.6, carry(x2 - 0.2), "s" },
+		{ B0 - 3.55, 0.9, above, "h" }, { B0 - 2.9, 1.4, across(x1 + 2.6), "s" }, { B0 - 2.0, 1.6, across(x2 - 0.2), "s" },
 		{ B0 - 0.7, 1.1, onrest * CF(0, 0.5, 0), "s" }, { B0 + 0.35, 0.6, onrest, "h" },
 		-- branded; up, and into the bucket nose first... the grip is what is hot, so it goes in by the grip
 		{ B0 + 11.4, 0.9, aim(V3(x2 + 0.9, 1.5, 1.2), V3(-0.86, 0.3, -0.4)), "s" }, { B0 + 12.2, 0.9, aim(V3(x2 + 2.2, 1.75, 0.85), V3(-0.5, 0.86, 0.1)), "s" }, { B0 + 13.1, 0.55, aim(V3(x2 + 2.3, 0.72, 0.75), V3(-0.42, 0.9, 0.12)), "h" },
 		{ B0 + 14.6, 0.9, aim(V3(x2 + 1.9, 1.9, 1.1), V3(-0.62, 0.62, -0.2)), "s" },
-		{ F0 - 3.2, 1.4, carry(x2 + 3.2), "s" }, { F0 - 2.2, 1.7, carry(X[4] - 0.4), "s" }, { F0 - 1.05, 1.1, self.lie * CF(0, 0.45, 0), "s" }, { F0 - 0.15, 0.6, self.lie, "h" },
+		{ F0 - 3.2, 1.4, across(x2 + 3.2), "s" }, { F0 - 2.2, 1.7, across(X[4] - 0.4), "s" }, { F0 - 1.05, 1.1, self.lie * CF(0, 0.45, 0), "s" }, { F0 - 0.15, 0.6, self.lie, "h" },
 	})
 	-- ── the left hand: it has the wood nearly all the time ──
 	-- in the left hand everything is worked out for a right hand in a mirror: M turns x round
@@ -588,9 +589,16 @@ function W:at(t)
 	-- the core, the rune, the fire
 	o.core = if t < K0 + 4.7 then 0 else self:depth(t)
 	o.sealed = smooth((t - K0 - 10.5) / 0.5)
+	-- IT TAKES: once the thumb has been over the hole the core does not just lie there, it goes down through the wood. A light under the skin of it, slow past the rings, quick along the shaft, out at the tip
+	local sink = (t - K0 - 11.3) / 1.9
+	if sink > 0 and sink < 1 then
+		local u = sink < 0.35 and 0.45 * smooth(sink / 0.35) or 0.45 * 1 + 0.55 * ((sink - 0.35) / 0.65) ^ 1.7
+		o.sink = { z = 0.30 - 3.15 * u, b = smooth(sink / 0.12) * (1 - smooth((sink - 0.9) / 0.1)), r = 0.098 - 0.052 * u, long = 0.34 + 0.5 * u }
+	end
 	o.heat = 1 - 0.75 * smooth((t - B0 - 6.6) / 2.6)
 	o.rune = smooth((t - B0 - 5.6) / 0.5)
 	o.runeHot = o.rune * (1 - smooth((t - B0 - 13.35) / 1.0))
+	o.atFire = smooth((t - B0 - 0.8) / 0.9) * (1 - smooth((t - B0 - 2.7) / 0.9)) -- the hand is in front of the coals: the lamps there ease off, or the skin burns out to white
 	o.blow = bump(B0 + 1.2, B0 + 1.6, B0 + 2.0, B0 + 3.2, t)
 	for i = 1, 6 do o.flames[i] = smooth((t - F0 - 0.45 - Handling.T.flick - 0.5 - i * 0.13) / 0.35) end
 	-- the hands
@@ -637,7 +645,7 @@ function W:events(t0, t1)
 		for i = 1, 4 do add(C0 + 0.75 + i * 2.25, "roll", 0.2, 1.1) end
 		add(self.strokes[6][1] + 1.7, "land", 0.4, 1.3) add(self.rub[1] + 0.1, "cloth", 0.4, 0.8)
 		for _, b in { 0, K0 - 3.0, B0 - 2.7, F0 - 2.7 } do for i = 0, 3 do add(b + 0.15 + i * 0.62, "step", 0.5, 1 + 0.06 * (i % 2)) end end
-		add(K0 + 1.45, "land", 0.6, 1.1) add(K0 + 2.3, "ember", 0.5, 1) add(K0 + 4.7, "hum", 0.6, 1) add(K0 + 6.15, "ember", 0.6, 1.3) add(K0 + 9.7, "bloom", 0.8, 1) add(K0 + 10.55, "seal", 0.8, 1)
+		add(K0 + 1.45, "land", 0.6, 1.1) add(K0 + 2.3, "ember", 0.5, 1) add(K0 + 4.7, "hum", 0.6, 1) add(K0 + 6.15, "ember", 0.6, 1.3) add(K0 + 9.7, "bloom", 0.8, 1) add(K0 + 10.55, "seal", 0.8, 1) add(K0 + 11.35, "hum", 0.35, 1.25)
 		add(B0 + 0.9, "land", 0.6, 0.9) add(B0 + 1.2, "bellows", 0.7, 1) add(B0 + 2.7, "iron", 0.7, 1) add(B0 + 5.58, "brand", 1, 1) add(B0 + 7.0, "hiss", 0.5, 1) add(B0 + 13.5, "quench", 1, 1) add(F0 + 0.4, "land", 0.5, 1)
 		for _, e in Handling:events(-1, 99) do add(e[1] + F0 + 0.45, e[2], e[3], e[4]) end
 		for i = 1, 6 do add(F0 + 0.45 + Handling.T.flick + 0.55 + i * 0.13, "light", 0.5, 0.9 + i * 0.05) end

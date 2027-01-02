@@ -239,13 +239,15 @@ return function(ui, job)
 		local f = box(area, AW / 2, AH - 128, 1240, 128, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
 		local c = Theme.slate(f, 0, 0, 1240, 128, {})
 		local touch = Theme.device() == "touch"
-		text(c, t.title or titles[steps[p.at]], 40, 10, 1160, 50, { font = F.head, size = 42, color = C.brassLight, align = "c", v = "m", scaled = true })
-		text(c, if touch then t.touch else t.text, 40, 58, 1160, 58, { font = F.body, size = 31, align = "c", v = "m", scaled = true, min = 22 })
+		-- the name of it stands on top of the screen already: here is only what to do, as large as it goes; and while it is there the short line under the hands (UI/PlayView) keeps quiet
+		text(c, if touch then t.touch else t.text, 36, 8, 1168, 112, { font = F.body, size = 42, align = "c", v = "m", wrap = true, scaled = true, min = 27 })
+		mine.teaching = true
 		Theme.open(f, "rise", true)
 		local lived, gone, con = nil, false, nil
 		local function leave()
 			if gone then return end
 			gone = true
+			mine.teaching = nil
 			con:Disconnect()
 			Theme.close(f, "rise", function() f:Destroy() end, true)
 		end

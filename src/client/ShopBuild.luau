@@ -43,14 +43,18 @@ local function gather(groups, hid) -- a step may be laid down in several groups 
 			local tr = if hid and hid[p] then hid[p] else p.Transparency
 			if tr < 1 then
 				table.insert(e.parts, { p = p, home = p.CFrame, trans = tr })
-				local c2, s = p.CFrame.Position, p.Size.Magnitude / 2
-				if #ps == 1 then lo, hi = c2 - p.Size / 2, c2 + p.Size / 2 else lo, hi = V3(math.min(lo.X, c2.X - s), math.min(lo.Y, c2.Y - s), math.min(lo.Z, c2.Z - s)), V3(math.max(hi.X, c2.X + s), math.max(hi.Y, c2.Y + s), math.max(hi.Z, c2.Z + s)) end
+				-- as it stands in the room: the boards of a wall lie on their sides, and by their own measure every wall was a floor and came late (the missing walls of 2 Jan)
+				local c2, z = p.CFrame.Position, p.Size / 2
+				local x, y, w = p.CFrame.RightVector, p.CFrame.UpVector, p.CFrame.LookVector
+				local s = V3(math.abs(x.X) * z.X + math.abs(y.X) * z.Y + math.abs(w.X) * z.Z, math.abs(x.Y) * z.X + math.abs(y.Y) * z.Y + math.abs(w.Y) * z.Z, math.abs(x.Z) * z.X + math.abs(y.Z) * z.Y + math.abs(w.Z) * z.Z)
+				lo, hi = V3(math.min(lo.X, c2.X - s.X), math.min(lo.Y, c2.Y - s.Y), math.min(lo.Z, c2.Z - s.Z)), V3(math.max(hi.X, c2.X + s.X), math.max(hi.Y, c2.Y + s.Y), math.max(hi.Z, c2.Z + s.Z))
 			end
 		end
 		if #e.parts > 0 then
 			e.pos, e.size, e.prop = (lo + hi) / 2, hi - lo, c:IsA("Model")
-			e.shell = string.find(c.Name, "vault_wall") ~= nil or string.find(c.Name, "vault_end") ~= nil or string.find(c.Name, "vault_roof") ~= nil
+			e.shell = string.find(c.Name, "vault_wall") ~= nil or string.find(c.Name, "vault_end") ~= nil or string.find(c.Name, "vault_roof") or string.find(c.Name, "room_wall") ~= nil
 			e.lamp = string.find(c.Name, "lantern") ~= nil or string.find(c.Name, "chandelier") ~= nil or string.find(c.Name, "candle") ~= nil
+			e.flame = c:IsA("BasePart") and c.Material.Name == "Neon" and c.Size.Magnitude < 1
 			table.insert(units, e)
 		end
 	end
