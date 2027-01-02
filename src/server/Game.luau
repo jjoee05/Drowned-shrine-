@@ -216,8 +216,18 @@ local function dress()
 	Economy.clearStock()
 	Economy.refreshStock()
 end
+-- THE FIRST STEPS: a new game does not begin behind the counter. One wakes on the forest road, forty steps off, and there is a light between the trees: that is ours
+local function wake(i: number): CFrame?
+	if D.day ~= 1 or D.phase ~= "Dawn" or D.stage ~= 1 or not Cast.has("WalkA2") then return nil end
+	local from, to = Cast.spot("WalkA2").Position, Cast.spot("Customer").Position
+	local p = from:Lerp(to, 0.17)
+	p = Vector3.new(p.X, from.Y, p.Z)
+	local way = (to - p) * Vector3.new(1, 0, 1)
+	p += Vector3.new(-way.Unit.Z, 0, way.Unit.X) * ((i - 1) * 2.4 - 1.2)
+	return CFrame.lookAt(p, p + way)
+end
 local function everyoneHome(key: string?)
-	for i, p in Players.list() do Players.teleport(p, Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
+	for i, p in Players.list() do Players.teleport(p, wake(i) or Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
 end
 -- ── ready up: all = go, half = countdown, anybody = a minute ───────────────────────────────────────────────
 function Game.ready(p: Player, on: boolean)
@@ -1056,7 +1066,7 @@ function Game.init()
 		local i = 1
 		for k, q in Players.list() do if q == p then i = (k - 1) % 4 + 1 end end
 		if D.phase == "Title" then return Cast.spot("PlayerSpawn" .. i), "Street" end
-		return Cast.spot("SpawnShop" .. i), Cast.shop()
+		return wake(i) or Cast.spot("SpawnShop" .. i), Cast.shop()
 	end
 	Players.joined:Connect(function(p)
 		if D.phase == "Title" then

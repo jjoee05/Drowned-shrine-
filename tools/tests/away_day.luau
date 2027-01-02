@@ -43,7 +43,8 @@ local function day(n, seed, o)
 	check(words1 <= 22, tag .. ": " .. words1 .. " words before the first wand")
 	check(words <= (if n > 2 then 380 else 260), tag .. ": " .. words .. " words on the first day")
 	check(pages == 0, tag .. ": something to read on the first day")
-	check(first < 60 and night < 330, tag .. ": the first day drags")
+	-- the robots do not walk: 44 s of these are the way to the cart
+	check(first < 60 and night < 370, tag .. ": the first day drags")
 	check(cart and D.upgrades.cart2, tag .. ": no new cart on the first evening")
 	check(#w.problems == 0, tag .. ": " .. tostring(w.problems[1]))
 end
