@@ -53,7 +53,7 @@ function Card.start()
 		for i, row in Card.ROWS do
 			local b = button(list, row[2], Card.at(i).x, Card.at(i).y, Card.at(i).w, 44, if row[1] == "home" then Color3.fromRGB(34, 60, 40) else Color3.fromRGB(38, 28, 20))
 			b.Name = row[1]
-			b.Activated:Connect(function() Net.send("HallTest", row[1]) if row[1] == "home" then show(false) end end)
+			b.Activated:Connect(function() Net.send("HallTest", row[1]) if row[1] == "home" or row[1] == "next" then show(false) end end) -- on a phone it lies over the thumb that walks
 			first = first or b
 		end
 		tab.Activated:Connect(function() show(not open) end)
@@ -63,7 +63,7 @@ function Card.start()
 		Net.on("HallTest", function(d) if type(d) == "table" and type(d.say) == "string" then said.Text = d.say end end)
 		list.Parent = gui
 		gui.Parent = Me:WaitForChild("PlayerGui")
-		show(true)
+		show(false) -- the hall is what he came to see
 	end
 	build()
 	Me:GetAttributeChangedSignal("TourOK"):Connect(build)

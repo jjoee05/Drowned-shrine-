@@ -197,6 +197,9 @@ function T.start(Saves, Room)
 	if not T.owner then return end
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
 	if Desk then (require(Desk) :: any).tour = true end
+	task.delay(6, function() -- the first time, by itself: what this place is, and where to begin
+		for _, p in Players.list() do if T.is(p) then require("./Cast").toast("hall_say", {}, "This is the hall to try things in. TEST on the left has everything; begin with Show me the next.", "info", "bell", { p }) end end
+	end)
 	local function came(p)
 		if T.is(p) then p:SetAttribute("TourOK", true) else p:Kick("This hall is only for trying things out.") end
 	end
@@ -206,6 +209,7 @@ function T.start(Saves, Room)
 		if what == "home" then return T.home(p) end
 		local said = T.press(p, what, Saves, Room)
 		if said then Net.fire(p, "HallTest", { say = said }) end
+		if said and what == "next" then require("./Cast").toast("hall_say", {}, said, "info", "bell", { p }) end -- the card has gone out of his way: it is said in the hall
 	end)
 end
 return T
