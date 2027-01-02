@@ -1061,7 +1061,7 @@ function Spiral:line(s) -- where the chalk is, s turns in
 end
 function Spiral:step(dt, inp)
 	self.t += dt
-	self:lead(dt, inp, 0.95, V2(-0.5, -0.3), V2(0.5, 0.3))
+	self:lead(dt, inp, 1.4, V2(-0.5, -0.3), V2(0.5, 0.3))
 	if self.t > 0.8 and not self.endAt then
 		self.flow = self.flow or 0 -- the truer the cut, the quicker the wood comes round: who can hold the line at full speed is a carver
 		self.s = min(TURNS, self.s + dt * self.speed * (0.85 + 1.15 * self.flow))

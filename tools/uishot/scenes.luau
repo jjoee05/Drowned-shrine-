@@ -341,6 +341,7 @@ local function nightOne(action, words, lean, ring, goal) return function(W)
 		W.step(1.5)
 	end)(W)
 end end
+L.nightforage = nightOne(nil, nil, nil, nil, "Gather what glints")
 L.night2take = nightOne("Move", "Walk up to the burning heart", nil, nil, "Take its heart")
 L.night2home = nightOne("Look", "They only walk when you look away", nil, nil, "Get the heart home")
 L.night3catch = nightOne("Cast", "Hold: catch it", nil, nil, "Throw back what he throws")
