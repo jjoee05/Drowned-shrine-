@@ -353,12 +353,15 @@ local function rewardText(id)
 	local j = Jobs[id]
 	return j and j.reward or ""
 end
+-- a legend that is over: why one may still go (2 Jan, the sense sweep: the oak lay in the mill pond, and the next evening the board asked us to fell it)
+local AGAIN = { oak = "It's down, and the miller has most of it. But the wood tells that night over again to anybody who stands still long enough. Take a wand." }
 function Night.jobs(): { any }
 	local r, flags = {}, D.flags
 	local function add(id, kind, area, unlocked, extra)
 		local j = Jobs[id] or {}
 		local log = (flags.missions or {})[id]
 		local e = { id = id, kind = kind, title = j.title or id, blurb = j.blurb or "", area = area, danger = j.danger or 1, reward = rewardText(id), unlocked = unlocked, best = log and log.best, times = log and log.n or 0, chapter = Balance.jobs.chapter[id] }
+		if e.times > 0 and AGAIN[id] then e.blurb = AGAIN[id] end
 		for k, v in extra or {} do e[k] = v end
 		table.insert(r, e)
 	end
