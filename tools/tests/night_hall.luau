@@ -80,6 +80,10 @@ check(#w.env.game:GetService("Players"):GetPlayers() == 0, "nobody is left in th
 
 -- ── 2. the hall ──
 mem.Halls_1[hallId].at = 1e12
+local KEY = "CrookedWand_1"
+store[KEY] = store[KEY] or {}
+local function wand(id, name, grade) return { id = id, name = name, wood = "oak", core = "feather", rune = "none", handle = "bare", length = 11, grade = grade, tier = 1, temper = 0, aff = {}, value = 9, power = 9, maker = name } end
+for i = 1, N do store[KEY]["shop_" .. 500 + i] = { data = { v = 1, day = 5, dayDone = true, stage = 1, coins = 90, rep = 50, materials = { oak = 4 }, wands = { w1 = wand("w1", "P" .. i, 20 + i) }, upgrades = {}, records = {}, flags = {}, serial = 3 } } end
 local h = server(hallId, {}, 2)
 local H, P = h.require("src/server/Hall.luau"), h.require("src/server/Players.luau")
 local hd = h.require("src/server/State.luau").data
@@ -95,6 +99,31 @@ for i, p in ps do
 	check(k and not seen[k], p.Name .. " has a place of his own")
 	if k then seen[k] = true end
 end
+-- everybody's things are here; two of them trade
+local HS, TT, WC = h.require("src/server/HallSaves.luau"), h.require("src/server/TradeTable.luau"), h.require("src/server/WallCases.luau")
+local opened, hung = 0, 0
+for _, p in ps do if HS.saveOf(P.uid(p)) then opened += 1 end if WC.shown(P.uid(p)) then hung += 1 end end
+check(opened == N and hung == N, `{opened} saves open, {hung} wands on the wall`)
+for _, e in WC.wall() do check(e.wand ~= nil, "no empty case") end
+local M = h.require("src/server/Maps.luau")
+for i, k in { "A", "B" } do
+	local seat_ = M.markerPart("Trade1" .. k, "Area_hall")
+	P.root(ps[i]).CFrame = seat_.CFrame + h.env.Vector3.new(0, 3, 0)
+	seat_:FindFirstChild("Trade").Triggered:Fire(ps[i])
+end
+h.run(1)
+check(TT.seated("501") == 1 and TT.seated("502") == 1, "two sit at one table")
+local rev = {}
+for _, p in { ps[1], ps[2] } do h.on(p, function(name, v) if name == "Trade" and type(v) == "table" then rev[p] = v.rev end end) end
+h.send(ps[1], "Trade", "lay", { kind = "wand", id = "w1", n = 1 }) h.send(ps[1], "Trade", "lay", { kind = "coins", n = 30 }) h.send(ps[2], "Trade", "lay", { kind = "mat", id = "oak", n = 3 })
+h.run(1.5)
+h.send(ps[1], "Trade", "seal", { rev = rev[ps[1]] }) h.send(ps[2], "Trade", "seal", { rev = rev[ps[2]] })
+h.run(10)
+local s1, s2 = HS.saveOf("501"), HS.saveOf("502")
+check(s1 and s1.coins == 60 and s1.materials.oak == 7 and s1.wands.w1 == nil, "the first gave a wand and 30, and has the oak")
+local n2 = 0 for _ in s2 and s2.wands or {} do n2 += 1 end
+check(s2 and s2.coins == 120 and s2.materials.oak == 1 and n2 == 2, "the second has both wands and the coins")
+TT.rise(ps[1]) h.run(1)
 trips = {}
 local function press(p) h.spawn(function() H.press(p) end) h.run(0.5) end
 press(ps[1])
@@ -119,11 +148,14 @@ refuse = 9
 press(ps[1]) h.run(40)
 check(#trips == 0 and ps[1].Parent ~= nil and H.party(ps[1]) == nil, "Roblox says no: nobody is lost, and he can call again")
 refuse = 0
+h.run(10)
+check(HS.saveOf("501") ~= nil and HS.saveOf("501").coins == 60, "and his things are back in his hands")
 press(ps[1]) H.ask(ps[2], ps[1]) H.answer(ps[1], ps[2])
 press(ps[1]) h.run(40)
 check(#trips == 2 and trips[1].id == ps[1]._p.UserId and trips[1].to == trips[2].to, "both leave for one shop, the owner first: " .. names(trips))
 local note = mem.Servers_1[trips[1].to]
 check(note and note.kind == "shop" and note.host == tostring(trips[1].id), "and the new server knows whose it is")
+check(store[KEY].shop_501.lock == nil and store[KEY].shop_502.lock == nil, "both saves were given back before the door")
 h.run(25)
 local live = #h.env.game:GetService("Players"):GetPlayers()
 check(mem.Halls_1[hallId].n == live, `the hall counts {mem.Halls_1[hallId].n}, and {live} are in it`)
@@ -137,6 +169,11 @@ p2 = s.join(trips[2].name, trips[2].id)
 s.run(10)
 check(sd.phase == "Title" and sd.title and sd.title.host == tostring(trips[1].id), "the shop that opens is the leader's")
 check(#s.env.game:GetService("Players"):GetPlayers() == 2, "and both are in it")
+
+check(till(s, function() return sd.title and sd.title.save ~= nil end, 40), "his shop finds his save, without waiting for the hall to die")
+s.send(p1, "Begin", { new = false })
+s.run(3)
+check(sd.coins == 60 and sd.materials.oak == 7 and next(sd.wands) == nil, `what was traded is in his shop: {sd.coins} coins, {sd.materials.oak} oak`)
 
 -- ── 4. a full hall, and two parties for the last seats ──
 mem.Halls_1 = { full = { code = "c", n = 11, at = 1e12 } }
