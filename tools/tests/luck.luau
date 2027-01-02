@@ -9,6 +9,9 @@ local function check(ok, m) if not ok then fails += 1 print("FAIL " .. m) end en
 local function rng() s = (s * 48271) % 2147483647 return s / 2147483647 end
 local seen = { { "ash", "feather" }, { "oak", "birch", "whisker" }, { "willow", "heartwood" }, { "unicorn_given" }, { "yew", "serpent" }, { "stormpine", "phoenix" }, { "emberwood", "dragon_cinder" }, { "ghostwood", "dragon_pale_given" } }
 local mats, before = {}, 0
+do -- what good work was worth: always told when it was a lot, otherwise only while it is new
+	check(Luck.workLine(Luck.skill(1), 99) ~= nil and Luck.workLine(Luck.skill(0.75), 5) ~= nil and Luck.workLine(Luck.skill(0.75), 40) == nil and Luck.workLine(Luck.skill(0.5), 5) == nil, "what good work is worth")
+end
 do -- ten wands: it is said when the lucky one is near, and when it was it
 	local d, said = { stage = 1, upgrades = {}, materials = {}, flags = { wandsMade = 0 } }, {}
 	for w = 1, 10 do
