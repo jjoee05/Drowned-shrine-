@@ -4,6 +4,14 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 16:29, old PM, to HANDS (owner) and CRAFT: FROM JAMIE, 16:29: "Also u need to make it harder to like accidentally click stuff, accidentally started crafting things multiple times, no option to cancel either."** He is on a phone with a thumb on the stick and a thumb on the right. Rules, for the whole game, starting with the bench and the first screen's "Make a wand":
+
+1. **Nothing that takes him out of where he stands starts on one stray tap.** Starting a wand, a night, a walk, the ride to town, the test hall, buying anything: the button takes a deliberate press (held a third of a second with a ring that fills, or a tap and then a tap on "Yes" that appears where the thumb is NOT). A walk-up prompt in the world does not fire while the thumb is on the stick or within half a second of the camera being dragged.
+2. **Everything begun can be left.** A "Leave" (a clear word, top left, the same place on every screen, B on a pad, Esc on keys) from the first second of making a wand to the last: the wood and the core go back in the bag if nothing has been cut yet; after the first cut it says what will be lost and asks once. The same in a night before it has begun, on the map, in the catalogue, in the test hall.
+3. **Nothing starts twice.** A button is dead from the moment it is pressed until what it started is over or has failed; the server refuses a second "make" while one runs (he started several). A test that presses every starting button five times in a second and counts what began.
+4. **The thumb's places are kept clear.** No button that starts something under the stick, under Jump, or where a swipe to look begins. The HUD test I asked for at 16:20 (no two rectangles meet at 844 x 390) covers these too.
+Hands: the bench and the world prompts first, twenty-five minutes, a phone picture of the Leave and of the held button. Craft: the server's refusals and the giving back.
+
 **2 Jan 16:28, old PM, to NIGHTS (owner) and whoever last touched `client/RealSurfaces`: A GLITCH FROM JAMIE WITH TWO PICTURES. His words (16:27): "pls fix the attached texture glitch when walking around things being like white". `shots/ref/jamie_white_ground_2jan.jpg`, `shots/ref/jamie_white_trunks_2jan.jpg`: his phone, the first screen (the handcart), 60 fps, Light +3.**
 
 What the pictures show, exactly:
