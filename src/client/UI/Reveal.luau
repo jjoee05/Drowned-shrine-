@@ -172,7 +172,9 @@ return function(ui, d)
 				ui.close()
 			end })
 			Theme.brassButton(label, W / 2 + 220, 874, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = function() ui.close() end })
-			local go = if ui.data.customer or ui.data.demo then carry else more -- somebody is waiting: they come first
+			local bench = ui.data.demo or ui.data.phase == "Dawn" or ui.data.phase == "Demo" -- the shop is open: no more wands today, so it is not offered
+			more.Visible = bench
+			local go = if ui.data.customer or ui.data.demo or not bench then carry else more -- somebody is waiting: they come first
 			Theme.sound("stamp", { vol = 0.6 })
 			p.first = go
 			local veil = root:FindFirstChild("Skip")

@@ -51,5 +51,29 @@ check(#Link.clean(many, all) == 6, "six at most")
 local two = Link.merge({ Link.clean({ { kind = "scorch" } }, { "bind" }), Link.clean({ { kind = "crack", at = 0.5 } }, { "carve" }) })
 check(two[1].kind == "crack" and two[2].kind == "scorch", "in the order it was made")
 check(Link.history({}) == "Made without a slip.", "clean label")
+-- the games of today (Shared/CraftPlay): they have a kind. Only what the player did wrong is written down, never that the wood has a knot
+local STEP = { carve = "carve", catch = "core", tug = "core", weave = "core", charm = "core", rebirth = "core", heart = "core", brand = "bind", dip = "bind", collar = "bind", silver = "bind", amber = "bind", spiral = "bind", candles = "flick", birds = "flick" }
+local function today(kind, g, score, events)
+	g.kind = kind
+	local id, log, work = STEP[kind], Link.new(), Chain.new({ wood = "oak", core = "whisker", rune = "spark", pattern = "acorn" })
+	for _, e in events or {} do Link.hear(log, id, e, g) end
+	Chain.result(work, id, Link.result(log, id, score, g))
+	if Link.after[id] then Chain.result(work, Link.after[id]) end
+	local m = Chain.finish(work).marks
+	for _, q in m do check(Link.kinds[q.kind] and Link.kinds[q.kind].text == q.text and Link.kinds[q.kind].step == q.step, "same words, same step: " .. q.kind) end
+	check(#Link.clean(m, { id }) == #m, "the server takes them: " .. kind)
+	return if #m == 0 then "" else m[1].kind
+end
+local knots, rough = {}, {}
+for i = 1, 4 do table.insert(knots, { kind = "knot" }) table.insert(knots, { kind = "knock" }) end
+for i = 1, 30 do table.insert(rough, { kind = if i % 2 == 0 then "chatter" else "shave" }) table.insert(knots, { kind = "shave" }) end
+check(today("carve", {}, 1, knots) == "", "a knot knocked out is no gouge")
+check(today("carve", {}, 0.5, knots) == "", "slow is no slip")
+check(today("carve", {}, 0.8, rough) == "chatter", "torn is torn")
+for kind in STEP do check(today(kind, {}, 1) == "", "well made, nothing to say: " .. kind) end
+check(today("catch", { kicks = 0, cap = 0.1 }, 0.7) == "short", "the plug never held")
+check(today("tug", {}, 0.3) == "bruised", "a hard pull")
+check(today("brand", { scorch = true, lift = 0.6 }, 0.7) == "scorch" and today("brand", { lift = 0.25 }, 0.7) == "hasty", "the iron: too long, too short")
+check(today("dip", {}, 0.7, { { kind = "tear" } }) == "tear" and today("collar", { miss = 3 }, 0.7) == "dent" and today("silver", { spill = 2 }, 0.7) == "spill" and today("spiral", {}, 0.3) == "rough", "every grip has its own")
 print(if fails == 0 then "craft_link: ok" else "craft_link: " .. fails .. " FAILED")
 if fails > 0 then error("craft_link") end

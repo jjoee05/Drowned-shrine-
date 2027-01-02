@@ -119,6 +119,9 @@ local function finish(j)
 	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, new = new }
 	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
 	wand.marks = Link.merge(j.marks or {})
+	if wand.rune == nil or wand.rune == "none" then -- it came out with no rune: nothing on the label about how the rune was burnt
+		for i = #wand.marks, 1, -1 do if wand.marks[i].kind == "hasty" then table.remove(wand.marks, i) end end
+	end
 	wand.history ..= ". " .. Link.history(wand.marks)
 	local exploded = not tutorial and Balance.explodes(scores)
 	local lead = j.crew[1]
@@ -204,7 +207,7 @@ local function start(p, d)
 	end
 	local phase = State.data.phase
 	if phase ~= "Dawn" and phase ~= "Demo" then -- Jamie: wands are made in the morning, all together; the day is for customers
-		Cast.toast("craft_morning", {}, "The bench is for mornings. There are people waiting.", "info", "wand", { p })
+		Cast.toast("craft_morning", {}, "The shop is open. Wands are made before you ring the bell.", "info", "wand", { p })
 		return
 	end
 	if Crafting.busy(p) then return end

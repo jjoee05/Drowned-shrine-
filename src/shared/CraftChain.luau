@@ -36,10 +36,18 @@ function Chain.new(design)
 	return { design = table.clone(design or {}), at = 1, scores = {}, marks = {}, carry = {}, done = {} }
 end
 function Chain.next(work) return Chain.order[work.at] end
+local MADE = { -- what the games of today say about themselves (CraftLink.slips); the same words as there
+	chatter = "Tool chatter, like a row of tiny steps.", bruised = "The core went in fighting, and remembers.", short = "The core sits short of the tip.",
+	scorch = "A scorch where the iron rested too long.", hasty = "The rune was burnt in a hurry: pale at one end.", tear = "The coat tore once in the dipping, and was dipped again.",
+	dent = "A dent by the grip, from a hammer that came too soon.", spill = "A drop of silver that went its own way.", rough = "The grip was finished by somebody in a hurry.",
+}
 local function mark(work, step, kind, text, at) table.insert(work.marks, { step = step, kind = kind, text = text, at = at }) end
 function Chain.result(work, id, r)
 	r = r or {}
 	local c = work.carry
+	if r.made then -- it knows itself what went wrong: nothing is guessed from the score
+		for _, m in r.made do if MADE[m.kind] then mark(work, id, m.kind, MADE[m.kind], m.x) end end
+	end
 	if id == "carve" then
 		local s = clamp(r.score or 0, 0, 1)
 		work.scores.carve = s
@@ -57,23 +65,24 @@ function Chain.result(work, id, r)
 			end
 		end
 		c.true_ = s
+		c.live = r.made ~= nil -- nobody bores by hand in the games of today: no lean either
 	elseif id == "bore" then
 		-- an untrue shape will not stand straight in the vice, and each thin place pulls the bit
 		local guess = 0.5 + 0.5 * (c.true_ or 0.6) - 0.07 * #(c.thin or {})
 		c.straight = clamp(r.straight or guess, 0.1, 1)
-		if c.straight < 0.55 then mark(work, "bore", "lean", "The bore runs a little to one side.") end
+		if c.straight < 0.55 and not c.live then mark(work, "bore", "lean", "The bore runs a little to one side.") end
 	elseif id == "core" then
 		local s = clamp(r.score or 0, 0, 1)
 		work.scores.core = s
 		c.seat = clamp(r.depth or (0.55 + 0.45 * s), 0, 1)
 		c.hits = r.hits or 0
-		if c.seat < 0.75 then mark(work, "core", "short", "The core sits short of the tip.", 1 - c.seat) end
-		if c.hits >= 4 then mark(work, "core", "bruised", "The core went in fighting, and remembers.") end
+		if c.seat < 0.75 and not r.made then mark(work, "core", "short", "The core sits short of the tip.", 1 - c.seat) end
+		if c.hits >= 4 and not r.made then mark(work, "core", "bruised", "The core went in fighting, and remembers.") end
 	elseif id == "bind" then
 		local s = clamp(r.score or 0, 0, 1)
 		work.scores.bind = s
 		c.burn = s
-		if s < 0.5 then mark(work, "bind", "hasty", "The rune was burnt in a hurry: pale at one end.") end
+		if s < 0.5 and not r.made then mark(work, "bind", "hasty", "The rune was burnt in a hurry: pale at one end.") end
 		if (r.stalls or 0) >= 2 then mark(work, "bind", "scorch", "A scorch where the iron rested too long.") end
 	elseif id == "flick" then
 		work.scores.flick = clamp(r.score or 0, 0, 1)
