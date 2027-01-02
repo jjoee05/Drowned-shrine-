@@ -636,6 +636,22 @@ return function(ui, job)
 			if H then require(H).toast({ text = "You were a while. Somebody has finished your part.", tone = "info", icon = "wand" }) end
 			return
 		end
+		if patch.crafting and not over and j and not j.lobby and type(j.roles) == "table" and j.roles[ui.me] then -- a friend with his hands free has taken a part of ours that we had not come to (server/Crafting.share)
+			local mine, here = j.roles[ui.me], p.at or 0
+			for i = #steps, 1, -1 do
+				local s = steps[i]
+				if i >= here and here > 0 and #mine > 0 and p.scores[s] == nil and not table.find(mine, s) then
+					table.remove(steps, i)
+					medals[s].mine = false
+					if i == here then -- it had just begun when he took it: it is his
+						running = false
+						wipe()
+						p.at = here - 1
+						finishAll()
+					end
+				end
+			end
+		end
 		drawRail()
 		if over and p.waiting then
 			for _, q in partners() do for _, ro in q.roles do if not q.done[ro] then slipT.Text = `{q.name} is still at it: {string.lower(titles[ro] or ro)}.` end end end

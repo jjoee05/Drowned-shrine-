@@ -22,6 +22,7 @@ local STEPS = { "carve", "core", "bind", "flick" }
 local SPLIT = { -- who does what with n crafters
 	[1] = { { 1, 2, 3, 4 } }, [2] = { { 1, 3 }, { 2, 4 } }, [3] = { { 1, 4 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, { 4 } },
 }
+local WORK = { carve = "the carving", core = "the core", bind = "the binding", flick = "the first spell" }
 local ROLES = { carve = "Carver", core = "Threader", bind = "Binder", flick = "Flicker" }
 local jobs: { [string]: any } = {}
 local serial = 0
@@ -316,8 +317,33 @@ local function done(p, d)
 	j.seen[p] = os.clock() -- he is at it: his time begins anew
 	j.marks = j.marks or {}
 	table.insert(j.marks, Link.clean(d.marks, sent)) -- only for the steps just handed in, in our words
+	local part = Crafting.share(j, p)
 	publish()
+	if part then begin(j, p, { part }) end
 	check(j)
+end
+-- HANDS FREE: he is done and a friend still has two parts before him. He takes the last of them, instead of standing there for half a minute reading that his friend is still at it
+function Crafting.share(j, p): string?
+	if not j.coop or #j.crew < 2 then return nil end
+	local function open(c)
+		local l = {}
+		for _, s in STEPS do if not j.done[s] and table.find(j.roles[Players.uid(c)] or {}, s) then table.insert(l, s) end end
+		return l
+	end
+	if #open(p) > 0 then return nil end
+	for _, c in j.crew do
+		local l = open(c)
+		if c ~= p and #l >= 2 then
+			local s, his = l[#l], j.roles[Players.uid(c)]
+			table.remove(his, table.find(his, s))
+			table.insert(j.roles[Players.uid(p)], s)
+			j.since = j.since or {}
+			j.since[p] = os.clock()
+			Cast.toast("craft_share", { player = p.DisplayName, part = WORK[s] }, "{player} takes {part}.", "info", "wand", { c })
+			return s
+		end
+	end
+	return nil
 end
 -- somebody left, or has wandered off from his part (only): their unfinished steps go to a friend, or the wood goes back on the shelf
 local function left(p, only)
