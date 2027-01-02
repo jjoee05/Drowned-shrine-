@@ -608,15 +608,18 @@ local function dawn()
 	if D.day == 1 then
 		State.patch({ tut = "come" })
 		Cast.goal("tut_come", {}, "Walk to your cart")
-		task.spawn(Cast.event, "Dawn") -- he talks, you walk
-		onHisWay((Customers.today or {})[1], 5)
-		local t, till = 0, Cast.spot("Till").Position
-		while t < 40 do -- until somebody stands at his own cart
-			t += task.wait(0.25)
-			local near = false
-			for _, p in Players.list() do local r = Players.root(p) near = near or r ~= nil and (r.Position - till).Magnitude < 11 end
-			if near and t > 6 then break end
+		local till = Cast.spot("Till").Position
+		local function near(d: number) for _, p in Players.list() do local r = Players.root(p) if r and (r.Position - till).Magnitude < d then return true end end return false end
+		if Cast.has("PipCall") then -- she stands at the corner of the cart, in the lantern's light, and waves us over; she talks when we are there
+			Cast.anim(Cast.bring("pip", "PipCall", "PipCall"), "hail")
+			local t = 0
+			while t < 14 and not (near(15) and t > 2.5) do t += task.wait(0.25) end
+			if Cast.actors.pip then Cast.anim(Cast.actors.pip, "idle") end
 		end
+		onHisWay((Customers.today or {})[1], 1)
+		task.spawn(Cast.event, "Dawn")
+		local t = 0
+		while t < 30 and not (near(11) and t > 5) do t += task.wait(0.25) end -- until somebody stands at his own cart
 		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
 		return -- no bell: there is a man on the road already, and he has seen the light
 	end

@@ -621,15 +621,27 @@ local function firstAsk(s, key: string)
 	Cast.goal(key, { first = s.case.first or s.case.name }, "Make {first} a wand")
 	Crafting.asked = true
 	State.patch({ tut = "asked" })
+	local a, bench = s.e.actor, Cast.spot("Bench")
+	a:SetAttribute("Aim", bench.Position + bench.LookVector * 2 + Vector3.new(0, 2.5, 0))
+	Actor.anim(a, "solong") -- about so long: both hands show the wand he would like
+	local keenly = false
 	local t, said = 0, 0
 	while #Line.free() == 0 and (t < 240 or Crafting.busy()) do
 		t += task.wait(0.25)
+		if Crafting.busy() ~= keenly and t > 3.7 then -- he cannot take his eyes off it
+			keenly = Crafting.busy()
+			Actor.anim(a, if keenly then "keen" else "idle")
+		end
 		if Crafting.busy() then said = t elseif t - said > 45 then -- nobody at the bench for a while: he says it once more, kindly
 			said = t
 			speak(s, Cast.bark("first_wait", s.case.vars, "I'm in no hurry. I'd like to watch."), "warm", nil)
 		end
 	end
 	Crafting.asked = false
+	if a.Parent then
+		a:SetAttribute("Aim", nil)
+		Actor.anim(a, "idle")
+	end
 	State.patch({ tut = "made" })
 	s.stage = "talking"
 end
