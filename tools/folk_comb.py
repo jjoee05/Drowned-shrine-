@@ -59,7 +59,7 @@ def comb(b,seed=1,many=520,male=False):
     def put(p,nn,u,k,i): # one piece of the whole
         nonlocal n0
         P.append(p);N.append(nn);U.append(u);K.append(k);I.append(i+n0);n0+=len(p)
-    a=np.repeat(np.linspace(-np.pi,np.pi,37),10);t=np.tile(np.linspace(0,1,10),37);p=at(np.where(a>=np.pi,a-1e-6,a),t*(el(a)-.30-(1.5*ss(1.2,.7,np.abs(a)) if short else .5*ss(1.2,.7,np.abs(a)))),-.012*(1+t*0)-.012*(1-t));nn=p-(c+[0,-.05,0]);nn/=np.linalg.norm(nn,axis=1,keepdims=True);i=np.array([[q*10+j,(q+1)*10+j,q*10+j+1] for q in range(36) for j in range(9)]+[[(q+1)*10+j,(q+1)*10+j+1,q*10+j+1] for q in range(36) for j in range(9)]);put(p,nn,np.stack([a*.33/.5,t*el(a)*.07/.5],1),np.full(len(p),.50),i) # what lies under: dark, whole
+    a=np.repeat(np.linspace(-np.pi,np.pi,37),10);t=np.tile(np.linspace(0,1,10),37);p=at(np.where(a>=np.pi,a-1e-6,a),t*(el(a)-.30-np.where(el(a)>8,.07/step,0)-(1.5*ss(1.2,.7,np.abs(a)) if short else .5*ss(1.2,.7,np.abs(a)))),-.012*(1+t*0)-.012*(1-t));nn=p-(c+[0,-.05,0]);nn/=np.linalg.norm(nn,axis=1,keepdims=True);i=np.array([[q*10+j,(q+1)*10+j,q*10+j+1] for q in range(36) for j in range(9)]+[[(q+1)*10+j,(q+1)*10+j+1,q*10+j+1] for q in range(36) for j in range(9)]);put(p,nn,np.stack([a*.33/.5,t*el(a)*.07/.5],1),np.full(len(p),.50),i) # what lies under: dark, whole
     L=7;t=np.linspace(0,1,L)
     for j in range(many):
         lay=j/many;a0=(j*2.399963+r.normal(0,.05)+np.pi)%(2*np.pi)-np.pi;E=el(a0);first=r.random()<.30;long_=r.uniform(.45,.80)*max(E,4);s1=E+r.uniform(-.5,.45) if r.random()<.55 else r.uniform(.45,1)*E;s0=max(.15 if first else .3,s1-long_);sweep=r.normal(0,.09)+.10*np.sin(a0+.7)+hand*.55*ss(1.15,.2,abs(a0))*(1 if short else .35);aa=a0+sweep*t**1.3+.035*np.sin(t*r.uniform(3,6)+r.uniform(0,6))
