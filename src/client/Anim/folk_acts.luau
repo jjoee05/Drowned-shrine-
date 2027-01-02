@@ -1581,10 +1581,11 @@ function F.build(H)
 			end
 		end
 	end
-	function A.sitdoze(T, c) -- asleep in a chair by the fire (the old Master of the hall): sunk back into it, the head rolled over on to his shoulder with the face to the fire, the mouth a little open. Chin on the
-		-- chest was truer to some and no good to look at: from above there was a hat lying on a collar and no man (sent back 2 Jan). Now and then he wakes himself with his own snore, looks, and goes again
+	function A.sitdoze(T, c) -- asleep in a chair by the fire (the old Master of the hall, front chat 2 Jan): the chin goes down, he catches himself, he goes back under
 		A.sit(T, c)
 		local t = c.at
+		-- (characters, 2 Jan) not chin on chest any more: from above that was a hat lying on a collar and no man. Sunk back in the chair, the head rolled on to his shoulder, the face to the fire, the
+		-- mouth a little open; now and then his own snore wakes him, he looks, and goes again
 		local br = sin(t * 1.35)
 		local up = pulse(t % 17, 14.2, 14.45, 15.3, 16.9)
 		local k = ss(0.4, 2.6, t) * (1 - up)
