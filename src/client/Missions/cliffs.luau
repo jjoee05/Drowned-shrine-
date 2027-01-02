@@ -97,6 +97,40 @@ return function(C)
 			C:rumble(0.35, 0, 0.09)
 		end
 	end)
+	-- the first time up: a ring round what is meant. The ember; then the next cold beacon; then the nest
+	C:frame(function()
+		if C.marked == nil then
+			local log = ((require("../ClientState").data.flags or {}).missions or {}).cliffs
+			C.marked = C.Ui and C.Ui.mark and not C.late and not (log and (log.n or 0) > 0) and C.Ui.mark(2.2) or false
+			if C.marked then C:keep(C.marked.destroy) end
+		end
+		if not C.marked then return end
+		if C.nested then
+			C.marked.destroy()
+			C.marked = false
+			return
+		end
+		local eye, at, low = C:eye(), nil, 1e9
+		if #P.held == 0 then
+			if ember and ember.Parent then at = ember.Position + V3(0, 0.9, 0) end
+		else
+			local top = nil
+			for _, q in P.targets do
+				if q.kind == "fire" and (not q.mem.lit or spark) then
+					local p = P.at(q)
+					local d = if spark then (p - eye).Magnitude else p.Y
+					if d < low then low, at = d, p end
+				elseif q.kind == "nest" then top = P.at(q) end
+			end
+			at = at or top
+			if at and not C.lightTold and not spark and (at - eye).Magnitude < 27 then
+				C.lightTold = true
+				C:hint("Cast", "Point at the cold beacon. Light it")
+				C:after(4, function() C:hint(nil) end)
+			end
+		end
+		C.marked.at(at)
+	end)
 	C:on("cl_spark", function(d)
 		spark = if d.on then true else nil
 		if d.on then
@@ -287,6 +321,7 @@ return function(C)
 	C:keep(flash)
 	local white = 0
 	C:on("cl_storm", function(d)
+		C.nested = true
 		C:hint(nil)
 		gust = { t = d.t, time = 1.2, dir = d.dir, k = 3 }
 		broken = 0
@@ -455,6 +490,7 @@ return function(C)
 		end
 	end)
 	C:on("cl_dark", function(d)
+		C.nested = true
 		local f = fires[d.i]
 		if not f or not f.l then return end
 		C:fx("smoke", CF(f.at + V3(0, 2, 0)), { size = 3 })

@@ -346,6 +346,13 @@ L.night5ring = nightOne("Cast", "Point at a bell. Ring it", nil, nil, "Ring a be
 L.night5pull = nightOne("Cast", "While it listens: pull a green light out of the water", nil, nil, "Ring a bell, then pull out a scale: 3 left")
 L.night7near = nightOne(nil, nil, nil, nil, "Walk up to the sleeping dragon")
 L.night7fire = nightOne("Cast", "Its chest! Or behind a rock", nil, nil, "Stop its fire, or hide from it")
+L.walkwood = nightOne(nil, nil, nil, nil, "Look about. The signpost takes you home")
+L.night8bow = nightOne("Ward", "He bows: raise your ward", nil, nil, "Mind your manners")
+L.night8real = nightOne("Cast", "Every false one fails somewhere. Cast at the true one", nil, nil, "Find the real one")
+L.night4call = nightOne("Cast", "Hold: call her with light", nil, nil, "Call the unicorn")
+L.night4ring = nightOne("Move", "Steer her through the ring", nil, nil, "Ride through the rings")
+L.night6ember = nightOne("Cast", "Point at the ember. Pick it up", nil, nil, "Pick up the ember")
+L.night6wind = nightOne("Cast", "Turn into the wind. Press", nil, nil, "On to the next beacon")
 L.night2take = nightOne("Move", "Walk up to the burning heart", nil, nil, "Take its heart")
 L.night2home = nightOne("Look", "They only walk when you look away", nil, nil, "Get the heart home")
 L.night3catch = nightOne("Cast", "Hold: catch it", nil, nil, "Throw back what he throws")
@@ -619,6 +626,7 @@ for k, v in { shop1 = { upgrades = {} }, shop3 = { upgrades = { cart2 = true, ca
 L.new_shop = function(W) boot(W, table.clone(DAY2)) W.fire("Open", "Catalogue", {}) W.step(1.8) end
 L.mapday2 = map({ phase = "Dawn", day = 2, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 1, tries = 1 } }, moot = { ["1"] = 1 } } }) -- the morning after the first night, when the map is first given
 L.mapday2wood = function(W) L.mapday2(W) local q = W.panel().root:FindFirstChild("Place_wood", true) W.ev(q, "Activated"):Fire() W.step(0.4) end
+L.mapowner = function(W) local old = W.player.GetAttribute W.player.GetAttribute = function(q, k) if k == "TourOK" then return true end return old(q, k) end L.mapday2(W) end
 L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
 L.maproad = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { road = { woods = { "willow", "stormpine" }, cores = { "feather", "dragon_tempest" } }, missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "road")
 function S.run(name, w, h, device)
