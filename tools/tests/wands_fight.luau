@@ -12,7 +12,7 @@ local Combat, State, Players, Actor = w.require("src/server/Combat.luau"), w.req
 local WandMath, Arts, Economy, Items = w.require("src/shared/WandMath.luau"), w.require("src/shared/WandArts.luau"), w.require("src/server/Economy.luau"), w.require("src/shared/Items.luau")
 local V3, CF = w.env.Vector3.new, w.env.CFrame.new
 local S = { carve = 0.7, core = 0.7, bind = 0.7, flick = 0.7 }
-for _, k in { "candle", "spoon", "whistle", "peg", "broom", "twig", "butter", "chair", "quill", "rolling" } do
+for _, k in { "candle", "spoon", "whistle", "peg", "broom", "twig", "butter", "chair", "quill", "rolling", "penny", "twins", "left", "crook", "lamp" } do
 	local h = Items.pattern[k].home
 	State.data.wands[k] = WandMath.make({ id = k, wood = h.wood, core = h.core, rune = "none", pattern = k, scores = S, roll = 0.4 })
 end
@@ -153,6 +153,43 @@ do
 	local i = cast(AHEAD, 1) w.run(0.1) hit(i, f) hit(i, back)
 	ok(gone(f) > 5 and gone(back) > 5, "the whole chair goes all the way round")
 	hold("butter") local was = gone(back) i = cast(AHEAD) w.run(0.1) hit(i, back) ok(gone(back) == was, "a knife does not")
+	Combat.clear()
+end
+-- ROUND THREE
+do
+	hold("penny")
+	local e, f = foe(0, 20), foe(0, 34)
+	local id = cast(e:center() - root.Position) w.run(0.22)
+	hit(id, e) local one = gone(e) hit(id, e) hit(id, e) local three = gone(e) hit(id, e)
+	ok(one > 1 and math.abs(three - 3 * one) < 0.1 and gone(e) == three, `three for a penny, and not four ({one}, {gone(e)})`)
+	w.run(2) w.send(p, "Ward", true) w.run(0.6) local g = Combat.shooter(p).guard Combat.hurt(p, 1, e:center(), { source = e }) ok(Combat.shooter(p).guard > g, "a small blow stopped gives breath back") w.send(p, "Ward", false)
+	Combat.clear()
+	hold("left")
+	local b = foe(0, 30)
+	local L, st = Combat.arts(p).light, Combat.stats(p)
+	local v = st.speed * L.speed
+	local eta = 30 / v
+	id = cast(b:center() - root.Position) w.run(eta) hit(id, b) local straight = gone(b)
+	local aim = b:center() + V3(1, 0, 0) * (L.curl * eta * eta / 2) - root.Position
+	id = cast(aim) w.run(eta) hit(id, b)
+	ok(gone(b) > straight, "aimed to the right of him, it bends into him")
+	local beside = foe(8, 30)
+	w.run(2) w.send(p, "Ward", true) w.run(0.05)
+	ok(Combat.hurt(p, 20, b:center(), { source = b }) == "parry" and gone(beside) > 15, "a backhand goes into the one beside him") w.send(p, "Ward", false)
+	Combat.clear()
+	hold("twins")
+	w.run(2) Combat.shooter(p).guard = 0.2 w.send(p, "Ward", true) w.run(0.6) Combat.shooter(p).guard = 0.1
+	ok(Combat.hurt(p, 60, at(0, 20), {}) == "ward" and Combat.warding(p), "the first breaks, the second stands")
+	w.run(1) Combat.shooter(p).guard = 0.1 ok(Combat.hurt(p, 60, at(0, 20), {}) ~= "ward" and not Combat.warding(p), "there is no third")
+	w.run(3)
+	hold("crook")
+	local c = foe(0, 20)
+	id = cast(c:center() - root.Position, 1) w.run(0.2) hit(id, c) ok(c:stunned() and gone(c) > 5, "he has him by the ankle")
+	Combat.clear()
+	hold("lamp")
+	local d = foe(0, 20)
+	id = cast(d:center() - root.Position) w.run(0.2) hit(id, d) local dull = gone(d) ok((d.part:GetAttribute("MarkUntil") or 0) > 0, "there is a light on him")
+	id = cast(d:center() - root.Position) w.run(0.2) hit(id, d) ok(math.abs((gone(d) - dull) / dull - 1.35) < 0.02, "and everybody hits him harder")
 	Combat.clear()
 end
 -- PEG: it stands by itself

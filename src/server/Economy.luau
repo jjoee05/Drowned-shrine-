@@ -58,6 +58,15 @@ end
 function Economy.newDay()
 	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, duels = 0, exploded = 0, customers = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, down = 0, core = nil }
 	Economy.bought = {}
+	for _, p in Players.list() do -- THE PENNY WAND: a penny or two under the counter
+		local held = Players.wandOf(p)
+		if held and held.pattern == "penny" and D.day > 1 then
+			local n = 1 + D.day % 2
+			Economy.coins(n)
+			Cast.toast("penny_found", {}, if n == 1 then "A penny under the counter. It was not there last night." else "Two pennies under the counter. They were not there last night.", "good", "coin")
+			break
+		end
+	end
 end
 -- ── numbers ────────────────────────────────────────────────────────────────────────────────────────────────
 -- what the wands people carry do for the shop (Items.patterns: gift). Two of one kind do no more than one

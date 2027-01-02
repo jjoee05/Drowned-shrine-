@@ -53,7 +53,29 @@ for r = 1, 7 do
 		if q.step < own[1].step then low += 1 elseif d.wood == q.home.wood and d.core == q.home.core then home += 1 end
 	end
 	ok(math.abs(low / N - (if r == 1 then 0 else 0.2)) < 0.025, `step {r}: humble {low / N}`)
-	ok(own[1].step ~= r or home / (N - low) > 0.68, `step {r}: its own wood only {home / (N - low)}`)
+	ok(own[1].step ~= r or home / (N - low) > 0.48, `step {r}: its own wood only {home / (N - low)}`)
+end
+-- Craft's rules (2 Jan): every wood and every core an order can ask for still comes, at no less than two fifths of what it was; nothing humble on the first day, nor for the lucky tenth
+for r = 1, 7 do
+	local N, got = 9000, {}
+	for _ = 1, N do
+		local d = Luck.wand(r, rng, { stage = 6, day = 9, flags = { patterns = all } })
+		got[d.wood], got[d.core] = (got[d.wood] or 0) + 1 / N, (got[d.core] or 0) + 1 / N
+	end
+	for _, list in Luck.POOL[r] do
+		for _, id in list do
+			local was = 0
+			for _, x in list do if x == id then was += 1 / #list end end
+			local can = list == Luck.POOL[r][2]
+			for _, q in Items.patterns do if not can and q.step == r and Items.holds(id, q.id) then can = true end end
+			if can then ok((got[id] or 0) > 0.4 * was, `step {r}: {id} comes {math.floor((got[id] or 0) * 1000) / 10} times in a hundred, it was {math.floor(was * 1000) / 10}`) end
+		end
+	end
+	local own = Luck.kinds(r, { flags = { patterns = all } })
+	for _ = 1, 400 do
+		ok(Items.pattern[Luck.wand(r, rng, { stage = 1, day = 1, flags = { patterns = all } }).pattern].step == own[1].step, "a humble one on the first day")
+		ok(Items.pattern[Luck.wand(r, rng, { stage = 6, day = 9, flags = { patterns = all, wandsMade = 19 } }).pattern].step == own[1].step, "a humble one for the lucky tenth")
+	end
 end
 -- nobody gets what he has not learned, and an empty book still makes a wand
 for r = 1, 7 do for _ = 1, 400 do
