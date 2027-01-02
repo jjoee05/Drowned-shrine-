@@ -113,8 +113,9 @@ return function(Kit)
 		for i, q in { { -9, 84, 60 }, { 9, 84, -60 } } do prop("room_armchair", q[1], 0, q[2], q[3] + 180, 1, { 2.8, 3, 2.8 }) end
 		kit:prop("inner_rug", CF(0, 0.03, 83.5), nil, 1.25)
 		-- the thirteen shields: six to each side of the breast, the thirteenth on it
-		local at = {} for _, s in { 1, -1 } do for row = 0, 2 do for col = 0, 1 do table.insert(at, { s * (10.7 + col * 5.6), 25 - row * 5.4, 95.7 }) end end end table.insert(at, { 0, 21, 92.7 })
-		for i, p in at do kit:prop("hall_shield_" .. i, CF(p[1], p[2], p[3] + 0.1), nil, 1.12) mark("Shield" .. i, p[1], p[2], p[3] - 0.3) end
+		local at = {} for _, s in { 1, -1 } do for row = 0, 2 do for col = 0, 1 do table.insert(at, { s * (10.7 + col * 5.6), 23.2 - row * 5.2, 95.7 }) end end end table.insert(at, { 0, 21, 92.7 })
+		for i, p in at do kit:prop("hall_shield_" .. i, CF(p[1], p[2], p[3] + 0.1), nil, 1.12) mark("Shield" .. i, p[1], p[2], p[3] - 0.3)
+			kit:group("ShieldLamp" .. i, function() kit:prop("hall_shield_lamp", CF(p[1] + 1.75, p[2] - 2.3, p[3] + (if i == 13 then -0.45 else 0.2)), nil, 2.3) end) end -- cold until this player has found that shop: client/HallShields
 	end)
 
 	kit:group("Tables", function()
@@ -200,7 +201,7 @@ return function(Kit)
 		for _, z in { 28, 68 } do back(0, 34, z, 0.7, 46, "#b89a94") end
 		for _, s in { -1, 1 } do for _, z in { 12, 72 } do back(s * 26, 7, z, 0.6, 34, "#d8a488") end end
 		back(43, 7, 48, 0.8, 34, "#dca484") back(-43, 8, 48, 0.8, 36, "#d8ac8c")
-		for _, x in { 11, -11 } do kit:light(CF(x, 17, 84), { brightness = 1.8, range = 26, color = "#ffc890" }) end -- on the shields
+		for _, x in { 11, -11 } do kit:tag("ShieldLight", (kit:light(CF(x, 17, 84), { brightness = 1.8, range = 26, color = "#ffc890" }))) end -- on the shields
 	end)
 	require("./lib/town").real(kit, Kit, { lane = false })
 	for _, l in kit.model:GetDescendants() do if l:IsA("Light") then l:SetAttribute("Planned", true) end end -- these lamps are set by eye for this hall: Shared/LightPlan leaves them
