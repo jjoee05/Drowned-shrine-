@@ -108,6 +108,20 @@ function Economy.give(id: string, n: number)
 	if D.materials[id] == 0 then D.materials[id] = nil end
 	State.patch({ materials = D.materials })
 end
+-- the same, for what is found on a walk or given as thanks: a little later it says what it is good for, once for all that came together, and only if it is good for something new (Shared/Luck)
+local gifts = nil
+function Economy.gift(id: string, n: number)
+	local Luck = require(Shared.Luck)
+	local first = gifts == nil
+	gifts = gifts or Luck.had(D)
+	Economy.give(id, n)
+	if not first then return end
+	task.delay(4, function()
+		local good = Luck.brought(gifts, D)
+		gifts = nil
+		if good then Cast.toast("haul_luck", {}, good, "good", "star") end
+	end)
+end
 function Economy.has(cost: { [string]: number }): (boolean, string?)
 	for id, n in cost do if (D.materials[id] or 0) < n then return false, id end end
 	return true

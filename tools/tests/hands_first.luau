@@ -28,5 +28,13 @@ ok(F.step({ tut = "come" }, 0, 30) == nil, "who walks off at once need not be to
 ok(F.shows({ day = 1, phase = "Dawn", coins = 0 }).dial == false and F.step({ day = 1, phase = "Dawn" }, 0, 0) == "look", "the first morning before the server has said so")
 ok(F.shows({ day = 2, phase = "Dawn" }).dial and F.shows({ day = 1, phase = "Demo" }).dial, "and no other")
 ok(F.step({ tut = "asked" }, 0, 0) == nil and F.step({}, 0, 0) == nil and F.step(nil, 0, 0) == nil, "only then")
+-- one price for one thing: what the screen, the book and the jar say is what the till takes
+local Items, Balance, Goal = require("../../src/shared/Items"), require("../../src/shared/Balance"), require("../../src/shared/DayGoal")
+for _, q in { { "cart2", {} }, { "cart3", { cart2 = true } } } do
+	local g = Goal.next({ stage = 1, coins = 0, upgrades = q[2], flags = {} })
+	local takes = Balance.upgradeCost(Items.upgrade[q[1]], 0)
+	ok(g and g.id == q[1] and g.cost == takes, `{q[1]}: the goal says {g and g.cost}, the till takes {takes}`)
+	ok(g and not g.afford and Goal.next({ stage = 1, coins = takes, upgrades = q[2], flags = {} }).afford and not Goal.next({ stage = 1, coins = takes - 1, upgrades = q[2], flags = {} }).afford, q[1] .. ": enough is enough")
+end
 print(if bad == 0 then `hands_first: all good, {n} checks` else `hands_first: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)

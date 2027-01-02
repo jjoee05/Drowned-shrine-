@@ -9,6 +9,7 @@ local DayLines = require("./DayLines")
 local Mix = {}
 function Mix.give(rng, c, w) -- this customer wants that instead, and says so
 	c.want = w
+	if c.muffled then return end -- a fog day: he wants something else now, and it is still only "Mmf"
 	c.wantLine = Util.fill(DayLines.of(rng, "want_" .. w.id, w.lines), c.vars or {})
 	if c.wish then c.wantLine ..= " " .. Wants.wish(rng, c.wish) end
 	for i = #(c.questions or {}), 1, -1 do

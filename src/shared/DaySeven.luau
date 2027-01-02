@@ -49,6 +49,11 @@ local LEFT = { "Seven hollows. Seven old legends. Bring me a sliver of each, and
 -- an evening with nothing new: he opens it and looks. What he says of the empty ones
 local STILL = { "One. It looks lonely, don't you think?", "Two. I open it more often than I need to.", "Three. The others can hear them, I believe.", "Four. I find I have stopped sleeping. It is very restful.", "Five. Please don't stop now.", "Six. You will bring me the last one. You are far too kind not to." }
 Seven.TOMORROW = "Six, and you have the seventh. I shall not ask you for it. I shall come tomorrow, and queue, like anybody."
-function Seven.still(n: number): string return STILL[math.clamp(n, 1, 6)] end
+-- the same evening again: he has said that already
+local AGAIN = { "As before. I do not mind waiting. I have had practice.", "Nothing new. No, no. I only like to look.", "The same as yesterday. You have been busy with the living. It is natural.", "No? Another night, then. They are not going anywhere. Nor am I." }
+function Seven.still(n: number, before: number?): string -- before = how many evenings he has already looked at just so many
+	if (before or 0) > 0 then return AGAIN[((before :: number) - 1) % #AGAIN + 1] end
+	return STILL[math.clamp(n, 1, 6)]
+end
 function Seven.word(id: string, n: number): string return if n == 1 then LEFT[1] elseif LEFT[n] then `{WORD[id] or ""} {LEFT[n]}` else WORD[id] or "" end
 return Seven
