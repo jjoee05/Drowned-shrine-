@@ -241,6 +241,16 @@ function Real.take(d) -- true when it was something for us
 	return true
 end
 local cursor = 1
+local twoHouses = false
+function Real.move(on) -- a shop is being changed for a dearer one (client/ShopBuild, client/Story; day, 2 Jan): for ten seconds both stand, and the new one must not find all the places taken by the old: what comes too late stays bare for good. All is put on at once, the picture holds still anyway
+	on = on == true
+	if on ~= twoHouses then
+		twoHouses = on
+		local k = if on then 2 else 0.5
+		FACES, MESHES = FACES * k, MESHES * k
+	end
+	rush = on
+end
 function Real.hurry(on) rush = on == true end -- behind the loading screen (client/Loading): nobody sees a slow frame, so everything is put on at once
 function Real.left() -- how many things in sight still wait for their picture. 0 = nothing will change any more where the eye is
 	local n = math.max(0, #queue - head + 1)

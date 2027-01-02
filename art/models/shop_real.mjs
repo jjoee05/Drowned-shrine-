@@ -164,12 +164,13 @@ export default k=>{const out=[];
   turn('drum',[[0,0],[0,.4],[.004,.465],[.015,.49],[.04,.5],[.5,.503],[.96,.5],[.985,.49],[.996,.465],[1,.4],[1,0]],40,28,end(.5,.75),{w:.035,k:3});
   turn('disc',[[0,0],[0,.45],[.1,.488],[.3,.498],[.7,.498],[.9,.488],[1,.45],[1,.25],[1,0]],24,40,(u,v,p)=>[p.y*.8+.5,p.z*.8+.5+p.x*.1],{w:.01,k:1});}
  // ── flags of the workshop floor, 4.83 x 5.4 a tile (middle at the origin, top at y 0): no two slabs level, corners gone, black grit in the joints
- for(const[nm,cuts,sd]of[['a',[[0,0,.55,.42],[.55,0,1,.3],[.55,.3,1,.42],[0,.42,.36,1],[.36,.42,1,.74],[.36,.74,1,1]],3],['b',[[0,0,.4,.6],[.4,0,1,.34],[.4,.34,.72,.6],[.72,.34,1,.6],[0,.6,.62,1],[.62,.6,1,1]],8],['c',[[0,0,.62,.36],[.62,0,1,.52],[0,.36,.3,1],[.3,.36,.62,.7],[.62,.52,1,1],[.3,.7,.62,1]],14]]){
+ // hall_flags_a|b|c: the same stones with a seventh of the corners, for the Guild Hall, where 250 tiles lie (day, 2 Jan)
+ for(const[pre,den,least,pw]of[['room',5,5,.72],['hall',.9,3,.24]])for(const[nm,cuts,sd]of[['a',[[0,0,.55,.42],[.55,0,1,.3],[.55,.3,1,.42],[0,.42,.36,1],[.36,.42,1,.74],[.36,.74,1,1]],3],['b',[[0,0,.4,.6],[.4,0,1,.34],[.4,.34,.72,.6],[.72,.34,1,.6],[0,.6,.62,1],[.62,.6,1,1]],8],['c',[[0,0,.62,.36],[.62,0,1,.52],[0,.36,.3,1],[.3,.36,.62,.7],[.62,.52,1,1],[.3,.7,.62,1]],14]]){
   const W=4.83,L=5.4,f=B('flagstone'),g=B('flagstone');cuts.forEach(([x0,z0,x1,z1],i)=>{const X0=(x0-.5)*W+.035,X1=(x1-.5)*W-.035,Z0=(z0-.5)*L+.035,Z1=(z1-.5)*L-.035,dy=-.012-.03*abs(sin(sd+i*2.3)),tx=.007*sin(sd*2+i*3.1),tz=.007*cos(sd+i*1.7),ro=[.31,.77,.12,.58,.9,.44][i],n=9;
    const top=(x,z)=>{const e=min(x-X0,X1-x,z-Z0,Z1-z),c=min(hypot(x-X0,z-Z0),hypot(X1-x,z-Z0),hypot(x-X0,Z1-z),hypot(X1-x,Z1-z)),ch=.05*max(0,noise(x*1.9+sd,i,z*1.9)-.35)*(1-ss(0,.3,e));return dy+tx*(x-X0)+tz*(z-Z0)+.012*noise(x*1.1,sd+i,z*1.1)-.05*(1-ss(0,.055,e))-.06*(1-ss(.03,.2,c))*abs(sin(sd+i*5))-ch};
-   const nx=max(5,Math.ceil((X1-X0)*5)),nz=max(5,Math.ceil((Z1-Z0)*5)),sp=(t)=>{const q=t*2-1;return .5+.5*Math.sign(q)*abs(q)**.72};
+   const nx=max(least,Math.ceil((X1-X0)*den)),nz=max(least,Math.ceil((Z1-Z0)*den)),sp=(t)=>{const q=t*2-1;return .5+.5*Math.sign(q)*abs(q)**pw};
    f.grid((u,v)=>{const wob=.018,x=lerp(X0,X1,sp(v)),z=lerp(Z0,Z1,sp(u));return[x+wob*noise(z*2,i,sd)*(abs(v-.5)>.45),top(x,z),z+wob*noise(x*2,i+5,sd)*(abs(u-.5)>.45)]},nz,nx,{flip:false,uv:(u,v,p)=>i%2?[p.x/5+ro,p.z/5+ro*2]:[p.z/5+ro,-p.x/5+ro*3],c:(u,v,p,nn)=>{const e=min(p.x-X0,X1-p.x,p.z-Z0,Z1-p.z);return lerp(.5,1,ss(-.01,.16,e))*(.86+.16*sin(sd*3+i*2.2))*(.92+.12*noise(p.x*.8,sd,p.z*.8))}})});
-  g.grid((u,v)=>[(v-.5)*W,-.075,(u-.5)*L],2,2,{uv:(u,v)=>[u*.6+.1*sd,v*.6],c:.42});mk('room_flags_'+nm,.1,[['flags',f,{mat:'Slate',color:'#b9b0a4',shadow:false}],['grit',g,{mat:'Ground',color:'#6b6058',shadow:false}]])}
+  g.grid((u,v)=>[(v-.5)*W,-.075,(u-.5)*L],2,2,{uv:(u,v)=>[u*.6+.1*sd,v*.6],c:.42});mk(pre+'_flags_'+nm,.1,[['flags',f,{mat:'Slate',color:'#b9b0a4',shadow:false}],['grit',g,{mat:'Ground',color:'#6b6058',shadow:false}]])}
  // ── the compass let into the hall floor: 14.4 across, brass strips worn level with the boards. Top at y .05
  { const br=B('room_brass'),R0=6.75;
   br.grid((u,v)=>{const a=v*2*PI,r=lerp(R0+.41,R0+.51,u);return[cos(a)*r,.05,sin(a)*r]},1,72,{uv:(u,v)=>[u*.05+.2,v*14],c:.95});

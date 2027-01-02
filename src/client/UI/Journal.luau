@@ -5,6 +5,7 @@
 -- Now and then there is a line in the margin that neither of the makers wrote. It is never explained.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Mark = require(Shared.GuildMark)
 local ClientState = require("../ClientState")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
@@ -220,7 +221,7 @@ return function(ui, d)
 			text(pageBox, `{w.tier or "A wand"}, {wood.name}{if w.core and w.core ~= "none" then ` and {string.lower(core.name)}` else ""}`, 70, 290, 660, 46, { font = F.italic, size = 30, color = C.inkSoft, scaled = true, min = 20 })
 			Draw.traits(pageBox, w, 76, 350, 420, { n = 3, row = 46 })
 			local y = 504
-			text(pageBox, `Worth about {w.value or "?"}. Made by {w.maker or "us"}.`, 70, y, 660, 44, { font = F.hand, size = 32, color = INK, scaled = true, min = 22 })
+			text(pageBox, `Worth about {w.value or "?"}. {string.upper(string.sub(Mark.of(w), 1, 1))}{string.sub(Mark.of(w), 2)}.`, 70, y, 660, 44, { font = F.hand, size = 32, color = INK, scaled = true, min = 22 })
 			-- how it fights (Shared/WandArts): the core decides, the rune adds a twist
 			local ok, art = pcall(function() return require(Shared.WandArts).of(w) end)
 			y += 54

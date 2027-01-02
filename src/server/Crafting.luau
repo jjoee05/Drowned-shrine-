@@ -15,6 +15,7 @@ local Economy = require("./Economy")
 local InspectStage = require("./InspectStage")
 local Cast = require("./Cast")
 local Patterns = require("./Patterns")
+local Mark = require(Shared.GuildMark)
 local Crafting = {}
 Crafting.made = Signal.new() -- (wand|nil, player, exploded)
 local STEPS = { "carve", "core", "bind", "flick" }
@@ -59,6 +60,11 @@ end
 -- and has two alike for a wedding. Not for the very rare: there is never a second of those. How many in a morning: TWINS
 Crafting.TWIN = 0.7
 Crafting.TWINS = { 0, 1, 2, 3, 3, 4 } -- so many in a morning, by shop: more people come to a big one, and the morning is to stay as long as it was
+local function number(w) -- "No. 14 by Jimponio" (Shared/GuildMark); only for a wand that holds
+	local f = State.data.flags
+	w.no = Mark.next(f, w.maker, State.data.wands)
+	State.patch({ flags = f })
+end
 local twins = { day = 0, n = 0 }
 local function twin(wand, skill: number, made: { [string]: number }) -- made = how well each part of it was done. A wand does not carry that with it: for half a day every twin was a dud of 24 (31 Dec, tools/day_money)
 	local d = State.data
@@ -72,6 +78,7 @@ local function twin(wand, skill: number, made: { [string]: number }) -- made = h
 	w.rarity, w.marks = wand.rarity, {}
 	task.delay(3.5, function() -- when the first has been looked at
 		if State.data.phase ~= "Dawn" and State.data.phase ~= "Day" then return end
+		number(w)
 		Economy.addWand(w)
 		local at = Cast.spot("Bench") + Vector3.new(0, 3.6, 0)
 		Net.all("FX", "sparkle", at, { color = Items.materials[w.core].color })
@@ -131,11 +138,12 @@ local function finish(j)
 		Cast.toast("exploded", { player = names[1] or "Somebody" }, "{player} has made a noise instead of a wand.", "bad", "soot")
 	else
 		if not State.data.flags.firstMade then Cast.flag("firstMade", true) end
+		number(wand)
 		Economy.addWand(wand)
 		twin(wand, WandMath.skill(scores), scores)
 		if wand.grade >= 60 and not State.data.flags.fine then Cast.flag("fine", true) end
 		local L = Economy.day
-		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker } end
+		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker, no = wand.no } end
 		Net.all("FX", if wand.grade >= 78 then "levelup" else "sparkle", at, { color = Items.materials[d.core].color })
 	end
 	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #j.crew > 1, roll = roll, made = j.design })
@@ -306,6 +314,7 @@ function Crafting.assistant(): number
 	for _ = 1, a.n do
 		local sk = a.skill + (Cast.rng() - 0.5) * 0.16
 		local w = WandMath.make({ id = Economy.wandId(), wood = a.wood, core = a.core, rune = runes[math.min(#runes, 1 + math.floor(Cast.rng() * #runes))], pattern = shapes[math.clamp(math.ceil(Cast.rng() * #shapes), 1, #shapes)] or "twig", scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = "the assistant", roll = Cast.rng() })
+		number(w)
 		Economy.addWand(w)
 		made += 1
 	end
