@@ -175,7 +175,7 @@ end
 local function dress()
 	local shop = Cast.shop()
 	for i = 1, 4 do
-		hook("craft", if i == 1 then "Bench" else "Bench" .. i, shop, { action = "Make a wand", object = "Bench" }, function(p)
+		hook("craft", if i == 1 then "Bench" else "Bench" .. i, shop, { action = "Make a wand", object = if D.stage == 2 or D.stage == 1 and Cast.cart == 3 then "In the wagon" elseif D.stage == 1 then "At the cart" else "Bench" }, function(p)
 			if not Crafting.joinAny(p) and not Crafting.busy(p) then
 				InspectStage.want() -- the close-up stages come in while the wand is being chosen
 				Net.fire(p, "Open", "Craft", {})
