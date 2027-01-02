@@ -13,6 +13,11 @@ function L.nightlean(W) -- how one leans, on the very first ride, with the cast 
 	Ui.hint({ action = "Cast", text = "Blast it!" })
 	W.step(1.5)
 end
+function L.nighthaul(W) -- home from the first night: what came along
+	local M = W.require("src/shared/Items").materials
+	W.require("src/client/Missions/_ui").haul({ first = true, good = "New at the bench: troll whisker. 12% more luck in every wand from now on.", list = { { m = M.oak, n = 5 }, { m = M.resin, n = 2 }, { m = M.feather, n = 1 }, { m = M.ash, n = 1 } } })
+	W.step(4)
+end
 function L.nighthint(W) -- the three discs a night points at
 	local Ui = W.require("src/client/Missions/_ui")
 	for i, q in { { "Jump", "Look behind you" }, { "Move", "Up on a stone!" }, { "Dodge", "Get out from under it!" } } do
@@ -310,6 +315,10 @@ for _, k in { "look", "walk" } do L["first_" .. k] = function(W)
 	if k == "walk" then W.require("src/shared/FirstDay").TURN = -1 end
 	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to the light. It's your cart", players = {} }, function() W.step(1.3) end)(W)
 end end
+-- minute fifteen to sixty as somebody new meets it (shots/day/first_hour_sheet.jpg)
+for k, s in { d2dawn = { "Dawn", 2, 1, 8, "Make wands: 0 of 2. Then ring the bell", { cart2 = true } }, d2day = { "Day", 2, 1, 8, "Show Wat your wands. Watch the eyes", { cart2 = true } }, d3dawn = { "Dawn", 3, 1, 42, "Make wands: 0 of 3. Then ring the bell", { cart2 = true, cart3 = true } }, d3day = { "Day", 3, 1, 60, "Rush! Serve them all", { cart2 = true, cart3 = true } }, lane = { "Closing", 3, 2, 107, "Close for the night", {} }, laneday = { "Day", 4, 2, 130, "Show Wat your wands. Watch the eyes", {} }, sign = { "Dawn", 4, 2, 107, "Whose old sign is that, across the lane?", {} }, shop = { "Closing", 5, 3, 144, "Close for the night", {} }, shopdawn = { "Dawn", 6, 3, 144, "Make wands: 0 of 6. Then ring the bell", {} }, shopday = { "Day", 7, 3, 300, "Which wand for Hester?", {} } } do
+	L["hour_" .. k] = hud({ phase = s[1], day = s[2], stage = s[3], chapter = math.min(s[3], 3), coins = s[4], objective = s[5], upgrades = s[6], flags = { missions = { oak = { n = 1, tries = 1 }, bridge = { n = 1, tries = 1 }, wood = { n = 1, tries = 1 } } }, players = {} })
+end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
 L.hudlegend = hud({ phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 10, objective = "Make wands: 0 of 2. Then ring the bell", flags = { missions = { oak = { n = 1, tries = 1 } } } }, function(W) local C = W.require("src/client/DayChapter.luau") C.ask("oak") W.step(4.6) end) -- home from a legend (day)

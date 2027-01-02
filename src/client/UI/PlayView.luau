@@ -18,6 +18,8 @@ local function mouse(t)
 	t = string.gsub(t, "%f[%a]tap%f[%A]", "click")
 	return t
 end
+-- where these games come from: the mark on this wand. Said the first time each of them comes, or a penny under a thimble seems to fall from the sky
+local MARK = { mending = { "mend", "a mending rune" }, needle = { "stitch", "a needle" }, leaf = { "grow", "a leaf" }, clover = { "cups", "a clover" }, grin = { "birds", "a grin" }, moon = { "stars", "a quiet moon" }, crown = { "surge", "a crown" } }
 local TEACH = {
 	tug = { title = "Pull the whisker", icon = "updown", text = "It has taken root. Push the stick up and away to pull. When it goes red, ease off.", touch = "It has taken root. Hold and drag up and away to pull. When it goes red, ease off.", say = "It shivers before it heaves back." },
 	weave = { title = "Weave the hair", icon = "updown", text = "Three strands. Flick the stick towards the one that shines, just as the ring closes on it.", touch = "Three strands. Tap the side that shines, just as the ring closes on it.", say = "Left over, right over. Mostly." },
@@ -31,7 +33,7 @@ local TEACH = {
 	grow = { title = "Leaf: something grows", icon = "circle", text = "The vine follows your wand. Lead it from light to light.", touch = "The vine follows your finger. Lead it from light to light.", say = "It will not turn sharply. Neither would you, if you were a plant." },
 	cups = { title = "Clover: find the penny", icon = "press", text = "Watch which thimble hides the penny. Then point at it and press.", touch = "Watch which thimble hides the penny. Then tap it.", say = "A lucky wand still needs somebody to look." },
 	stars = { title = "Quiet moon: the stars", icon = "press", text = "It lights a few stars, one after another. Press on them in the same order.", touch = "It lights a few stars, one after another. Tap them in the same order.", say = "Say it under your breath." },
-	catch = { title = "Catch the core", icon = "press", text = "It's alive. Move your hand to it and snatch it, then pull it down into the wand.", touch = "It's alive. Tap it to snatch it, then drag down to pull it into the wand.", say = "It runs fastest just before it flares. Pull on if you dare, and let go in time." },
+	catch = { title = "Catch the core", icon = "press", text = "It's alive. Move your hand to the {thing} and snatch it, then pull it down into the wand.", touch = "It's alive. Tap the {thing} to snatch it, then drag down to pull it into the wand.", say = "It runs fastest just before it flares. Pull on if you dare, and let go in time." },
 	carve = { title = "Shape the wood", icon = "updown", text = "The wood turns by itself. Sweep the chisel along it, end to end. One long stroke, one long ribbon.", touch = "The wood turns by itself. Slide your finger along it, end to end. One long stroke, one long ribbon.", say = "You cannot spoil it. Do not hurry it either: let it peel. Every wood has a pace of its own, and something hidden in it that comes up under a warm cloth." },
 	dip = { title = "Dip the handle", icon = "updown", mouse = "Hold the button to dip it, and let go at the shining ring. Then hold again and drag up: make it cling, but don't let it tear.", text = "Stick down to dip it, as far as the shining ring. Then push up and draw it out: hard enough that it clings, not so hard that it tears.", touch = "Hold to dip it, as far as the shining ring. Then slide your finger up to draw it out. Make it cling, but don't let it tear.", say = "Quick at first, softer at the end. That's how it dries like glass." },
 	brand = { title = "Burn the rune", icon = "press", text = "Pump the bellows until the iron is golden. Line it up, press it down, and lift it in time.", touch = "Tap to pump the bellows. Drag the iron over the ring, tap to press it down, tap to lift.", say = "Pale if you lift too soon. Black if you are late." },
@@ -75,7 +77,13 @@ function View.make(id, stage, data, coreColor)
 		if not stage.play(id, kind, g) then return nil end
 		played[kind] = (played[kind] or 0) + 1
 		local T = TEACH[kind]
-		local V = { key = kind, title = if p.lesson and kind == "catch" then "Catch the " .. require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core) else T.title, say = T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
+		if kind == "catch" then -- by its name: nobody new knows the word core
+			T = table.clone(T)
+			local thing = require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core)
+			T.text, T.touch = string.gsub(T.text, "{thing}", thing), string.gsub(T.touch, "{thing}", thing)
+		end
+		local mark = MARK[p.rune or "none"]
+		local V = { key = kind, title = if kind == "catch" then "Catch the " .. require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core) else T.title, say = if mark and mark[1] == kind and played[kind] == 1 and not p.lesson then `There is {mark[2]} on this one. Let's see what that does.` else T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
 		-- one line under the hands: what to do now
 		local touch = Theme.device() == "touch"
 		local line = box(area, p.w / 2, p.h - 38, 1200, 76, { anchor = { 0.5, 0.5 }, z = 20, name = "Prompt" })

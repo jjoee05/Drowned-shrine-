@@ -255,8 +255,68 @@ function Ui.medal(o)
 		gone = true
 		Theme.close(f, "pop", function() f:Destroy() end, true)
 	end
+	Ui.busy = os.clock() + (o.time or 8.5) -- the two cards share a place: what came home waits for how it went
 	task.delay(o.time or 8.5, destroy)
 	return { destroy = destroy, land = 0.5 + #rows * 0.28 }
+end
+-- what came home with you: every thing by itself, counted up, and the first time what it is for.   haul{list = {{id, n}}, first, half}
+-- a log's end, a feather or a drop, in the thing's own colour
+local function lump(parent, m, cx, cy, d)
+	local col = Theme.hex(m.color or "#8a6a48")
+	local function disc(s, c, tr, z) return Theme.box(parent, cx, cy, s, s, { anchor = { 0.5, 0.5 }, color = c, trans = tr, corner = 0.5, z = z }) end
+	if m.kind == "wood" then
+		Theme.stroke(disc(d, Theme.shade(col, 1.15), 0, 7), 7, Theme.shade(col, 0.45), 0)
+		for i = 1, 3 do Theme.stroke(disc(d * (0.9 - i * 0.24), col, 1, 7 + i), 2.5, Theme.shade(col, 0.6), 0.2) end
+	elseif string.find(m.name, "feather") then
+		local f = Theme.box(parent, cx, cy, d, d, { anchor = { 0.5, 0.5 }, rot = 38, z = 7 })
+		f.BackgroundTransparency = 1
+		Theme.box(f, d * 0.5, d * 0.42, d * 0.36, d * 0.92, { anchor = { 0.5, 0.5 }, color = col, corner = 0.5, z = 7 })
+		for i = 1, 4 do Theme.line(f, d * 0.5, d * (0.14 + i * 0.16), d * 0.34, d * (0.05 + i * 0.16), 2.5, Theme.shade(col, 0.62), { round = true, z = 8 }) Theme.line(f, d * 0.5, d * (0.14 + i * 0.16), d * 0.66, d * (0.05 + i * 0.16), 2.5, Theme.shade(col, 0.62), { round = true, z = 8 }) end
+		Theme.line(f, d * 0.5, d * 0.06, d * 0.5, d * 1.08, 4, C.cream, { round = true, z = 9 })
+	else
+		disc(d * 1.25, col, 0.72, 6)
+		disc(d * 0.8, col, 0, 7)
+		Theme.box(parent, cx - d * 0.13, cy - d * 0.15, d * 0.2, d * 0.2, { anchor = { 0.5, 0.5 }, color = C.cream, trans = 0.25, corner = 0.5, z = 8 })
+	end
+end
+local FOR = { wood = "wood for a wand", core = "goes inside it" }
+function Ui.haul(o)
+	local list = o.list or {}
+	local n = math.min(#list, 6)
+	local cell = 176
+	local foot = o.good or if o.first then "It is all in the cart now. Make tomorrow's wands out of it" else nil
+	local w, h = math.max(620, n * cell + 60), if foot then 344 else 272
+	local f = Theme.box(stage(), UDim.new(0.5, 0), UDim.new(0, 118), w, h, { anchor = { 0.5, 0 }, name = "Haul" })
+	f.BackgroundTransparency = 1
+	local pane = Theme.glass(f, 0, 0, w, h, { clear = 0.12 })
+	Theme.text(pane, if o.half then "Brought home: half of it" else "Brought home", 30, 12, w - 60, 58, { font = F.head, size = 46, color = C.honey, align = "c", v = "m", z = 6 })
+	for i = 1, n do
+		local m, k = o.list[i].m, o.list[i].n
+		local x = w / 2 + (i - (n + 1) / 2) * cell
+		lump(pane, m, x, 122, 74)
+		local t = Theme.text(pane, "", x + 22, 138, 72, 48, { font = F.bold, size = 38, color = C.cream, align = "c", v = "m", z = 10, stroke = 3 })
+		Theme.text(pane, m.name, x - cell / 2 + 4, 178, cell - 8, 40, { size = 27, color = C.cream, align = "c", v = "m", scaled = true, min = 19, z = 6 })
+		if FOR[m.kind] then Theme.text(pane, FOR[m.kind], x - cell / 2 + 2, 214, cell - 4, 34, { font = F.italic, size = 22, color = C.mist, align = "c", v = "m", scaled = true, min = 18, z = 6 }) end
+		task.delay(0.3 + i * 0.35, function()
+			for j = 1, k do
+				if not f.Parent then return end
+				t.Text = "x" .. j
+				if j <= 6 then Theme.sound("ui_move", { pitch = 0.85 + 0.07 * j }) end
+				task.wait(0.07)
+			end
+			if t.Parent then Theme.pop(t, 1.35, 0.2) end
+		end)
+	end
+	if foot then Theme.text(pane, foot, 30, 256, w - 60, 72, { font = F.italic, size = 28, color = C.gilt, align = "c", v = "m", scaled = true, min = 20, z = 6 }) end
+	Theme.open(f, "pop", true)
+	local gone = false
+	local function destroy()
+		if gone then return end
+		gone = true
+		Theme.close(f, "pop", function() f:Destroy() end, true)
+	end
+	task.delay(if foot then 8 else 5.5, destroy)
+	return { destroy = destroy }
 end
 Ui.Theme, Ui.stage = Theme, stage
 -- which way a danger outside the view lies: an inked claw at the edge of the page

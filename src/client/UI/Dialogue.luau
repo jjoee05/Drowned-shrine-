@@ -36,17 +36,21 @@ local function finish(all)
 	gone(c, true)
 	if all then UI.sceneEnd() end
 end
--- the strip/sheet shared by both kinds
-local function sheet(d, modal)
-	local w, h = if modal then W else 1080, if modal then H else 132
-	local root = box(canvas, 0, 0, w, h, { name = "Dialogue", z = 80 })
+-- where speech stands: it depends on what else is open, and that may change while somebody is talking (see show)
+local function place(root, modal)
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Position = UDim2.new(0.5, 0, 1, if modal then -44 else -150)
 	if not modal and UI.current == "Reveal" then -- a new wand is up and its label is at the bottom: words go above it
 		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 232 else 150)
 	elseif not modal and UI.current == "Bench" then -- hands are at work, and what they are to do is written at the bottom: whoever talks now is heard from above, under the name of the step
-		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 118 else 108)
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 220, 0, if Theme.device() == "touch" then 118 else 108) -- to the right: the knife stands on the left, and nobody talks over it
 	end
+end
+-- the strip/sheet shared by both kinds
+local function sheet(d, modal)
+	local w, h = if modal then W else 1080, if modal then H else 132
+	local root = box(canvas, 0, 0, w, h, { name = "Dialogue", z = 80 })
+	place(root, modal)
 	local name, col = speaker(d.speaker)
 	local p = Theme.slate(root, 0, 0, w, h, { tone = if d.speaker == "hollow" then "grey" elseif d.speaker == "hushed" then "grey" else "cream", seed = #name + 3, z = 2, mug = false })
 	local left = 44
@@ -90,6 +94,15 @@ local function show(d)
 	local root, p, l, w, h = sheet(d, modal)
 	c.root = root
 	Theme.open(root, "rise", true)
+	if not modal then
+		local was = UI.current
+		task.spawn(function() -- the bench is opened under somebody's words: they move out of the way of the hands
+			while cur == c and root.Parent do
+				if UI.current ~= was then was = UI.current place(root, false) Theme.rehome(root) end
+				task.wait(0.1)
+			end
+		end)
+	end
 	if modal then
 		Theme.sound("paper", { vol = 0.6 })
 		local hint = box(root, w - 66, h - 40, 60, 60, { z = 9 })

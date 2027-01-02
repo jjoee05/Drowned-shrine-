@@ -704,6 +704,12 @@ local function serve(e)
 	s.chosen = chosen
 	if c.forged then Customers.manCame(true) end
 	s.stage = "talking"
+	if e.asked and not c.special and not c.pair and not c.muffled and not c.alarm and not c.quick and not c.collect then -- somebody asked him back there, and he said it: here he says it in other words, not the same ones again
+		for _ = 1, 3 do
+			local other = Util.fill(DayLines.of(rng, "want_" .. tostring(c.want.id), c.want.lines), c.vars or {})
+			if string.sub(c.wantLine, 1, #other) ~= other then c.wantLine = other break end
+		end
+	end
 	if not early then speak(s, c.wantLine, nil, "point") end
 	show(s)
 	firstAsk(s, "tut_make")
