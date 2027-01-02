@@ -35,4 +35,7 @@ ok(lo >= 0.54 and hi <= 1.41, `height {lo} to {hi}`) ok(hi - lo > 0.3, "hardly m
 ok(coals.Transparency > 0.05 and coals.Transparency < 0.6, "the coals go out")
 local was = parts[1].p.Size
 H.step(99, V3(0, 5, 500), true) ok(parts[1].p.Size == was, "moves though nobody is near")
+local moods = fs.readFile("src/shared/Moods.luau")
+ok(string.find(moods, 'if phase == "Hall" then return "Area_hall"', 1, true) ~= nil, "the hall's phase has the hall's light")
+ok(string.find(fs.readFile("src/client/HallView.luau"), "Lighting%.") == nil, "nothing paints over it")
 print(if bad == 0 then `day_hearth: all good, {n} checks, height {math.floor(lo * 100) / 100} to {math.floor(hi * 100) / 100}` else `day_hearth: {bad} FAILED`)

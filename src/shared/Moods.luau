@@ -94,6 +94,7 @@ end
 -- progress 0..1 = how much of the shop day is behind us: the sun crosses as the queue shortens
 function Moods.pick(phase: string, area: string?, progress: number?): (string, Mood)
 	if area and string.sub(area, 1, 5) == "Area_" and Moods.list[area] then return area, Moods.list[area] end
+	if phase == "Hall" then return "Area_hall", Moods.list.Area_hall end -- the Guild Hall is a server of its own: nobody is ever teleported into it, the phase is all there is
 	if phase == "Day" then return "Day", Moods.mix(Moods.list.DayEarly, Moods.list.DayLate, math.clamp(progress or 0, 0, 1)) end
 	local m = Moods.list[phase]
 	if m then return phase, m end
