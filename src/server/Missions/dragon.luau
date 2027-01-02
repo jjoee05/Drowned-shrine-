@@ -874,7 +874,7 @@ local function play(M)
 end
 Kit.Lines.text.dragon = {
 	goals = {
-		sleep = "It's asleep. It won't be for long",
+		sleep = "Walk up to the sleeping dragon",
 		hide = "Stop its fire, or hide from it",
 		air = "Send its fireballs back",
 		climb = "Climb on its back!",
