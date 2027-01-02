@@ -176,7 +176,9 @@ local function step(dt, canvas, view)
 	clock += dt
 	since += dt
 	local d = ClientState.data
-	local g = if d.mission or d.phase == "Title" or d.phase == "Ending" or d.phase == "Demo" then nil else d.guide
+	local me = (d.players or {})[tostring(game:GetService("Players").LocalPlayer.UserId)]
+	local out = me and type(me.where) == "string" and string.sub(me.where, 1, 5) == "Area_" and not string.find(me.where, "^Area_road") -- on a walk (server/Stroll): the bench is a wood away, and no moth flies that far
+	local g = if out or d.mission or d.phase == "Title" or d.phase == "Ending" or d.phase == "Demo" then nil else d.guide
 	if g ~= name then name, since, look, target = g, 0, 0, nil if moth.m then moth.back = 0 end end
 	look -= dt
 	if name and look <= 0 then look, target, exact = 0.7, Guide.where(name), nil local lid = name == "CertSpot" and require("./DayJar").lid() if lid then target, exact = lid, lid end end -- the cart it stands on may have been changed for a better one

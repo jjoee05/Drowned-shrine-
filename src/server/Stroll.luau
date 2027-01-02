@@ -40,7 +40,7 @@ local function others(p) -- is anybody left behind the counter?
 end
 local function where(p) return WM.byId[(Stroll.away[p] or {}).id or ""] end
 -- what lies about on a walk: by the weights of a forage (Balance.forage), seen as what it is
-local LOOK = { ash = "log", oak = "log", birch = "log", yew = "log", stormpine = "log", emberwood = "log", ghostwood = "log", feather = "nest", willow = "reeds", moonwater = "lily_pads", brass = "bucket", rope = "rope_coil", resin = "stump", whisker = "nest", serpent = "nest", unicorn_taken = "nest", dragon_cinder = "nest", dragon_tempest = "nest", dragon_pale = "nest" }
+local LOOK = { ash = "log_real", oak = "log_real", birch = "log_real", yew = "log_real", stormpine = "log_real", emberwood = "log_real", ghostwood = "log_real", feather = "still_feather", willow = "reeds_real", moonwater = "lily_pads", brass = "real_bucket", rope = "real_rope", resin = "stump_real", whisker = "nest", serpent = "nest", unicorn_taken = "nest", dragon_cinder = "nest", dragon_tempest = "nest", dragon_pale = "nest" }
 local function lay(area, map)
 	local f = found[area]
 	if not f or f.day ~= D.day then f = { day = D.day, n = 0 } found[area] = f end
@@ -56,7 +56,7 @@ local function lay(area, map)
 		local m = table.remove(low, (D.day * 7 + k * 5) % #low + 1)
 		local mat = Road.pick(list, D.flags.road, D.stage, ((D.day * 37 + k * 53) % 100) / 100) -- what our road grows turns up more often (Shared/Road)
 		local at = ground(m.Position)
-		local _, a = pcall(Actor.spawn, LOOK[mat] or "bush_a", CFrame.new(at) * CFrame.Angles(0, k * 2.1, 0), { Look = { scale = 0.5 } })
+		local _, a = pcall(Actor.spawn, LOOK[mat] or "branch_real", CFrame.new(at) * CFrame.Angles(0, k * 2.1, 0), { Look = { scale = if mat == "feather" then 0.9 else 0.5 } })
 		local spot = Instance.new("Part")
 		spot.Name, spot.Size, spot.Transparency, spot.Anchored, spot.CanCollide, spot.CanQuery, spot.CanTouch, spot.CastShadow = "Find", V3(0.4, 0.4, 0.4), 1, true, false, false, false, false
 		spot.CFrame = CFrame.new(at + V3(0, 1.6, 0))

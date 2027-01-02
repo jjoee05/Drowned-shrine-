@@ -343,6 +343,7 @@ L.night5ring = nightOne("Cast", "Point at a bell. Ring it", nil, nil, "Ring a be
 L.night5pull = nightOne("Cast", "While it listens: pull a green light out of the water", nil, nil, "Ring a bell, then pull out a scale: 3 left")
 L.night7near = nightOne(nil, nil, nil, nil, "Walk up to the sleeping dragon")
 L.night7fire = nightOne("Cast", "Its chest! Or behind a rock", nil, nil, "Stop its fire, or hide from it")
+L.walkwood = nightOne(nil, nil, nil, nil, "Look about. The signpost takes you home")
 L.night2take = nightOne("Move", "Walk up to the burning heart", nil, nil, "Take its heart")
 L.night2home = nightOne("Look", "They only walk when you look away", nil, nil, "Get the heart home")
 L.night3catch = nightOne("Cast", "Hold: catch it", nil, nil, "Throw back what he throws")
