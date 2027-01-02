@@ -21,7 +21,7 @@ function Goal.next(D: any): any
 	if D.building then return nil end -- paid for, on its way
 	local q = Growth.next(D, Items.stages)
 	if not q then return nil end
-	return { id = "stage", name = if q.n == 2 then "Move to town" else Items.stages[q.n].name, full = Items.stages[q.n].name, say = SAY[q.n], cost = q.cost, found = q.found, afford = q.afford, hint = if q.found then nil else q.say }
+	return { id = "stage", name = if q.n == 2 then "Move to town" else Items.stages[q.n].name, full = Items.stages[q.n].name, say = SAY[q.n], cost = q.cost, found = q.found, afford = q.afford, hint = if q.found then nil else q.say, goal = if q.found then nil else q.room.goal }
 end
 -- the shop is whole, or the next one is far off: is there something in the catalogue we could have tonight? The dearest we can pay for; when everything is ours, the next lantern over the Lane. costs = { [id] = price now }
 function Goal.treat(D: any, costs: (string) -> number): any
@@ -36,6 +36,6 @@ function Goal.treat(D: any, costs: (string) -> number): any
 end
 Goal.spot = {
 	tut_come = "Till", tut_make = "Bench", tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", sold_out_day = "Till", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
-	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
+	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", grow_first = "Bell", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
 }
 return Goal
