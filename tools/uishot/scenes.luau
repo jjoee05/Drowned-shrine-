@@ -459,6 +459,12 @@ L.hallhud = function(W)
 	W.services.Players.GetPlayers = function() return list end
 	hud({ phase = "Hall", stage = 1, day = 0, parties = { { leader = "2", name = "Marlow", members = { "1", "2", "3" } } }, players = crowd, coins = 0 }, function() W.fire("HallMe", { coins = 412 }) W.step(3) end)(W)
 end
+L.casestory = function(W)
+	L.casebest(W)
+	local p = W.panel()
+	p.case({ uid = "1", name = "Jimponio", rank = "Journeyman", best = 1, wand = { id = "w1", name = "The Patient Fern Crook", wood = "willow", core = "feather", grade = 58, tier = "Decent", maker = "Jimponio", no = 14, day = 12, passed = 7, won = 3, owned = { { n = "Jimponio" }, { n = "Marlow", t = 1798900000 }, { n = "Sorrel_the_Unready", t = 1799000000 }, { n = "Ann", t = 1799300000 } } } })
+	W.ev(p.root:FindFirstChild("Story", true), "Activated"):Fire() W.step(0.6)
+end
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

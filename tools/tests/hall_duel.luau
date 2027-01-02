@@ -41,12 +41,12 @@ local function cast(i, at, charge, o)
 	seq += 1
 	local a, b = Players.root(ps[i]).Position + V.new(0, 1.5, 0), Players.root(ps[at]).Position
 	w.send(ps[i], "Cast", { origin = a, dir = (b - a).Unit, charge = charge or 0, seq = seq, beat = 1, perfect = false })
-	w.run(0.12)
+	w.run(0.3)
 	w.send(ps[i], "MissionInput", "hit", { seq = seq, friend = at, at = (o and o.at) or b })
 	w.run(0.02)
 end
 local function hp(i) return if i == 1 then view[3].a.hp else view[3].b.hp end
-cast(1, 2) local one = 100 - hp(2) ok(one > 5 and one < 14, "a light: " .. one)
+cast(1, 2) ok(ps[1]:GetAttribute("Anim") == "cast" and ps[2]:GetAttribute("Anim") == "hurt" and type(ps[2]:GetAttribute("Holding")) == "string", "the others see who casts, who is hit, and with what") local one = 100 - hp(2) ok(one > 5 and one < 14, "a light: " .. one)
 w.send(ps[1], "MissionInput", "hit", { seq = seq, friend = 2, at = Players.root(ps[2]).Position }) w.run(0.05) ok(hp(2) == 100 - one, "the same bolt hits once")
 w.run(0.6) cast(1, 2, 0, { at = Players.root(ps[2]).Position + V.new(0, 30, 0) }) ok(hp(2) == 100 - one, "a claim from nowhere is not believed")
 w.run(0.6) cast(1, 3) ok(ps[3].Parent and Players.info(ps[3]).hp == 100, "a watcher is never hit") cast(3, 1) ok(hp(1) == 100, "and never hits")
@@ -61,6 +61,7 @@ beat(2, 1) ok(view[3].b.wins == 1, "one each")
 w.run(7.2) Players.root(ps[1]).CFrame = Maps.marker("Ring", "Area_hall") + V.new(0, 3, 40) w.run(3)
 ok(view[3].state == "over" and view[3].b.wins == 2 and view[3].why == "out", "out of the ring is a lost round, and that was the last")
 w.run(6) ok(view[3] == false and ps[1]:GetAttribute("Rival") == nil and ps[1]:GetAttribute("SpeedMul") == nil and not Combat.active, "the ring is free")
+ok(ps[1]:GetAttribute("Guard") == nil and ps[2]:GetAttribute("Guard") == nil and ps[1]:GetAttribute("Anim") == "idle" and ps[1]:GetAttribute("Holding") == nil, "nobody goes on standing in guard")
 -- asking
 ok(Duel.ask(ps[3], ps[4]), "asked") w.run(0.2) ok(ask[4] and ask[4].name == "P3", "he is told")
 ok(not Duel.ask(ps[1], ps[4]), "one question at a time")

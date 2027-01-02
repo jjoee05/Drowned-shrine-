@@ -94,6 +94,11 @@ function Room.start()
 	Cases.rank, Board.rank = rankWord, rankWord
 	Board.start(require("./Hall")) -- only now: the hall has started us
 	Duel.may = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] end
+	Duel.won = function(p) -- the one thing a duel leaves behind: a line in the story of the winner's wand
+		local uid = Players.uid(p)
+		local w = Cases.shown(uid)
+		if w then Saves.change(uid, function(s) local x = s.wands and s.wands[w.id] if x then x.won = math.min(9999, (x.won or 0) + 1) end end) end
+	end
 	Duel.start({ map = MAP })
 	People.start({
 		hall = require("./Hall"), duel = Duel, saveOf = Saves.saveOf, shown = Cases.shown,

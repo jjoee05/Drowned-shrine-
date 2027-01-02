@@ -9,6 +9,21 @@ local C, F, box, text, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.hex
 local function long(w) local ok, s = pcall(function() return require(Shared.WandMath).lengthText(w.length) end) return ok and w.length and s or nil end
 return function(top, w, o)
 	o = o or {}
+	if o.story then -- the other side of the page: where it has been
+		text(top, w.name or "A wand", 48, 74, 614, 84, { font = F.title, size = 68, v = "m", scaled = true, min = 40, name = "WandName" })
+		text(top, "Its story so far", 48, 158, 614, 46, { font = F.hand, size = 37, color = C.inkSoft, v = "m" })
+		Theme.rule(top, 48, 218, 614)
+		local l = Mark.story(w)
+		local step = math.min(78, 560 / #l)
+		for i, e in l do
+			local y = 240 + (i - 1) * step
+			if i < #l then box(top, 61, y + 26, 3, step, { color = C.gilt, trans = 0.55 }) end
+			box(top, 54, y + 14, 17, 17, { color = if i == #l then C.honey else C.gilt, corner = 0.5 })
+			text(top, e[1], 92, y, 570, if e[2] then step * 0.55 else step * 0.62, { font = F.head, size = 35, v = "m", scaled = true, min = 23, name = "Story" .. i })
+			if e[2] then text(top, e[2], 92, y + step * 0.53, 570, step * 0.4, { font = F.hand, size = 28, color = C.inkSoft, v = "m", scaled = true, min = 20 }) end
+		end
+		return
+	end
 	text(top, w.name or "A wand", 48, 74, 614, 84, { font = F.title, size = 68, v = "m", scaled = true, min = 40, name = "WandName" })
 	text(top, `{Mark.of(w)}{if o.rank then ", " .. o.rank else ""}`, 48, 158, 614, 46, { font = F.hand, size = 37, color = C.inkSoft, v = "m", scaled = true, min = 26, name = "Maker" })
 	Theme.rule(top, 48, 218, 614)
@@ -39,6 +54,5 @@ return function(top, w, o)
 			Draw.traits(top, w, 48, y + 58, 614, { row = 58, size = 32, n = 3 })
 			y += 58 * 4
 		end
-		if w.marks and #w.marks > 0 and w.history then text(top, w.history, 48, y + 10, 614, 120, { font = F.hand, size = 30, color = C.inkSoft, wrap = true, scaled = true, min = 22 }) end
 	end
 end

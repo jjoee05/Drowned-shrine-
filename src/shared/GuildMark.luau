@@ -21,4 +21,39 @@ function Mark.next(flags: any, maker: string, wands: any?): number
 	by[maker] += 1
 	return by[maker]
 end
+-- ITS STORY: wand.owned = { { n = name, t = unix time he got it } } in order, the maker's shop first; wand.passed = how often it changed hands (the list itself never grows beyond KEEP);
+-- wand.day = the day of the shop it was made on; wand.won = duels won with it on the Proving Floor
+Mark.KEEP = 8
+function Mark.pass(w: any, from: string?, to: string?, now: number)
+	local l = w.owned or {}
+	w.owned = l
+	if #l == 0 and from then l[1] = { n = from } end
+	table.insert(l, { n = to or "somebody", t = math.floor(now) })
+	w.passed = (w.passed or 0) + 1
+	while #l > Mark.KEEP do table.remove(l, 2) end -- the first one stays for ever
+end
+local MONTH = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" }
+local function date(t: number): string
+	local d = os.date("!*t", t) :: any
+	return `{d.day} {MONTH[d.month]} {d.year}`
+end
+local function times(n: number, one: string, many: string): string return if n == 1 then one else `{n} {many}` end
+-- the lines of the card, oldest first: { { head, text? } }
+function Mark.story(w: any): { { string } }
+	local r = {}
+	local by = w and w.maker
+	local known = type(by) == "string" and by ~= "" and by ~= "?"
+	table.insert(r, { if known then `Made by {by}` else "Nobody remembers who made it", (if w.no then `Number {math.floor(w.no)}` else "From before they were counted") .. (if w.day then `, on day {w.day} of the shop` else "") })
+	local l = w.owned or {}
+	local lost = (w.passed or 0) + 1 - #l
+	for i, o in l do
+		if i == 1 then
+			if o.n ~= by then table.insert(r, { `First belonged to {o.n}` }) end
+			if lost > 0 then table.insert(r, { `Then it went through {times(lost, "one more pair of hands", "more pairs of hands")}` }) end
+		else table.insert(r, { `{if i == #l then "Now with" else "Then with"} {o.n}`, if o.t then "since " .. date(o.t) else nil }) end
+	end
+	if #l == 0 then table.insert(r, { "Never left the shop it was made in" }) end
+	if (w.won or 0) > 0 then table.insert(r, { `Won {times(w.won, "a duel", "duels")} on the Proving Floor` }) end
+	return r
+end
 return Mark

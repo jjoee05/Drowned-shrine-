@@ -49,6 +49,7 @@ w.run(1.2)
 act.Trade(ps[1], "seal", { rev = tell["1"].rev }) act.Trade(ps[2], "seal", { rev = tell["2"].rev })
 w.run(8)
 ok(Saves.saveOf("1").coins == 350 and next(Saves.saveOf("1").wands) == nil and Saves.saveOf("2").coins == 250, "a wand for fifty coins: " .. tostring(Saves.saveOf("1").coins))
+do local t for _, q in Saves.saveOf("2").wands do if q.maker == "P1" then t = q end end ok(t and t.owned and t.owned[1].n == "P1" and t.owned[2].n == "P2", "the wand remembers both") end
 ok(wall["1"] and wall["1"].wand == nil, "and the maker's glass is empty")
 ok(S.shop_1.data.coins == 350 and S.shop_2.data.coins == 250 and S.shop_1.lock, "written down")
 -- an order
