@@ -636,7 +636,7 @@ local function dawn()
 	Save.write()
 	if D.day == 1 then
 		State.patch({ tut = "come" })
-		Cast.goal("tut_come", {}, "Walk to your cart")
+		Cast.goal("tut_come", {}, "Walk to the light. It's your cart")
 		local till = Cast.spot("Till").Position
 		local function near(d: number) for _, p in Players.list() do local r = Players.root(p) if r and (r.Position - till).Magnitude < d then return true end end return false end
 		if Cast.has("PipCall") then -- she stands at the corner of the cart, in the lantern's light, and waves us over; she talks when we are there
