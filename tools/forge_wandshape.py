@@ -40,7 +40,7 @@ for f in sorted(glob.glob('build/geo/wand_?.json')+glob.glob('build/geo/wand_[a-
     for a in np.arange(0,180,15): # the side that shows the most of it
         c,s=np.cos(np.radians(a)),np.sin(np.radians(a));y=V[...,0]*s+V[...,1]*c;h=np.histogram2d(((z1-V[...,2])/L*60).ravel(),y.ravel(),bins=[60,np.linspace(-.6,.6,90)])[0];sc=(h>0).sum()
         if best is None or sc>best[0]:best=(sc,a)
-    a=best[1];c,s=np.cos(np.radians(a)),np.sin(np.radians(a));X=(z1-V[...,2])/L*W;Y=-(V[...,0]*s+V[...,1]*c)/L*W;D=V[...,0]*c-V[...,1]*s;H=260
+    a=best[1];c,s=np.cos(np.radians(a)),np.sin(np.radians(a));X=(z1-V[...,2])/L*W;Y=-(V[...,0]*s+V[...,1]*c)/L*W;D=V[...,0]*c-V[...,1]*s;H=400
     zb=np.full((H,W+1),-9.);kb=np.full((H,W+1),-1)
     for i in range(len(V)): # small triangles: plain rasteriser
         x,y,q=X[i],Y[i]+H/2,D[i];x0,x1,y0,y1=int(x.min()),int(np.ceil(x.max())),int(y.min()),int(np.ceil(y.max()));gx,gy=np.meshgrid(np.arange(max(0,x0),min(W,x1)+1),np.arange(max(0,y0),min(H-1,y1)+1))

@@ -32,7 +32,10 @@ Arts.cores = L
 --     reach = studs, then it is gone   fan = { r, cos, push? }: no bolt at all, everybody in front of you
 --     under = true: rolls along the ground, under guards and wards, as far as the first step   root = s the caster stands still   spent = s in which his lights are weaker (x SPENT)
 --     sign = true: three lights on one foe in a row sign him   collect = × what the heavy does to one who has signed
---   ward = { name, text, clause = true: who hits it signs, dust = { k, s }: who hits it is slowed, parry ×, drain ×, soak ×, out = s without fire after it, scream = studs: a parry staggers all of them, clear = studs: a parry sweeps every bolt out of the air,
+--     volley = { n, wide = degrees | cross = studs, apart = studs (they swing out so far, and meet) }: n bolts in one press, each with this dmg   curl = studs/s/s it bends to the left   round = true: no guard stops it   hook = s he lies on the ground; in the ring he is pulled to you
+--   soft = × what its bearer takes
+--   ward = { name, text, change = breath back for each blow it stops, spare = s: once in so long it does not break, ricochet = studs: a parry goes into the one beside him, catch = s longer off his feet, dazzle = s he is lit who hits it,
+--     clause = true: who hits it signs, dust = { k, s }: who hits it is slowed, parry ×, drain ×, soak ×, out = s without fire after it, scream = studs: a parry staggers all of them, clear = studs: a parry sweeps every bolt out of the air,
 --     plant = { r, s, soak ×, cost }: it stands in the ground where you put it, and shields whoever is behind it }
 local K: { [string]: any } = {
 	candle = { stats = { rate = 0.95 }, light = { name = "Drip", text = "Leaves a small flame where it lands.", dmg = 0.93, speed = 1, pool = { r = 3, dps = 4, s = 3 } },
@@ -65,6 +68,21 @@ local K: { [string]: any } = {
 	rolling = { stats = { rate = 0.9 }, light = { name = "Roll", text = "Along the ground, and under any guard.", dmg = 0.9, speed = 0.75, size = 1.3, under = true, poise = 1.4 },
 		heavy = { name = "Flat as a biscuit", text = "Rolls on over all of them.", dmg = 0.85, speed = 0.7, size = 2, under = true, pierce = 6, poise = 3, cost = 0.38 },
 		ward = { name = "A handful of flour", text = "Whoever hits it cannot see where he is going.", drain = 1.1, dust = { 0.45, 2.5 } } },
+	penny = { stats = { rate = 0.95 }, light = { name = "Three for a penny", text = "Three small ones, every time.", dmg = 0.475, speed = 1.1, size = 0.5, volley = { n = 3, wide = 1.7 } },
+		heavy = { name = "All my change", text = "Seven of them, at once, more or less forwards.", dmg = 0.3, speed = 1, size = 0.6, volley = { n = 7, wide = 3.4 } },
+		ward = { name = "Nine thin rings", text = "Every blow it stops gives you a little breath back.", soak = 0.9, change = 0.05 } },
+	twins = { stats = { rate = 0.9 }, light = { name = "Both of them", text = "They leave apart, meet at twenty paces, and part again.", dmg = 0.96, speed = 1.1, size = 0.7, volley = { n = 2, cross = 20, apart = 3.4 } },
+		heavy = { name = "Hand in hand", text = "Two heavies. Stand where they meet.", dmg = 0.86, speed = 1.05, size = 0.8, volley = { n = 2, cross = 20, apart = 3.4 }, poise = 1.5 },
+		ward = { name = "One behind the other", text = "When the first one breaks, there is a second.", spare = 12 } },
+	left = { light = { name = "Round the corner", text = "Everything bends to the left.", dmg = 0.81, speed = 0.95, curl = 26 },
+		heavy = { name = "The long way round", text = "Round trees, round shields, and into his ear.", dmg = 0.7, speed = 0.9, curl = 42, size = 1.2, poise = 1.6, round = true },
+		ward = { name = "Backhand", text = "Caught in time, the blow goes into whoever stands beside him.", ricochet = 20 } },
+	crook = { light = { name = "Peck", text = "As geese do: low, quick, and personal.", dmg = 0.82, speed = 1.15, size = 0.8 },
+		heavy = { name = "Come here, you", text = "Has him by the ankle. He goes down, and comes along.", dmg = 0.76, speed = 1.2, hook = 1.3, poise = 1.5 },
+		ward = { name = "By the scruff", text = "Catch him in time, and he is right in front of you, off his feet.", catch = 0.6 } },
+	lamp = { light = { name = "Taper", text = "Leaves a little light on him. Everybody hits what they can see.", dmg = 0.96, speed = 1.15, size = 0.7, mark = 2.5 },
+		heavy = { name = "Lit from head to foot", text = "All of them near, for a good while.", dmg = 0.98, speed = 1.1, burst = { r = 9, k = 0.45 }, mark = 8 },
+		ward = { name = "Held up in his face", text = "Whoever hits it is lit, and sees spots.", dazzle = 3, drain = 0.9 }, soft = 1.08 },
 }
 Arts.kinds = K
 local RUNE: { [string]: any } = {
@@ -107,9 +125,15 @@ function Arts.of(wand: any): any
 	st.cost = a.heavy.cost or 0.34 -- of the focus bar
 	st.refill, st.drain, st.stun, st.perfectMend, st.beatFocus = rune.refill or 1, (rune.drain or 1) * (ward.drain or 1), rune.stun or 0, rune.perfectMend or 0, (rune.focus or 0) + (a.light.focus or 0)
 	local core = Items.materials[wand and wand.core or "none"]
-	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), ward = ward, kind = if kind then wand.pattern else nil, rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, grade = wand and wand.grade or 30, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
+	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), ward = ward, soft = a.soft or 1, kind = if kind then wand.pattern else nil, rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, grade = wand and wand.grade or 30, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
 	cache[wand or BARE] = out
 	return out
+end
+-- what pulls at a spell in the air: down (lob), to the left (curl), or nil when it flies straight. ring = Arts.RING where spells are slow: the same curve, only slower
+function Arts.bend(how: any, dir: Vector3, ring: number): Vector3?
+	if not how.lob and not how.curl then return nil end
+	local left = Vector3.new(dir.Z, 0, -dir.X)
+	return (Vector3.new(0, -(how.lob or 0), 0) + (if left.Magnitude > 0.01 then left.Unit * (how.curl or 0) else Vector3.new(0, 0, 0))) * (ring * ring)
 end
 -- THE RHYTHM. A light falls in time when the button goes down just as the wand is ready again: from EARLY before to LATE after. Three in time: the third is the big one
 Arts.SPENT = 0.7
