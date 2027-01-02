@@ -61,7 +61,7 @@ return function(ui, job)
 	local medals = {}
 	local walking = Walk.open(ui, root, job, design)
 	for i, id in order do
-		local x = 1352 + (i - 1) * 104 -- to the right of the title. They stood on the left, and there lie Roblox's own three buttons, on a phone and on a computer: nobody has ever seen them (Jamie's pictures, 2 Jan)
+		local x = (if Theme.device() == "touch" then 1500 else 60) + (i - 1) * 104 -- on glass the top left is Roblox's own buttons
 		local m = box(stage, x, 50, 84, 84, { grad = { C.glass, C.glassLow }, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 2.5, strokeColor = C.gilt, z = 5 })
 		local face = box(m, 9, 9, 66, 66, { color = C.gilt, trans = 0.9, corner = 0.5 })
 		stepIcon(face, id, 33, 33, 46, C.honey)

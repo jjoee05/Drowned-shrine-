@@ -142,7 +142,7 @@ do -- PAINT IS PAINT, AND NOTHING IS EVER WHITE (Jamie's phone, 2 Jan: a white s
 	local bare, snow = 0, 0
 	for _, g in ground do if not g.face then bare += 1 end if not is(g.Color, R.Color3.fromRGB(218, 218, 213), earth) then snow += 1 end end
 	check(bare == 10 and snow == 0, `sixty pieces of ground, room for fifty: {bare} have no picture, and {snow} of them are white`)
-	for i = 1, 20 do ground[i].gone() end
+	for i = 1, 20 do ground[i].Parent = nil end
 	for _ = 1, 20 do M5.step(R.Vector3.new(0, 0, 180), 50) end
 	bare = 0
 	for i = 21, 60 do if not ground[i].face then bare += 1 end end

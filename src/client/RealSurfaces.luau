@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Set = require(Shared.MaterialSet)
 local IDS = require(Shared.gen.AssetIds).textures or {}
-local Real = { faces = 0, meshes = 0, sets = 0 }
+local Real = { faces = 0, empty = 0, meshes = 0, sets = 0 }
 local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, Workroom = true, Workcart = true, Stump = true, Workwagon = true, Worklane = true, CraftStage = true, ActorVisuals = true, Actors = true, LaneMirror = true }
 local NEAR, FAR = 62, 78 -- studs: a mesh is dressed inside NEAR and undressed outside FAR
 local FACES, MESHES = 5000, 900 -- never more than this many
@@ -19,6 +19,7 @@ local SMALL_FACE, SMALL_MESH = 1.4, 0.7
 local LIFT = 1.28 -- the pictures average about 0.76
 local seen = setmetatable({}, { __mode = "k" })
 local made, dead = {}, false
+local empty = {} -- sheets whose fine picture came out with nothing in it
 local rush = false
 local function rushing() return rush end
 local fine -- pixels a side for the mesh pictures: full 1024 on a television or computer, 512 on a phone; halves when the device says no
@@ -71,7 +72,8 @@ end
 local function wear(e) -- also under the finer surface near by: should that lose its picture, this is what is left
 	if not e.paint then return end
 	local c, t = e.paint, e.tone
-	e.p.Color = Color3.new(c.R * t[1], c.G * t[2], c.B * t[3])
+	e.shown = Color3.new(c.R * t[1], c.G * t[2], c.B * t[3]) -- before it is put on: where "changed" comes at once, it must know us already, or it goes round for ever
+	e.p.Color = e.shown
 	e.shown = e.p.Color -- read back: the engine keeps whole steps of 1/255, and its message "changed" comes late
 end
 local function repainted(e): boolean -- somebody else gave it a colour
@@ -79,6 +81,24 @@ local function repainted(e): boolean -- somebody else gave it a colour
 	e.paint = e.p.Color
 	e.p:SetAttribute("Paint", e.paint)
 	return true
+end
+-- faces in use. Given back when the thing has left the world, looked up and not only waited for: where `Destroying` does not come for what the server takes away, the next forest found every place taken (characters, 2 Jan; tests away_white)
+local held, heldAt = {}, 1
+local function hold(p, n) table.insert(held, { p = p, n = n }) end
+local function sweep(n)
+	for _ = 1, math.min(n, #held) do
+		if heldAt > #held then heldAt = 1 end
+		local w = held[heldAt]
+		if w.p.Parent and (not w.p.IsDescendantOf or w.p:IsDescendantOf(workspace)) then
+			heldAt += 1
+		else
+			Real.faces -= w.n
+			held[heldAt] = held[#held]
+			held[#held] = nil
+			for _, c in if w.p.GetChildren then w.p:GetChildren() else {} do if c.Name == "Real" then pcall(c.Destroy, c) end end
+			seen[w.p] = nil -- should it come back, it is dressed afresh
+		end
+	end
 end
 -- ── blocks ──
 local SIDES = { { "Top", "X", "Z" }, { "Bottom", "X", "Z" }, { "Front", "X", "Y" }, { "Back", "X", "Y" }, { "Left", "Z", "Y" }, { "Right", "Z", "Y" } }
@@ -118,7 +138,7 @@ local function block(p, row)
 	end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() for _, t in list do t.Transparency = p.Transparency end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function() local on = Set.list[p.Material.Name] == row for _, t in list do t.Parent = if on then p else nil end end)
-	p.Destroying:Connect(function() Real.faces -= #list end)
+	hold(p, #list)
 end
 -- ── wedges: the wild land (world/lib/wild_land) is made of them: every triangle of ground is the flat side of a thin wedge, and until 28 Dec those had no picture at all,
 -- so every forest floor was the plain Roblox material (Jamie: "that ground is still nowhere near enough detail"). Only the side that looks up is dressed. Added by the old PM chat
@@ -154,7 +174,7 @@ local function wedge(p, row)
 		t.Color3 = face()
 	end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() t.Transparency = p.Transparency end)
-	p.Destroying:Connect(function() Real.faces -= 1 end)
+	hold(p, 1)
 end
 -- ── meshes ──
 -- editable images have no mip levels: seen from further off, a fine picture turns to sand and fur (Jamie's phone, 28 Dec). So we keep our own: LEVELS of the same picture, each halved again and again
@@ -185,9 +205,26 @@ local function cutOut(img, mask, more)
 		if not rushing() then task.wait() end
 	end
 end
+-- a phone short of memory can hand us a picture with nothing in it, all white or all black: that is not worn, the plain photograph stays (characters, 2 Jan)
+local function hollow(img)
+	local ok, r = pcall(function()
+		local w, lo, hi = img.Size.X, 255, 0
+		local s = math.min(8, w)
+		for i = 0, 15 do -- sixteen places: the gaps between the needles are black too
+			local b = img:ReadPixelsBuffer(Vector2.new(math.floor((w - s) * (i % 4) / 3), math.floor((w - s) * (i // 4) / 3)), Vector2.new(s, s))
+			for j = 0, s * s * 4 - 4, 4 do
+				local v = buffer.readu8(b, j + 1)
+				lo, hi = math.min(lo, v), math.max(hi, v)
+			end
+		end
+		return lo >= 250 or hi <= 2
+	end)
+	return ok and r
+end
 local function surface(set, level, cap) -- one a set and level, made once. false = being made; nil = cannot be
 	local key0 = set .. (level or 1)
 	if made[key0] ~= nil or dead then return made[key0] end
+	if empty[set] then return nil end
 	made[key0] = false
 	fine = fine or (if phone() then 512 else 1024)
 	local tried = fine
@@ -199,6 +236,11 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 				if IDS[set .. "_" .. k] then
 					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then math.max(32, n / 4) else n) -- a quarter: a sheet of mixed things (surf_bits, the kits) needs its metal to stay inside its own cell
 					table.insert(imgs, img)
+					if k == "c" and hollow(img) then
+						empty[set] = true
+						Real.empty += 1
+						error("empty")
+					end
 					if k == "c" and IDS[set .. "_a"] and not whole then
 						local mask = picture(IDS[set .. "_a"], n)
 						local ok2, e2 = pcall(cutOut, img, mask, if (level or 1) > 1 then 1.7 else 1.15) -- a small picture has only parts of leaves in a dot: they count for more, or the crown would thin out with distance
@@ -222,6 +264,10 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 			Real.sets += 1
 		else
 			for _, i in imgs do i:Destroy() end
+			if empty[set] then
+				made[key0] = nil
+				return
+			end
 			if fine > 256 then -- no memory for that much: smaller, and once more
 				fine = math.min(fine, tried / 2)
 				made[key0] = nil
@@ -309,7 +355,7 @@ local function report() -- how many go without a picture of their own just now: 
 	local n = #waiting
 	if n == toldN or os.clock() - toldAt < 30 then return end
 	toldAt, toldN = os.clock(), n
-	print(`[RealSurfaces] {n} pieces of ground wait for a picture (they wear its colour), {Real.faces} of {FACES} faces and {Real.meshes} of {MESHES} finer surfaces in use{if dead then ", finer surfaces refused here" else ""}`)
+	print(`[RealSurfaces] {n} pieces of ground wait for a picture (they wear its colour), {Real.faces} of {FACES} faces and {Real.meshes} of {MESHES} finer surfaces in use, {Real.empty} came empty{if dead then ", finer surfaces refused here" else ""}`)
 end
 local cursor = 1
 local twoHouses = false
@@ -327,12 +373,13 @@ function Real.left() -- how many things in sight still wait for their picture. 0
 	local n = math.max(0, #queue - head + 1)
 	if dead or Real.meshes >= MESHES or not Real.eye then return n end
 	for _, e in meshes do
-		if not e.sa and e.row and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < math.min(NEAR, reachOf(e)) - 2 then n += 1 end
+		if not e.sa and e.row and not empty[e.row.set] and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < math.min(NEAR, reachOf(e)) - 2 then n += 1 end
 	end
 	return n
 end
 function Real.step(eye, budget) -- a little work a frame
 	Real.eye = eye
+	sweep(if rush then 400 else 40)
 	local from = os.clock()
 	if rush then budget = 1200 end
 	local n = 0
@@ -393,5 +440,6 @@ function Real.start()
 end
 Real.force = surface -- tests
 function Real.fine() return fine end
+function Real.count() return { faces = Real.faces, waiting = #waiting, meshes = Real.meshes, empty = Real.empty } end
 function Real.room(n) FACES = n end -- tests
 return Real
