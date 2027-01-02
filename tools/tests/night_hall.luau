@@ -109,7 +109,7 @@ local M = h.require("src/server/Maps.luau")
 for i, k in { "A", "B" } do
 	local seat_ = M.markerPart("Trade1" .. k, "Area_hall")
 	P.root(ps[i]).CFrame = seat_.CFrame + h.env.Vector3.new(0, 3, 0)
-	seat_:FindFirstChild("Seat").Triggered:Fire(ps[i])
+	seat_:FindFirstChild("Trade").Triggered:Fire(ps[i])
 end
 h.run(1)
 check(TT.seated("501") == 1 and TT.seated("502") == 1, "two sit at one table")
