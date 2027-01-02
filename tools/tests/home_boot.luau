@@ -612,6 +612,8 @@ while S.now() < SECONDS and serious() < 12 do
 			WALK_.n = 2
 			local t, wide = line()
 			need(Str.away[p] ~= nil, `he is at the oak ({WALK_.ok}, {WALK_.why})`)
+			local At = W.require("src/client/Atmosphere")
+			need(At.key == "Area_oak", `and it is lit as the oak is: {At.key}`)
 			need(string.find(t, "the Falling Oak", 1, true) ~= nil and wide > 300, `half a minute later the line still says where he is: "{t}", {wide} wide`)
 			local b = find("Errand")
 			need((b ~= nil) == (DEVICE == "touch"), "a thumb has one button home")
