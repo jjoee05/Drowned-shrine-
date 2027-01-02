@@ -89,6 +89,27 @@ Actor.steer = function(p, dir, v, dt, o)
 	me.vel, me.at = (pos - p.Position) / math.max(dt, 1e-3), os.clock()
 	return pos, real
 end
+local landing: RaycastParams? = nil
+Actor.floor = function(pos: Vector3): number? -- only the forest road is not flat. What is not the ground itself (leaves, stones, a log) is looked through
+	if not Cast.onRoad() or (pos - Cast.spot("Till").Position).Magnitude > 260 then return nil end
+	local params = landing
+	if not params then
+		params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {}
+		landing = params
+	end
+	for _ = 1, 4 do
+		local hit = workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -5, 0), params)
+		if not hit or not hit.Instance then return nil end
+		if hit.Instance.Name == "Ground" then return hit.Position.Y + 0.07 + Cast.crown(pos) end
+		local all = params.FilterDescendantsInstances
+		if #all > 600 then all = {} end
+		table.insert(all, hit.Instance)
+		params.FilterDescendantsInstances = all
+	end
+	return nil
+end
 local function face(e, look: Vector3) -- turns on the spot to look that way
 	local a = e.actor
 	local goal = e.goal
@@ -122,6 +143,7 @@ local function mover(e)
 				local pos, real = FolkWay.step(a.Position, d.Unit, math.min(v, d.Magnitude / dt), dt, around(e), o)
 				e.vel = (pos - a.Position) / math.max(dt, 1e-3)
 				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, real * dt / d.Magnitude), pos.Z)
+				pos = Actor.onGround(pos, a.Position.Y, real * dt)
 				local to = if real > 0.6 then (e.vel * FLAT).Unit else d.Unit
 				if i == #way and d.Magnitude < 2.4 then to = to:Lerp((goal.LookVector * FLAT).Unit, 1 - d.Magnitude / 2.4) end -- the last two steps already turn him to the counter
 				local look = (a.CFrame.LookVector * FLAT):Lerp(to, math.min(1, dt * 6))
