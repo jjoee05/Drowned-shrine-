@@ -108,6 +108,7 @@ local function sm(a, b, x)
 	x = math.clamp((x - a) / (b - a), 0, 1)
 	return x * x * (3 - 2 * x)
 end
+F.BOWS = { bow = true, hatheart = true, salute = true, casepeer = true, sleep = true, sitdoze = true, down = true, hurt = true, puddle = true, sweep = true } -- here the head may go right down
 function F.seat(T, c, dt, speed)
 	local m = c.m
 	local sits = T.sit ~= nil and not T.out and not T.sitK

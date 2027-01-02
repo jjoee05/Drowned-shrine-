@@ -861,6 +861,11 @@ function H.new(persona)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
 		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0) - 0.07 * (T.beat or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		if m.real and not T.noLook and not T.lie and not Folk.BOWS[c.act] then -- a face is not hidden under its own hat brim: from about twenty degrees on, the eyes go down and the head stays
+			local all = ghrx + gcrx + nx
+			if all < -0.26 then nx += -0.26 - 0.15 * (1 - exp((all + 0.26) / 0.15)) - all end
+			nx = min(nx, 0.75)
+		end
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
