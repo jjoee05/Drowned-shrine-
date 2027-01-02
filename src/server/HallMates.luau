@@ -1,7 +1,6 @@
 --!nonstrict
--- THE THREE WHO STAND IN FOR OTHER PLAYERS when Jamie tries the Guild Hall alone (his test mode, 2 Jan 14:10). Owner: nights. They exist only between Mates.start and Mates.stop, and only the tour calls those.
+-- THE THREE WHO STAND IN FOR OTHER PLAYERS when Jamie tries the Guild Hall alone (his test mode, 2 Jan 14:10). Owner: nights. They exist only in the owner's test hall: server/HallTest starts them, nobody else does.
 --   Mates.start()   the hall must be loaded and server/HallRoom started      Mates.stop()
---   Mates.kit(save) → the same copy with things to test with: 500 coins, six wands, a bag of woods and cores, a high rank. Never give it a save that is written anywhere (HallSaves.lend)
 -- Wren sits at the second table and trades: he lays a wand, takes a fair offer, shakes his head at a poor one. Oswin stands in the ring and fights back. Tilda walks the hall, bows back, hangs a wand with a history in
 -- a case, and calls a carriage: whoever asks gets a seat, and sees how far the carriage goes in a test.
 -- How it is done: each is a table that answers to what the server asks of a Player. What the server tells a player (Net.fire) a mate HEARS, and he presses the same buttons anybody has. No rule of the hall is bent for them.
@@ -35,21 +34,6 @@ local function wand(id, wood, core, rune, handle, skill, name, more)
 	return w
 end
 local function day(n) return os.time() - n * 86400 end
-function Mates.kit(s)
-	s.coins = math.max(500, s.coins or 0)
-	s.materials, s.wands, s.flags = s.materials or {}, s.wands or {}, s.flags or {}
-	for id, n in { ash = 12, oak = 12, birch = 8, willow = 6, yew = 5, heartwood = 2, feather = 8, whisker = 3, serpent = 1, resin = 6 } do s.materials[id] = math.max(n, s.materials[id] or 0) end
-	for i, q in { { "ash", "feather", "none", "bare", 0.3, "The Test Twig" }, { "birch", "feather", "spark", "cord", 0.45, "The Plain Birch" }, { "willow", "whisker", "leaf", "cord", 0.6, "The Patient Willow" },
-		{ "oak", "whisker", "clover", "resin", 0.75, "The Stubborn Oak" }, { "yew", "serpent", "needle", "brass", 0.88, "The Cold Yew" }, { "heartwood", "phoenix", "moon", "carved", 0.98, "The Morning Wand" } } do
-		local id = "test" .. i
-		s.wands[id] = wand(id, q[1], q[2], q[3], q[4], q[5], q[6], { maker = "You", no = i })
-	end
-	s.stage = 6 -- everything in the hall is open to a Master, and to nobody less
-	s.flags.sold, s.flags.duels = math.max(200, s.flags.sold or 0), math.max(6, s.flags.duels or 0)
-	s.flags.missions = s.flags.missions or {}
-	for _, id in { "oak", "wood", "bridge", "glade", "church", "cliffs" } do s.flags.missions[id] = s.flags.missions[id] or { n = 1, tries = 1 } end
-	return s
-end
 local WHO = {
 	wren = { id = -901, name = "Wren", coat = 2, rank = 3, stage = 3, day = 31 },
 	oswin = { id = -902, name = "Oswin", coat = 3, rank = 3, stage = 4, day = 44 },

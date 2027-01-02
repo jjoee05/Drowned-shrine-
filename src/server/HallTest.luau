@@ -73,6 +73,7 @@ end
 -- ── the store that forgets ──
 function T.store(Saves)
 	if not T.owner then return end
+	Saves.test = true
 	Saves._store(function(real)
 		local mem = {}
 		local key = "shop_" .. T.owner
@@ -139,8 +140,9 @@ T.ROUND = {
 	{ "Clerk", Vector3.new(-5, 0, 0), "The Clerk. Press Talk: he says something about what you have done." },
 	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, and who needs a hand in his shop. You have a wand for each order in your bag." },
 	{ "Case", Vector3.new(0, 0, 0), "Your own glass case. Look closer, and choose which wand everybody sees." },
-	{ "Table1", Vector3.new(0, 0, -6), "A trading table. Sit down, lay a wand or coins on it, press the seal." },
-	{ "Ring", Vector3.new(0, 0, -7), "The ring. Step in for a friendly duel; nobody loses anything." },
+	{ "Table2", Vector3.new(0, 0, -6), "Wren wants to trade. Sit down opposite: he lays a wand, you lay coins or a wand. He takes a fair price and no other. Then press the seal." },
+	{ "Ring", Vector3.new(0, 0, -7), "Oswin waits in the ring. Step in opposite him for a friendly duel, best of three. Ward, step aside, hit back; nobody loses anything." },
+	{ "View5", Vector3.new(4, 0, 0), "Tilda walks the hall. Say hello to her, bow to her, ask her to duel or trade; her shop is on the Board: ask for a seat, then press Ready." },
 	{ "Hearth", Vector3.new(0, 0, -7), "The fire. Press Light the shields, then stand here for ten seconds and look up." },
 	{ "Carriage", Vector3.new(3.6, 0, 0), "The carriage to a shop. It takes you home to yours, like My game." },
 }
@@ -204,6 +206,10 @@ function T.start(Saves, Room)
 		if T.is(p) then p:SetAttribute("TourOK", true) else p:Kick("This hall is only for trying things out.") end
 	end
 	for _, p in Players.list() do came(p) end
+	task.delay(2, function() -- the three who stand in for other players (nights)
+		local ok, e = pcall(function() require("./HallMates").start() end)
+		if not ok then warn("[HallTest] mates: " .. tostring(e)) end
+	end)
 	Players.joined:Connect(came)
 	Net.on("HallTest", function(p, what)
 		if what == "home" then return T.home(p) end
