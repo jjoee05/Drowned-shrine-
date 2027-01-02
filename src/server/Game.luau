@@ -70,7 +70,7 @@ local function updatePrompts()
 		for i = #list, 1, -1 do
 			local q = list[i]
 			if not q.Parent then table.remove(list, i) continue end
-			local on = OPEN[kind][D.phase] == true and not (first() and (LATER[kind] or kind == "bell" and D.phase == "Dawn"))
+			local on = (OPEN[kind][D.phase] == true and not (kind == "craft" and first()) or kind == "craft" and Crafting.asked) and not (first() and (LATER[kind] or kind == "bell" and D.phase == "Dawn"))
 			if kind == "grow" then -- the next cart, the next shop: bought with one press, as soon as there is the money for it
 				local g = DayGoal.next(D)
 				on = on and g ~= nil and g.found and g.afford and not Economy.pendingStage
@@ -471,16 +471,17 @@ local function planDay(event: string?)
 		 + (if D.flags.word == D.day then 2 else 0) -- wordOut
 		 + (if kind == "rush" or kind == "opening" then 3 elseif kind == "collector" then -1 else 0)
 	local tutorial = D.day == 1
-	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then (if #Players.list() > 2 then 2 else 1) else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
+	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 1 else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
 	if tutorial then
 		local a = CaseGen.new(rng, 1, 1, 1, "ambrose")
 		a.name, a.first, a.special, a.id = "Ambrose Wick", "Ambrose", "ambrose", "ambrose"
 		a.greeting, a.wantLine, a.questions = "Is that a wand stall?", "The worst one, please.", {}
 		a.want = { id = "worst", text = "Your worst wand, please", aff = {}, budgetMul = 1, lines = { "The worst one, please." } }
 		a.budget = 10
-		for _, c in cases do -- people of the first day are happy with anything that works, and do not talk for long
+		for _, c in cases do -- (_ = which one) people of the first day are happy with anything that works, and do not talk for long
 			c.want = { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "I'm not fussy. One that works." } }
 			c.wantLine, c.questions, c.wish = "I'm not fussy. One that works.", {}, nil
+			c.greeting, c.deed = if _ == 1 then "So it's true! Somebody's making wands again." else "Is this the wand stall? I ran.", nil -- the lesson first; who they are comes out another day
 		end
 		table.insert(cases, 1, a)
 	end
@@ -550,17 +551,9 @@ function Game.openingDue(): boolean
 	local f = D.flags
 	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon and not f.endless and (f.opened == nil or f.opened == D.day)
 end
--- wait until there is a wand to sell, and nobody is still at the bench. The clock is only for a player who has walked away
-local function oneWand(max: number)
-	local t = 0
-	while (next(D.wands) == nil and t < max) or (next(Crafting.jobs) and t < max + 60) do t += task.wait(0.25) end
-	if not D.flags.firstMade then Cast.flag("firstMade", true) end
-end
 -- somebody has seen the light, and comes while we are still at it
 local function onHisWay(case, after: number)
 	task.spawn(function()
-		local t = 0
-		while not Crafting.busy() and t < 20 and D.phase == "Dawn" do t += task.wait(0.25) end
 		task.wait(after)
 		if D.phase == "Dawn" and D.day == 1 then Customers.early(case) end
 	end)
@@ -589,7 +582,7 @@ local function dawn()
 	Economy.dayDone = false
 	Economy.bought = {}
 	Game.setPhase("Dawn")
-	State.patch({ flags = D.flags, bought = {}, votes = State.NIL, mission = State.NIL, timer = State.NIL })
+	State.patch({ flags = D.flags, bought = {}, votes = State.NIL, mission = State.NIL, timer = State.NIL, tut = State.NIL })
 	Players.maxHp = 100 + Economy.effect("hp")
 	Players.restoreAll()
 	everyoneHome()
@@ -613,12 +606,18 @@ local function dawn()
 	newOrder()
 	Save.write()
 	if D.day == 1 then
-		Cast.goal("tut_bench", {}, "Make your first wand")
+		State.patch({ tut = "come" })
+		Cast.goal("tut_come", {}, "Walk to your cart")
 		task.spawn(Cast.event, "Dawn") -- he talks, you walk
-		onHisWay((Customers.today or {})[1], 9)
-		oneWand(150)
+		onHisWay((Customers.today or {})[1], 5)
+		local t, till = 0, Cast.spot("Till").Position
+		while t < 40 do -- until somebody stands at his own cart
+			t += task.wait(0.25)
+			local near = false
+			for _, p in Players.list() do local r = Players.root(p) near = near or r ~= nil and (r.Position - till).Magnitude < 11 end
+			if near and t > 6 then break end
+		end
 		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
-		Cast.say("pip", Cast.bark("pip_coming", {}, "Somebody's coming! Look as if you do this every day!"), { mood = "jolly", wait = false })
 		return -- no bell: there is a man on the road already, and he has seen the light
 	end
 	dawnGoal()
@@ -656,20 +655,25 @@ local function day()
 	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
 	local kind = D.dayKind
 	if first() then Cast.goal("tut_look_up", {}, "There's somebody at the edge of your light") else Cast.goal(if kind == "rush" then "day_rush" else "day", {}, "Serve the queue") end
-	if first() then -- two short rounds: make one, sell one, make one, sell one. By then nobody needs telling
+	if first() then -- two short rounds: somebody asks, one is made for him, he buys it; and once more. By then nobody needs telling
+		task.spawn(function() -- the bench is open exactly while somebody is waiting for a wand
+			local was = nil
+			while D.phase == "Day" and first() do
+				if was ~= Crafting.asked then was = Crafting.asked updatePrompts() end
+				task.wait(0.25)
+			end
+		end)
 		local all = Customers.today
+		local second = all[2]
 		Customers.plan({ all[1] })
+		task.spawn(function() -- the second one sets out while the first wand is being made, and waits at the edge of the light
+			while D.tut ~= "asked" and D.phase == "Day" do task.wait(0.25) end
+			task.wait(25)
+			if D.phase == "Day" and D.day == 1 then Customers.early(second) end
+		end)
 		Customers.runDay()
 		table.remove(all, 1)
 		Customers.plan(all)
-		if next(D.wands) == nil then
-			Game.setPhase("Dawn")
-			Cast.goal("tut_more", {}, "Make another. Somebody has seen the light!")
-			onHisWay(all[1], 1)
-			oneWand(150)
-			Game.setPhase("Day")
-			Cast.goal("tut_look_up", {}, "There's somebody at the edge of your light")
-		end
 		Customers.runDay()
 		task.wait(1)
 		return
@@ -731,12 +735,15 @@ local function firstEvening()
 		Cast.say("pip", Cast.bark("pip_pays", { coins = n }, "The Candle pays for a good story. {coins} coins. You're a good story."), { mood = "warm", wait = false })
 	end
 	Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins")
+	State.patch({ tut = "cart" })
 	waitReady("Locking up", function()
 		if not cartDue() then return false end
 		newCart()
+		State.patch({ tut = "spell" })
 		Cast.goal("tut_look", {}, "")
 		task.wait(1.5)
 		require("./DayFirstSpell").run() -- and the road before it is dark
+		State.patch({ tut = "night" })
 		task.wait(1.5)
 		return "go"
 	end, Balance.time.closingMax)
