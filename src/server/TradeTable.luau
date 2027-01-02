@@ -82,6 +82,7 @@ function Table.sit(p: Player, id: any, chair: Vector3?): boolean
 	if #t.seats == 2 then begin(t) else tell(t, true) end
 	return true
 end
+function Table.taken(id: any): boolean return tables[id] ~= nil and #tables[id].seats > 0 end
 function Table.rise(p: Player)
 	local uid = Players.uid(p)
 	local t = at[uid]

@@ -15,6 +15,7 @@ local Cases = require("./WallCases")
 local Board = require("./HallBoard")
 local State = require("./State")
 local Duel = require("./HallDuel")
+local People = require("./HallPeople")
 local MAP = "Area_hall"
 local Room: any = { gone = {} }
 local function desk() local m = script.Parent:FindFirstChild("CommissionDesk") return m and require(m) or nil end
@@ -93,6 +94,24 @@ function Room.start()
 	Board.start(require("./Hall")) -- only now: the hall has started us
 	Duel.may = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] end
 	Duel.start({ map = MAP })
+	People.start({
+		hall = require("./Hall"), duel = Duel, saveOf = Saves.saveOf, shown = Cases.shown,
+		rank = function(uid) return rankOf(uid), rankWord(uid) end,
+		free = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] and not Duel.busy(p) end,
+		sit = function(a, b) -- the first table with nobody at it
+			for i = 1, 3 do
+				if not Table.taken(i) then
+					for k, p in { a, b } do
+						local m = Maps.marker("Trade" .. i .. (if k == 1 then "A" else "B"), MAP)
+						if m then Players.teleport(p, m) end
+						if not Table.sit(p, i, m and m.Position) then Table.rise(a) return false end
+					end
+					return true
+				end
+			end
+			return false
+		end,
+	})
 	local d = desk()
 	if d then
 		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then for uid in new do local p = Players.byUid(uid) if p then seal(p) end end Cases.refresh() hands() end return ok end

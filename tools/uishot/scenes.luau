@@ -440,6 +440,15 @@ L.duelcount = duel({ state = "count", a = A, b = B, round = 2, left = 2.6 })
 L.duelover = duel({ state = "over", a = { uid = "1", name = "Jimponio", hp = 12, wins = 2 }, b = B, round = 3, last = 1, left = 5 })
 L.duelask = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.UI.open("Ask", { title = "Marlow asks you for a duel", text = "A friendly one, best of three. Nobody loses anything.", yes = "Step into the ring", no = "Not now", seconds = 19 }) W.step(3) end
 L.letter = function(W) boot(W, { phase = "Dawn", day = 6, players = two }) W.step(3) W.UI.close() W.step(0.5) W.UI.open("GuildLetter") W.step(1.2) end
+local function person(k) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	W.step(3)
+	local w = W.require("src/shared/WandMath").make({ id = "w1", pattern = "cat", wood = "yew", core = "whisker", rune = "none", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "Marlow", roll = 0.3 })
+	w.no = 31
+	W.UI.open("Person", if k == "new" then { uid = "2", name = "Sorrel_the_Unready", can = { duel = false }, join = "invite" } else { uid = "2", name = "Marlow", rank = 4, rankName = "Master", shop = { stage = 5, day = 31, n = 88 }, wand = w, can = { trade = true, duel = true, join = true }, join = "ask" })
+	W.step(1.2)
+end end
+L.person, L.personnew = person(), person("new")
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

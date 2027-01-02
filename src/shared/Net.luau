@@ -19,6 +19,8 @@ Net.names = {
 	"Teleported", -- (areaKey) client fades back in, sets atmosphere
 	"Loading", -- ({on|need|keys|go, id}) the loading screen: server/LoadGate ↔ client/Loading
 	"Haggle", -- ({offer, patience, beat, max})
+	"Person", -- looking at somebody in the Guild Hall, both ways, see server/HallPeople
+	"Ask", -- a yes-or-no slip, both ways, see server/HallPeople
 	"Duel", -- the Proving Floor, both ways, see server/HallDuel
 	"Board", -- the noticeboard in the Guild Hall, both ways, see server/HallBoard
 	"Case", -- the Wand Wall, both ways, see server/WallCases
