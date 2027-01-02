@@ -513,6 +513,8 @@ function Night.run()
 	task.wait(0.4)
 	local module = mission(if id == "commission" then "forage" else id)
 	local def = { id = id, module = module, area = if id == "forage" or id == "commission" then job.area else (module and module.area or job.area), title = job.title, minutes = Balance.jobs.minutes[id] or (module and module.minutes), want = job.want }
+	local Luck = require(Shared.Luck)
+	local had = Luck.had(D)
 	local r = Night.play(def)
 	if id == "commission" and not r.wiped then
 		local n = 0
@@ -532,6 +534,8 @@ function Night.run()
 	goHome(def)
 	if r.wiped then Cast.toast("wiped", {}, "Tansy found you, rolled you home, and kept half of it for her trouble.", "bad", "skull") end
 	if #r.list > 0 then Cast.toast("haul", { list = table.concat(r.list, ", ") }, "Brought home: {list}", "good", "leaf") end
+	local good = Luck.brought(had, D) -- what it is good for: said, or the whole night was for a list of names
+	if good then task.delay(3, function() Cast.toast("haul_luck", {}, good, "good", "star") end) end
 	if id == "dragon" and module and r.success then Cast.flag("dragonDone", D.day) end
 	Patterns.check()
 	Save.write()

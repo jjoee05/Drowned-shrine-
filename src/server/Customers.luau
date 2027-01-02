@@ -8,6 +8,7 @@ local HttpService = game:GetService("HttpService")
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Prompt = require(Shared.Prompt)
+local FirstPay = require(Shared.FirstPay)
 local Signal = require(Shared.Signal)
 local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
@@ -894,6 +895,35 @@ local function serve(e)
 	Customers.last = outcome
 	return outcome
 end
+-- ── the first money we ever earn: he counts it out on the cloth, and it lies there until one of us takes it (Shared/FirstPay, client/FirstPay). Nobody near: he pushes it into the jar himself ──
+local function firstPay(e, n)
+	local here, other = Maps.markerPart("Stock3", Cast.shop()), Maps.markerPart("Stock4", Cast.shop())
+	Actor.anim(e.actor, "pay")
+	task.wait(PAID)
+	if not here or not other then
+		Net.all("Sound", "coin", e.actor.Position)
+		return
+	end
+	local mid = here.Position:Lerp(other.Position, 0.5)
+	local to = e.actor.Position - mid
+	local at = CFrame.lookAt(mid, mid + Vector3.new(to.X, 0, to.Z))
+	Net.all("FirstPay", { n = n, from = (e.actor.CFrame * CFrame.new(-0.45, 3.35, -1.5)).Position, at = at })
+	task.wait(FirstPay.long(n))
+	local taken = false
+	local spot = Instance.new("Attachment")
+	spot.Name = "FirstPay"
+	spot.Parent = here
+	spot.Position = here.CFrame:PointToObjectSpace(mid + Vector3.new(0, 0.35, 0))
+	Prompt.make(spot, { action = "Take your coins", object = "Yours", dist = 12, name = "TakeCoins" }, function(p)
+		Players.touch(p)
+		taken = true
+	end)
+	Cast.goal("first_coins", {}, "Take your coins")
+	local t = 0
+	while not taken and t < FirstPay.WAIT do t += task.wait(0.1) end
+	spot:Destroy()
+	Net.all("FirstPay", "take")
+end
 -- ── Ambrose, day 1: he wants the worst one ─────────────────────────────────────────────────────────────────
 local function serveAmbrose(e)
 	local c = e.case
@@ -958,6 +988,7 @@ local function serveAmbrose(e)
 		Cast.say("ambrose", Cast.bark("ambrose_pays", {}, "Nine coins. No, ten. Don't argue, I'm haggling."), { mood = "warm" })
 	end
 	local price = 10
+	firstPay(e, price)
 	Economy.removeWand(wand.id)
 	wand.history ..= ". Sold to Ambrose Wick on day 1"
 	Cast.flag("firstWand", wand)
@@ -970,11 +1001,6 @@ local function serveAmbrose(e)
 	Economy.stat(player, "sold", 1)
 	Economy.stat(player, "coins", price)
 	Economy.record({ day = D.day, name = "Ambrose Wick", wand = wand.name, tier = wand.tier, price = price, outcome = "sold", truth = "honest" })
-	Actor.anim(e.actor, "pay")
-	task.wait(PAID)
-	local till = Maps.markerPart("Till", Cast.shop())
-	Net.all("FX", "coin", e.actor.CFrame * CFrame.new(-0.45, 3.35, -1.5), { n = 6, to = till and (till.Position - e.actor.Position).Magnitude < 14 and till.Position or nil })
-	Net.all("Sound", "coin", e.actor.Position)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = "Ambrose Wick" }, "Sold {wand} for {coins}", "good", "coin")
 	Patterns.check()
 	State.patch({ tut = "sold" })

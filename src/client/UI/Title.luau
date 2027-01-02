@@ -82,7 +82,7 @@ return function(ui)
 		local t = ui.data.title or {}
 		local s = t.save
 		local host = t.host == nil or t.host == ui.me
-		local key = table.concat({ tostring(t.host), tostring(t.ready), tostring(s and s.day), tostring(s and s.coins), tostring(confirm), tostring(host) }, "|")
+		local key = table.concat({ tostring(t.host), tostring(t.ready), tostring(s and s.day), tostring(s and s.coins), tostring(confirm), tostring(host), tostring(t.idle) }, "|")
 		if key == sig then return end
 		sig = key
 		Theme.clear(menu)
@@ -93,7 +93,15 @@ return function(ui)
 		elseif not host then
 			local c = Theme.slate(menu, 10, 20, 600, 150, { seed = 6, rot = -0.8 })
 			text(c, (t.hostName or "The shopkeeper") .. " goes first", 20, 14, 560, 60, { font = F.head, size = 42, align = "c", v = "m", scaled = true })
-			text(c, "We open in a moment.", 20, 78, 560, 50, { font = F.hand, size = 32, align = "c", v = "m", color = C.inkSoft })
+			text(c, if t.idle then "...and seems to have wandered off." else "We open in a moment.", 20, 78, 560, 50, { font = F.hand, size = 32, align = "c", v = "m", color = C.inkSoft })
+			if t.idle then
+				p.first = Theme.brassButton(menu, 60, 194, 500, 96, { text = "Open my own shop instead", size = 42, name = "Own", on = function()
+					if p.taken and os.clock() - p.taken < 5 then return end
+					p.taken = os.clock()
+					Theme.sound("bell")
+					ui.send("Begin", { take = true })
+				end })
+			end
 		elseif confirm then
 			local c = Theme.slate(menu, 0, 0, 620, 130, { seed = 7, rot = 0.5, tone = "rose" })
 			text(c, "Start again from the stool?", 20, 12, 580, 54, { font = F.head, size = 42, align = "c", v = "m" })

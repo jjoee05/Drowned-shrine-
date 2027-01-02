@@ -146,7 +146,8 @@ local function stepPin(dt, on, dist, vis, size, scale, canvas)
 	if on then
 		local cam = workspace.CurrentCamera
 		local sp = cam:WorldToScreenPoint(target)
-		local px, py = (sp.X - canvas.AbsolutePosition.X) / scale, (sp.Y - canvas.AbsolutePosition.Y) / scale
+		local corner = canvas.AbsolutePosition -- asked once: each question may make the engine lay out the screen again
+		local px, py = (sp.X - corner.X) / scale, (sp.Y - corner.Y) / scale
 		local cx, cy = size.X / 2, size.Y / 2
 		local inside = sp.Z > 0 and px > size.X * 0.06 and px < size.X * 0.94 and py > size.Y * 0.05 and py < size.Y * 0.95
 		if not inside and dist > 5 then

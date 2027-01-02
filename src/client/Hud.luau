@@ -284,7 +284,7 @@ local function stepTopRight(dt)
 	if g then
 		local full = g.found and coins >= g.cost
 		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
-		local str = if not g.found then `Next: {g.name}` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}  {Maths.thousands(math.min(coins, g.cost))} / {g.cost}`
+		local str = if not g.found then g.name elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
 		if save.label.Text ~= str then save.label.Text = str end
 		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
 		if full ~= save.full then
@@ -800,9 +800,10 @@ local function promptEvents()
 	Controls.deviceChanged:Connect(function() for p in table.clone(tags) do shown(p) end end)
 end
 local function stepTags(dt)
+	if next(tags) == nil then return end -- nothing to press near by: nothing to ask
 	local cam = workspace.CurrentCamera
 	local k = scaler.Scale
-	local size = canvas.AbsoluteSize / k
+	local size, corner = canvas.AbsoluteSize / k, canvas.AbsolutePosition -- asked once, before anything is moved: after a move each question makes the engine lay out the screen again
 	for prompt, t in tags do
 		local at = whereIs(prompt)
 		if not at then
@@ -810,7 +811,7 @@ local function stepTags(dt)
 			continue
 		end
 		local sp = cam:WorldToScreenPoint(at)
-		local px, py = (sp.X - canvas.AbsolutePosition.X) / k, (sp.Y - canvas.AbsolutePosition.Y) / k
+		local px, py = (sp.X - corner.X) / k, (sp.Y - corner.Y) / k
 		if sp.Z < 0 then px, py = size.X / 2, size.Y * 0.7 end
 		local x = math.clamp(px, size.X * 0.16 + t.w / 2, size.X * 0.84 - t.w / 2)
 		local y = math.clamp(py - 58, size.Y * 0.24 + t.h, size.Y * (if small then 0.6 else 0.74))
