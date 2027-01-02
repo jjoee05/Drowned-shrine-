@@ -33,6 +33,14 @@ function View.pick(list, at: Vector3) -- list = { { p, pos } } → the nearest f
 	for i = 1, math.min(MOST, #r) do on[r[i][1]] = true end
 	return on
 end
+function View.mates() -- the three stand-ins of the test hall (server/HallMates): actors, not players, and to be met like players. → { { it, name, where its middle is } }
+	local r, f = {}, workspace:FindFirstChild("Actors")
+	for _, a in f and f:GetChildren() or {} do
+		local n = a:IsA("BasePart") and string.match(a.Name, "^mate_(%a+)$")
+		if n then table.insert(r, { a, string.upper(string.sub(n, 1, 1)) .. string.sub(n, 2), a.CFrame.Position + Vector3.new(0, 3.1, 0) }) end
+	end
+	return r
+end
 function View.names()
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -44,6 +52,7 @@ function View.names()
 		if h and h.DisplayDistanceType ~= Enum.HumanoidDisplayDistanceType.None then h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
 		if p ~= me and r then table.insert(list, { p, r.Position, r }) end
 	end
+	for _, q in View.mates() do table.insert(list, { q[1], q[3], q[1], name = q[2], up = 7 }) end -- an actor stands on its own feet, a player on the middle of himself
 	local on = View.pick(list, cam.CFrame.Position)
 	local Theme, Look = require("./UI/Theme"), require("./UI/RankLook")
 	for _, q in list do
@@ -51,8 +60,8 @@ function View.names()
 		local g = signs[p]
 		if on[p] and (not g or g.Adornee ~= r) then
 			if g then g:Destroy() end
-			g = Theme.new("BillboardGui", { Name = "Who", Size = UDim2.fromScale(4.4, 0.95), StudsOffsetWorldSpace = Vector3.new(0, 3.9, 0), MaxDistance = NEAR + 6, LightInfluence = 0, AlwaysOnTop = false, Adornee = r, Parent = r })
-			Theme.new("TextLabel", { Name = "Nm", Size = UDim2.fromScale(1, 0.62), BackgroundTransparency = 1, TextScaled = true, FontFace = Theme.F.head, TextColor3 = Theme.C.cream, TextStrokeColor3 = Theme.C.shadow, TextStrokeTransparency = 0.35, Text = p.DisplayName, Parent = g })
+			g = Theme.new("BillboardGui", { Name = "Who", Size = UDim2.fromScale(4.4, 0.95), StudsOffsetWorldSpace = Vector3.new(0, q.up or 3.9, 0), MaxDistance = NEAR + 6, LightInfluence = 0, AlwaysOnTop = false, Adornee = r, Parent = r })
+			Theme.new("TextLabel", { Name = "Nm", Size = UDim2.fromScale(1, 0.62), BackgroundTransparency = 1, TextScaled = true, FontFace = Theme.F.head, TextColor3 = Theme.C.cream, TextStrokeColor3 = Theme.C.shadow, TextStrokeTransparency = 0.35, Text = q.name or p.DisplayName, Parent = g })
 			Theme.new("TextLabel", { Name = "Rk", Size = UDim2.fromScale(1, 0.36), Position = UDim2.fromScale(0, 0.64), BackgroundTransparency = 1, TextScaled = true, FontFace = Theme.F.hand, TextColor3 = Theme.C.honey, TextStrokeColor3 = Theme.C.shadow, TextStrokeTransparency = 0.5, Text = "", Parent = g })
 			signs[p] = g
 		end
