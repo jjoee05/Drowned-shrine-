@@ -13,7 +13,8 @@ function Goal.next(D: any): any
 		for _, id in { "cart2", "cart3" } do
 			if not up[id] then
 				local u = Items.upgrade[id]
-				return { id = id, name = SHORT[id], full = u.name, say = SAY[id], cost = u.cost, found = true, afford = coins >= u.cost }
+				local cost = require("./Balance").upgradeCost(u, 0) -- what the till really takes (Economy.buy rounds): one price everywhere
+				return { id = id, name = SHORT[id], full = u.name, say = SAY[id], cost = cost, found = true, afford = coins >= cost }
 			end
 		end
 	end

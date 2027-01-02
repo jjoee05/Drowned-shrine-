@@ -26,7 +26,7 @@ function WM.known(id, d)
 	local stage = d.stage or 1
 	if id == "road" then return "been" end
 	if id == "lane" then return if stage >= 2 then "been" else "heard" end
-	if id == "hall" then return if stage >= 2 or (d.upgrades and (d.upgrades.cart2 or d.upgrades.cart3)) then "been" else "heard" end -- the Guild writes when the first cart is better than a stool
+	if id == "hall" then return if stage >= 2 or (d.flags and d.flags.guildLetter) then "been" else "fog" end -- nobody on the road has heard of a Guild: its letter tells, or the town
 	local log = d.flags and d.flags.missions and d.flags.missions[id]
 	if log and ((log.n or 0) > 0 or (log.tries or 0) > 0) then return "been" end
 	if (Balance.jobs.chapter[id] or 99) <= stage then return "heard" end

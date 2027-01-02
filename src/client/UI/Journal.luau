@@ -25,6 +25,14 @@ local LISTS = {}
 function LISTS.today(D, J)
 	local r = {}
 	local c = D.customer
+	local function now() -- what one opens the book for: what do I do, and what is it all for
+		local okG, g = pcall(function() return require(Shared.DayGoal).next(D) end)
+		local goal = if type(D.objective) == "string" and D.objective ~= "" then D.objective else nil
+		if goal and not string.find(goal, "[%.%?!]$") then goal ..= "." end
+		local save = if okG and g then (if not g.found then nil elseif (D.coins or 0) >= g.cost then `{g.name}: we have the {g.cost} coins for it!` else `Saving for: {g.name}. {D.coins or 0} of {g.cost} coins.`) else nil
+		if goal or save then table.insert(r, { id = "now", title = "What to do now", text = goal or save, doodle = "papers", note = if goal then save else nil }) end
+	end
+	if not c then now() end
 	if c then
 		local want = c.want
 		table.insert(r, { id = "who", title = c.name or "Somebody at the counter", text = if type(want) == "table" then want.text or "" else want or c.wantText or "They have not said what it is for. Ask.", doodle = "talk" })
@@ -41,6 +49,7 @@ function LISTS.today(D, J)
 	local last = D.records and D.records[1]
 	if last then
 		local how = { sold = "bought", refused = "was sent away with nothing", left = "got tired of waiting" }
+		if c then now() end
 		table.insert(r, { id = "last", title = "The last one", text = `{last.name or "Somebody"} {how[last.outcome] or "came in"}{if last.outcome == "sold" then ` {last.wand or "a wand"}` else ""}.`, doodle = "records" })
 	end
 	return r
@@ -68,7 +77,7 @@ function LISTS.faces(D)
 end
 function LISTS.people(D, J)
 	local r = {}
-	for _, e in upTo(J.people, D.chapter or 1) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = "p_" .. e.id }) end
+	for _, e in upTo(J.people, D.chapter or 1) do if e.flag and not (D.flags or {})[e.flag] and (D.stage or 1) < 2 then continue end table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = "p_" .. e.id }) end
 	return r
 end
 function LISTS.places(D, J)
@@ -118,7 +127,7 @@ local HUE = { oak = "#a8703a", wood = "#7f9a4a", bridge = "#b8c48a", glade = "#e
 local function hollows(parent, D, x, y, d, gap)
 	local ok, Seven = pcall(function() return require(Shared.DaySeven) end)
 	local flags = D.flags or {}
-	if not ok or flags.endless or not (flags.seven or #Seven.won(flags) > 0 or flags.seen_hollow_first) then return nil end
+	if not ok or flags.endless or not (flags.seven or flags.seen_hollow_first or (D.stage or 1) >= 2) then return nil end
 	local f = box(parent, x, y, 7 * d + 6 * gap, d, { name = "Seven", z = 5 })
 	for i, id in Seven.ORDER do
 		local laid = flags.seven and flags.seven[id]

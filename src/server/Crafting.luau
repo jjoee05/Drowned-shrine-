@@ -43,7 +43,7 @@ end
 local function begin(j, p, steps)
 	Net.fire(p, "CraftBegin", {
 		jobId = j.id, wood = j.design.wood, core = j.design.core, design = { pattern = j.design.pattern, rune = j.design.rune, handle = j.design.handle, length = j.design.length }, steps = steps,
-		role = if j.coop then ROLES[steps[1]] else nil, coop = j.coop, tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true,
+		role = if j.coop then ROLES[steps[1]] else nil, coop = j.coop, lucky = Luck.of(State.data).tenth or nil, tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true,
 	})
 	if p.SetAttribute and Players.info(p) then p:SetAttribute("Anim", "work") end
 end
@@ -121,7 +121,7 @@ local function finish(j)
 	State.patch({ flags = f })
 	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
 	wand.rarity = r
-	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, new = new }
+	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, left = Luck.of(State.data).left, new = new } -- left = how many more before the next lucky tenth; 0 = the next one is it
 	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
 	wand.marks = Link.merge(j.marks or {})
 	if wand.rune == nil or wand.rune == "none" then -- it came out with no rune: nothing on the label about how the rune was burnt
