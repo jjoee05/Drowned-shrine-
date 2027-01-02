@@ -45,6 +45,7 @@ Net.names = {
 	"Morning", -- ({job}) ask for a morning job; ({job, id, q}) hand it in, q 0..1 (server/Morning)
 	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1
 	"Window", -- a stand of the Great Window, both ways (server/WindowDesk)
+	"HallTest", -- the card of the owner's test hall, both ways (server/HallTest)
 	"GuildLetter", -- () the letter from the Guild has been read (server/GuildLetter)
 	"Commission", -- the Guild's orders, both ways. client → ({look=true} | {order, wand}); server → (Commissions.view + paid | refused), see server/CommissionDesk
 	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
