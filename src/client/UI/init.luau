@@ -249,6 +249,7 @@ function UI.init()
 				if H and H.toast then H.toast({ text = if a == "Map" then "The carriage door takes you home." else "The notebook is at home, on the bench.", tone = "info", icon = "bell" }) end
 				return
 			end
+			if (a == "Journal" or a == "Map") and not cur and not require(game:GetService("ReplicatedStorage").Shared.FirstDay).shows(ClientState.data).book then return end -- the first day: the book comes tomorrow
 			if a == "Pause" then
 				if curName == "Pause" then UI.close("Pause") elseif curName ~= "Bench" and curName ~= "Title" and not UI.sceneUp then UI.open("Pause") end
 			elseif a == "Journal" then

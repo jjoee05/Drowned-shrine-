@@ -32,7 +32,10 @@ local WELL = { "Look! LOOK! It does it every time! I've stopped using matches!",
 local FAIR = { "It works if you ask it twice. So does my husband.", "A bit of a lean to the left. I've started standing on the right.", "It lit the stove! And the tea towel. But it lit the stove!" }
 local BADLY = { "It's never done that in the house.", "It's all right! It's all right. It was an old hat.", "That's the third eyebrow this week." }
 local told = {} -- who has shown off already today
-local function here(person) -- nobody is in two places at once
+local function here(person) -- nobody is in two places at once: not in the street twice, nor strolling by on the day he comes to the counter
+	if State.data.phase == "Day" then
+		for _, c in require("./Customers").today or {} do if type(c.look) == "table" and c.look.person == person then return true end end
+	end
 	for _, a in Actor.folder():GetChildren() do
 		local l = a:GetAttribute("Look")
 		if type(l) == "string" and string.find(l, `"{person}"`, 1, true) then return true end
@@ -47,8 +50,9 @@ local function buyer()
 	return can[math.max(1, math.ceil(rng() * #can))]
 end
 local function someone()
-	for _ = 1, 8 do
-		local r = Regulars.list[math.floor(rng() * #Regulars.list) + 1]
+	local from = math.floor(rng() * #Regulars.list)
+	for i = 1, #Regulars.list do -- everybody is asked, not eight of them
+		local r = Regulars.list[(from + i * 5) % #Regulars.list + 1]
 		if not here(r.id) then return r.id end
 	end
 	return nil

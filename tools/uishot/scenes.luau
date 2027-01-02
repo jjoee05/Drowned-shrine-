@@ -146,7 +146,7 @@ local function hands(step, level, teach) return function(W)
 		end, play = function() return true end, live = function() return true end }
 	boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = level >= 2, cart3 = level >= 3 }, stage = if level > 3 then level - 2 else 1 })
 	if teach == "lesson" then
-		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "none", design = { rune = "none", handle = "cord", length = 11 }, steps = { step }, tutorial = true })
+		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "feather", design = { rune = "none", handle = "cord", length = 11 }, steps = { step }, tutorial = true })
 		return W.step(1.2 + LESSON)
 	end
 	W.fire("CraftBegin", { jobId = "j7", wood = "oak", core = "phoenix", design = { rune = "leaf", handle = "resin", length = 11 }, steps = { step } })

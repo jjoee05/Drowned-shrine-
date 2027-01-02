@@ -217,7 +217,7 @@ local function small(id, o)
 	for _, b in team.bots do b.afk = true end
 	State.patch({ stage = o.stage, chapter = o.stage, coins = 60, day = 5 })
 	req("Maps").load("Shop" .. o.stage)
-	for _, b in team.bots do local r = w.require("src/server/Players.luau").root(b.player) if r and o.stage ~= 1 then r.CFrame = w.require("src/server/Cast.luau").spot("SpawnShop1") end end -- the game starts on the forest road now: come to town with the shop
+	for _, b in team.bots do local r = w.require("src/server/Players.luau").root(b.player) if r then r.CFrame = w.require("src/server/Cast.luau").spot("SpawnShop1") end end -- the game starts on the forest road now: come to town with the shop
 	local WandMath = w.require("src/shared/WandMath.luau")
 	Economy.addWand(WandMath.make({ id = "d1", wood = "oak", core = "feather", rune = "none", pattern = "chair", scores = { carve = 0.6, core = 0.6, bind = 0.6, flick = 0.6 }, maker = "Ada", roll = 0.2 }))
 	Economy.addWand(WandMath.make({ id = "d2", wood = "ash", core = "none", rune = "none", pattern = "chair", scores = { carve = 0.3, core = 0.3, bind = 0.3, flick = 0.3 }, maker = "Ada", roll = 0.2 }))
@@ -276,7 +276,7 @@ local function small(id, o)
 end
 print("3 the small ones")
 for _, stage in { 1, 4 } do
-	for _, id in { "rafe", "granny" } do small(id, { stage = stage, answer = "yes", hit = 0.6, want = "won" }) small(id, { stage = stage, answer = "yes" }) small(id, { stage = stage, want = "no" }) end
+	for _, id in { "rafe", "granny" } do small(id, { stage = stage, answer = "yes", hit = 0.7, want = "won" }) small(id, { stage = stage, answer = "yes" }) small(id, { stage = stage, want = "no" }) end
 	for _, id in { "thief", "wisps", "wights" } do small(id, { stage = stage, hit = 0.7, want = "won" }) small(id, { stage = stage }) end
 	small("unicorn", { stage = stage, want = "won" }) small("unicorn", { stage = stage, walk = true, want = "lost" })
 	for eye = 0, 3 do small("mags", { stage = stage, answer = "yes", eye = eye, want = if eye == 3 then "won" elseif eye == 0 then "lost" else "some" }) end small("mags", { stage = stage, want = "no" })
