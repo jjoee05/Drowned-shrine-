@@ -199,7 +199,7 @@ return function(ui, d)
 					tx = 92
 				end
 				text(row, u.name, tx, 6, 520 - tx + 18, 42, { font = F.head, size = 34, color = INK, v = "m", scaled = true, min = 22, z = 3 })
-				text(row, if tab == "store" then `{Draw.mat(u.mat).desc or ""}` elseif later then `Once {string.gsub(Growth.rooms[u.stage].name, "^The ", "the ")} is open` else u.desc, tx, 48, 556 - tx + 18, 60, { font = F.body, size = 25, color = C.inkSoft, scaled = true, min = 20, z = 3 })
+				text(row, if tab == "store" then `{Draw.mat(u.mat).desc or ""}` elseif later and (D().stage or 1) <= 2 then (if u.stage == 2 then "When we are in town" else "When we have a shop") elseif later then `Once {string.gsub(Growth.rooms[u.stage].name, "^The ", "the ")} is open` else u.desc, tx, 48, 556 - tx + 18, 60, { font = F.body, size = 25, color = C.inkSoft, scaled = true, min = 20, z = 3 })
 				if owned then Theme.waxSeal(row, 672, 57, 72, { color = C.bottle, letter = "✓", seed = any })
 				elseif left <= 0 then text(row, "Sold out", 580, 0, 150, 104, { font = F.hand, size = 30, color = C.inkRed, align = "c", v = "m", z = 3 })
 				elseif not later then

@@ -7,7 +7,8 @@ local function check(ok, msg) if not ok then bad += 1 print("  FAIL " .. msg) en
 -- what we save for
 local function nxt(d) local g = Goal.next(d) return g and g.id .. (if g.found then "" else "?") .. (if g.afford then "!" else "") end
 check(nxt({ stage = 1, coins = 3, upgrades = {}, flags = {} }) == "cart2", "first the market cart")
-check(nxt({ stage = 1, coins = 28, upgrades = { cart2 = true }, flags = {} }) == "cart3!", "then the wagon")
+check(nxt({ stage = 1, coins = 30, upgrades = { cart2 = true }, flags = {} }) == "cart3!", "then the wagon")
+check(nxt({ stage = 1, coins = 29, upgrades = { cart2 = true }, flags = {} }) == "cart3", "not at 29 coins: the till takes 30 (Balance.upgradeCost), so the goal must not say we have it")
 check(nxt({ stage = 1, coins = 0, upgrades = { cart2 = true, cart3 = true }, flags = {} }) == "stage", "then the town")
 check(nxt({ stage = 6, coins = 1e6, upgrades = {}, flags = {} }) == nil, "then nothing")
 for _, st in { 2, 3, 4, 5 } do local g = Goal.next({ stage = st, coins = 1e6, upgrades = {}, flags = {} }) check(g and (g.found or #g.hint > 5), "a next goal at stage " .. st) end
