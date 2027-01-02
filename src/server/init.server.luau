@@ -1,8 +1,8 @@
 --!nocheck
 -- Boot order. Owner: lead.
-local names = { "Faults", "State", "Meshes", "Maps", "InspectStage", "Save", "Players", "LoadGate", "Economy", "Customers", "Crafting", "Morning", "Night", "Game", "Stroll", "StrawMan" }
+local names = { "Faults", "State", "Meshes", "Maps", "InspectStage", "Save", "Players", "LoadGate", "Economy", "Customers", "Crafting", "Morning", "Night", "Game", "Stroll", "Helpers", "StrawMan" }
 if require(game:GetService("ReplicatedStorage").Shared.DemoMode).on then names = { "Faults", "State", "Meshes", "Maps", "InspectStage", "Players", "Economy", "Crafting", "Morning", "Night", "Demo" } end -- the demo: the wand bench and the night jobs are the game's own, its days and its save are not
-if require(game:GetService("ReplicatedStorage").Shared.HallMode).on then names = { "Faults", "State", "Meshes", "Maps", "Players", "LoadGate", "Hall" } end -- the Guild Hall: a server of its own, nobody's shop runs in it (server/Hall)
+if require(game:GetService("ReplicatedStorage").Shared.HallMode).on then names = { "Faults", "State", "Meshes", "Maps", "Players", "LoadGate", "HallSaves", "TradeTable", "WallCases", "Hall" } end -- the Guild Hall: a server of its own, nobody's shop runs in it (server/Hall)
 local mods = {}
 for _, n in names do
 	local s = script:FindFirstChild(n)

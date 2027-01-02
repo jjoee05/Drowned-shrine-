@@ -10,6 +10,9 @@ local Players = require("./Players")
 local Gate = require("./LoadGate")
 local Cast = require("./Cast")
 local Link = require("./Link")
+local Saves = require("./HallSaves")
+local Table = require("./TradeTable")
+local Cases = require("./WallCases")
 local MAP = "Area_hall"
 local Hall = { PARTY = 4, parties = {} :: { [Player]: any } } -- [leader] = party
 local nth = 0
@@ -90,6 +93,22 @@ function Hall.leave(p: Player)
 	say(q.members, `{p.DisplayName} stays here.`)
 	tell()
 end
+-- everybody's own save is open while he is here (server/HallSaves), and given back before he goes: his shop could not open it otherwise
+local function unpack_(p)
+	if not p.Parent or not Players.info(p) then return end
+	if Saves.open(p) then Cases.refresh()
+	elseif p.Parent and not Saves.saveOf(Players.uid(p)) then say({ p }, "Your things are not here yet: you can look about, but not trade.") end
+end
+local function pack(who)
+	local n = 0
+	for _, p in who do
+		Table.rise(p)
+		n += 1
+		task.spawn(function() pcall(Saves.close, p) n -= 1 end)
+	end
+	local t = 0
+	while n > 0 and t < 30 do t += task.wait(0.1) end
+end
 local function drive(q)
 	q.going = true
 	for p in q.asks do unask(q, p) end
@@ -97,6 +116,7 @@ local function drive(q)
 	tell()
 	local who = table.clone(q.members)
 	Gate.cover(`{q.leader.DisplayName}'s shop`, "Mind the step.", who)
+	pack(who)
 	local code = Link.shop(q.leader)
 	local ok, why = false, "no server"
 	if code then ok, why = Link.send(code, who, q.leader) end
@@ -105,6 +125,7 @@ local function drive(q)
 	if not ok then
 		warn("[Hall] the carriage did not leave: " .. tostring(why))
 		Gate.lift(left)
+		for _, p in left do task.spawn(unpack_, p) end
 		if #left > 0 then say(left, "The carriage did not come. Try again in a moment.", "bad") end
 		if Hall.parties[q.leader] == q then disband(q) end
 		return false
@@ -112,6 +133,7 @@ local function drive(q)
 	task.delay(25, function()
 		local r = {}
 		for _, p in left do if p.Parent then table.insert(r, p) end end
+		for _, p in r do task.spawn(unpack_, p) end
 		if #r > 0 then Gate.lift(r) say(r, "The carriage left without you. Call another.", "bad") end
 		if Hall.parties[q.leader] == q then disband(q) end
 	end)
@@ -139,6 +161,9 @@ function Hall.start()
 	end
 	Players.left:Connect(function(p)
 		seat[p] = nil
+		Table.rise(p)
+		Cases.drop(p)
+		task.spawn(Saves.close, p)
 		for _, q in Hall.parties do if q.asks[p] then unask(q, p) end end
 		local q = Hall.party(p)
 		if q and q.going then return end
@@ -150,12 +175,34 @@ function Hall.start()
 		if not map then return warn("[Hall] there is no hall") end
 		local door = Maps.markerPart("Carriage", MAP)
 		if door then Prompt.make(door, { name = "Carriage", action = "The carriage", object = "To a shop", dist = 10 }, Hall.press) end
+		for i = 1, 3 do
+			for _, k in { "A", "B" } do
+				local m = Maps.markerPart("Trade" .. i .. k, MAP)
+				if m then Prompt.make(m, { name = "Seat", action = "Sit down to trade", object = "Trading table", dist = 6 }, function(p)
+					local q = Hall.party(p)
+					if q and q.going then return end
+					if not Saves.saveOf(Players.uid(p)) then return say({ p }, "Your things are not here yet. Try again in a moment.") end
+					if not Table.sit(p, i, m.Position) then say({ p }, "There are two at this table already.") end
+				end) end
+			end
+		end
+		local function marks(name, n) local r = {} for i = 1, n do local m = Maps.markerPart(name .. i, MAP) if m then table.insert(r, m) end end return r end
+		Cases.place(marks("Case", 12), marks("Plinth", 3))
 		Players.world = true
 		task.wait(1)
 		Gate.settle({ MAP })
 		Gate.lift()
 	end)
+	Table.saveOf, Table.write, Table.note = Saves.saveOf, Saves.write, function() Cases.refresh() end
+	Cases.saveOf = Saves.saveOf
+	Cases.keep = function(uid, id) return Saves.change(uid, function(d) d.case = id end) end
+	local function come(p)
+		Cases.take(p)
+		task.spawn(unpack_, p)
+	end
+	for _, p in Players.list() do come(p) end
 	Players.joined:Connect(function(p)
+		come(p)
 		task.spawn(function()
 			local t = 0
 			while p.Parent and not (Players.root(p) and Players.world) and t < 45 do t += task.wait(0.2) end
