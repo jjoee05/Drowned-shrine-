@@ -9,6 +9,15 @@ local Theme = require("./Theme")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local View = {}
 local played = {} -- in this visit
+-- with a mouse there is no stick and no finger: what is said for a finger, in the words of a mouse (it moves the hand just as a finger does)
+local function mouse(t)
+	t = string.gsub(t, "Slide your finger", "Move the mouse")
+	t = string.gsub(t, "slide your finger", "move the mouse")
+	t = string.gsub(t, "your finger", "the mouse")
+	t = string.gsub(t, "%f[%a]Tap%f[%A]", "Click")
+	t = string.gsub(t, "%f[%a]tap%f[%A]", "click")
+	return t
+end
 local TEACH = {
 	tug = { title = "Pull the whisker", icon = "updown", text = "It has taken root. Push the stick up and away to pull. When it goes red, ease off.", touch = "It has taken root. Hold and drag up and away to pull. When it goes red, ease off.", say = "It shivers before it heaves back." },
 	weave = { title = "Weave the hair", icon = "updown", text = "Three strands. Flick the stick towards the one that shines, just as the ring closes on it.", touch = "Three strands. Tap the side that shines, just as the ring closes on it.", say = "Left over, right over. Mostly." },
@@ -24,7 +33,7 @@ local TEACH = {
 	stars = { title = "Quiet moon: the stars", icon = "press", text = "It lights a few stars, one after another. Press on them in the same order.", touch = "It lights a few stars, one after another. Tap them in the same order.", say = "Say it under your breath." },
 	catch = { title = "Catch the core", icon = "press", text = "It's alive. Move your hand to it and snatch it, then pull it down into the wand.", touch = "It's alive. Tap it to snatch it, then drag down to pull it into the wand.", say = "It runs fastest just before it flares. Pull on if you dare, and let go in time." },
 	carve = { title = "Shape the wood", icon = "updown", text = "The wood turns by itself. Sweep the chisel along it, end to end. One long stroke, one long ribbon.", touch = "The wood turns by itself. Slide your finger along it, end to end. One long stroke, one long ribbon.", say = "You cannot spoil it. Do not hurry it either: let it peel. Every wood has a pace of its own, and something hidden in it that comes up under a warm cloth." },
-	dip = { title = "Dip the handle", icon = "updown", text = "Stick down to dip it, as far as the shining ring. Then push up and draw it out: hard enough that it clings, not so hard that it tears.", touch = "Hold to dip it, as far as the shining ring. Then slide your finger up to draw it out. Make it cling, but don't let it tear.", say = "Quick at first, softer at the end. That's how it dries like glass." },
+	dip = { title = "Dip the handle", icon = "updown", mouse = "Hold the button to dip it, and let go at the shining ring. Then hold again and drag up: make it cling, but don't let it tear.", text = "Stick down to dip it, as far as the shining ring. Then push up and draw it out: hard enough that it clings, not so hard that it tears.", touch = "Hold to dip it, as far as the shining ring. Then slide your finger up to draw it out. Make it cling, but don't let it tear.", say = "Quick at first, softer at the end. That's how it dries like glass." },
 	brand = { title = "Burn the rune", icon = "press", text = "Pump the bellows until the iron is golden. Line it up, press it down, and lift it in time.", touch = "Tap to pump the bellows. Drag the iron over the ring, tap to press it down, tap to lift.", say = "Pale if you lift too soon. Black if you are late." },
 	collar = { title = "The silver collar", icon = "press", text = "Move the hammer over each bright swelling and strike. Keep the beat of the hammer and each blow stamps a star.", touch = "Tap each bright swelling to strike it. Keep the beat of the hammer and each blow stamps a star.", say = "Be quick, too: cold silver takes two blows." },
 	silver = { title = "Pour the rune", icon = "trace", text = "Tip the plate with the stick. Run the silver right round the rune and brake for the corners.", touch = "Drag to tip the plate. Run the silver right round the rune and brake for the corners.", say = "Fast on the straights, slow into the corners." },
@@ -66,7 +75,7 @@ function View.make(id, stage, data, coreColor)
 		if not stage.play(id, kind, g) then return nil end
 		played[kind] = (played[kind] or 0) + 1
 		local T = TEACH[kind]
-		local V = { key = kind, title = T.title, say = T.say, teach = { icon = T.icon, text = T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
+		local V = { key = kind, title = T.title, say = T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
 		-- one line under the hands: what to do now
 		local touch = Theme.device() == "touch"
 		local line = box(area, p.w / 2, p.h - 38, 1200, 76, { anchor = { 0.5, 0.5 }, z = 20, name = "Prompt" })
