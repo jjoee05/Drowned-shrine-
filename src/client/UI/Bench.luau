@@ -539,7 +539,7 @@ return function(ui, job)
 						V.event(e)
 					end
 				end
-				if job.coop and #steps < 4 then
+				if job.coop and #steps < 4 and led == 0 and not walking then -- over the long bench nobody is asked to "Brace!" every four seconds in the middle of a game: it covered the work on a phone, gave nothing, and cost nothing but the thread
 					if brace then
 						brace.t -= dt
 						if brace.t <= 0 then brace.miss() end
