@@ -12,13 +12,13 @@ L.LIST = {
 		"I had a feeling. I get them in the knee.", "Then I'll be back. You've not seen the last of this coat.",
 	},
 	sold_out = {
-		"Sold out? On this road? I'll be first in the queue tomorrow, then.", "Not one? Well, good for you. Bad for me. Good for you, though.", "Empty! I've never seen anything so happy to be empty.",
+		"Sold out? On this road? I'll be first in the queue tomorrow, then.", "Not one? Well, good for you. Bad for me. Good for you, though.", "Empty! I've never seen anything so empty look so pleased.",
 		"All gone? I only stopped to do up my boot!", "I'll have to tell them at home that I nearly had one.", "Can I look at where they were?", "Make one more tomorrow. Put my hat on it.",
 		"Serves me right for having breakfast.", "Then I'll go home and look forward to it.", "I heard you were good. I should have heard it faster.",
 	},
 	asks_for = {
 		"May I try that one? {wand}, is it? It's been looking at me.", "That one there. {wand}. I can't stop thinking it knows me.", "Is {wand} spoken for? Only my hand's gone warm.", "Could I hold {wand}? Just to be sure it isn't it.",
-		"What about {wand}? It moved when I came in. A bit.", "I don't like to point. {wand}, though.", "I keep coming back to {wand}. With my eyes. May I use the rest of me?", "Would you mind if I had a go of {wand}?",
+		"What about {wand}? It moved when I looked at it. A bit.", "I don't like to point. {wand}, though.", "I keep coming back to {wand}. With my eyes. May I use the rest of me?", "Would you mind if I had a go of {wand}?",
 	},
 	refused = {
 		"Well! I shall tell my sister.", "No? To ME? I'm in the choir!", "Is it the hat?", "I walked here. I'll walk back. But they'll be angry feet.", "Right. No. That's a whole answer, that is.",
@@ -26,7 +26,7 @@ L.LIST = {
 	},
 	gave_up = {
 		"I've been standing here so long I've forgotten what I'm angry about.", "My feet are cold and I've made friends with a moth. Good DAY.", "I only came for a stick. There's sticks on the way home.",
-		"I've read all your signs. Twice. I didn't care for the second one.", "I came in young.", "If anybody asks, I was very patient, and then I wasn't.", "I'll go and queue somewhere they've noticed.",
+		"I've read your sign. Nine times. I know how it ends.", "I was young when I joined this queue.", "If anybody asks, I was very patient, and then I wasn't.", "I'll go and queue somewhere they've noticed.",
 	},
 	waiting = {
 		"Is it moving? It moved. No, that was somebody leaning.", "I was behind him. I'm still behind him. I've got to know the back of that hat very well.", "Stand in the light, love, there's room.",
@@ -48,7 +48,7 @@ L.LIST = {
 	line_nearly = { "Nearly. You're close, I can feel it in my hat.", "That's its cousin. I want the other one.", "Not quite. Don't go away, though.", "Ooh. Warmer. As they say.", "If that one had a sister.", "It's the right tune. It's the wrong words." },
 	line_here = {
 		"Your friend's seen to me already. I've got it here.", "I've chosen! I did it back there, where it's cold.", "This one. We've had time to get to know each other.", "Don't get up. I know which. I've been carrying it about.",
-		"I've named it already. I hope that's allowed.", "I kept it warm for you to charge me for.", "Look what I found, right in your own shop!", "It picked me while you were busy.",
+		"I've named it already. I hope that's allowed.", "I kept it warm for you to charge me for.", "Look what I found, right under your nose!", "It picked me while you were busy.",
 	},
 	hurry = {
 		"Anything! I'm late!", "Whatever's nearest!", "First one you touch. Go on!", "The left one. No, YOUR left. Any left!", "I've got a goose on the boil!", "Quick, before I think about it!", "If it's got two ends, I'll take it!",

@@ -80,8 +80,8 @@ def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: t
 def cloth(b):
     from folk_lean import u8
     scraps(b);gown(b)
-    from folk_robe import onepiece,blouse
-    onepiece(b);blouse(b)
+    from folk_robe import onepiece,blouse,shirt,office
+    onepiece(b);blouse(b);shirt(b);office(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in [q for q in b.M if q.startswith('scarf')]: soot(b.M[n],.86) # a hand had lain on it: a black stain on every scarf
@@ -373,7 +373,7 @@ def beneath(b): # coats and sleeves came through the cloak or the shawl that lie
     ride(b)
     nk=b.B['Neck'][1]
     du,sh_=b.M.get('dungaree_Linen'),b.M.get('shirt_Linen')
-    if du is not None and sh_ is not None: n_+=cover(b,sh_,du,.12,.045) # and the shirt through the bib
+    if du is not None and sh_ is not None: n_+=cover(b,sh_,du,.12,.13 if 'brace_Linen' in b.M else .045) # and the shirt through the bib
     for t in ('bodice_','blouse_','tunic_','jumper_','suit_','waist_','robe_','costume_','coat_','wool_','shirt_'): # his own shoulder blades looked out through his coat (seen from behind: tools/folk_holes.py)
         for g,top in [q for q in b.M.items() if q[0].startswith(t)]:
             for n,m in b.M.items():
