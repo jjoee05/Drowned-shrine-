@@ -1268,11 +1268,17 @@ return function(C)
 		dim = 0
 		local q0 = if d.short then 8.2 else 0
 		local M0 = CF(lay.moon.Position + UP * 400) * lay.up.Rotation -- a quiet place
-		local floor_, deep = nil, nil
+		local floor_, deep, rims = nil, nil, {}
 		local rings = {}
 		if not d.short then
 			deep = C:part({ Shape = Enum.PartType.Cylinder, Size = V3(1, 1500, 1500), CFrame = M0 * CF(0, -5, 0) * ANG(0, 0, pi / 2), Color = hex("#8fa6d6"), Material = Enum.Material.SmoothPlastic })
 			floor_ = C:part({ Shape = Enum.PartType.Cylinder, Size = V3(0.4, 1500, 1500), CFrame = M0 * CF(0, -0.2, 0) * ANG(0, 0, pi / 2), Color = hex("#dfe8fb"), Material = Enum.Material.Glass, Transparency = 0.35, Reflectance = 0.25 })
+			-- one stands ON THE MOON: the rims of old craters rise out of the still water, near and far (2 Jan: it was a white floor with nothing on it)
+			for _, q in { { -62, -74, 2.6, 20, "a" }, { 74, -112, 3.6, 140, "b" }, { -20, -210, 4.2, 200, "b" }, { -150, -150, 5.4, 75, "b" }, { 170, -240, 7.5, 300, "a" }, { -95, -350, 8, 10, "a" }, { 60, -420, 10, 100, "b" }, { -290, -330, 11, 250, "a" }, { 46, 30, 2.2, 60, "a" }, { -70, 50, 3, 190, "b" } } do
+				local h = T.make("night_crater_" .. q[5], q[3])
+				T.put(h, M0 * CF(q[1], 0, q[2]) * ANG(0, math.rad(q[4]), 0))
+				table.insert(rims, h)
+			end
 		end
 		local function ring(at, r0, r1, time)
 			local r = { at = at, r0 = r0, r1 = r1, t = 0, time = time, p = {} }
@@ -1441,7 +1447,10 @@ return function(C)
 				for i = -2, 2 do C:fx("splash", CF((g0 * CF(i * 3, 0.2, -2)).Position), { size = 4 }) end
 				C:shake(0.5, 0.6)
 				C:rumble(1, 0.7, 0.4)
-				if floor_ then floor_:Destroy() deep:Destroy() floor_ = nil end
+				if floor_ then
+					floor_:Destroy() deep:Destroy() floor_ = nil
+					for _, h in rims do T.free(h) end
+				end
 			end)
 			once("bank", u, 13.5, function() C:sound("slam", nil, { vol = 0.4, pitch = 1.4 }) C:fx("splash", CF(bankAt), { size = 1.5 }) end)
 			once("nose", u, 15, function()
