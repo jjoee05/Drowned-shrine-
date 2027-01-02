@@ -11,7 +11,7 @@ end
 local Play, Walk = load("CraftPlay"), load("CraftWalk")
 local Life = if process.env.LIFE == "0" then nil else load("HandLife") -- LIFE=0: the bare rules, as it was before 30 Dec 22:00
 Bots.Play = Play
-local map = serde.decode("json", fs.readFile("build/maps/Workroom.json"))
+local map = serde.decode("json", fs.readFile("build/maps/" .. (require("@lune/process").env.PLACE or "Workroom") .. ".json"))
 local m = {}
 for _, k in map.markers do m[k.name] = R.CFrame.new(table.unpack(k.cf)) end
 local w = Walk.new(m.Origin, m.WandRest, 4)

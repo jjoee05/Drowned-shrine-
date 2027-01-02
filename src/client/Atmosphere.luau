@@ -88,11 +88,16 @@ local function progress()
 	return if most > 0 then 1 - left / most else 0
 end
 local function refresh(seconds)
-	if stage then return go("CloseUp", Moods.list.CloseUp, 0) end -- a cut, never a fade: the camera is already there
+	if stage and not stage.row.open then return go("CloseUp", Moods.list.CloseUp, 0) end -- a cut, never a fade: the camera is already there
 	local key, m = forced, forced and Moods.list[forced]
 	local d = ClientState.data
 	local place = area or (if d.stage == 1 and (d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" or d.phase == "Night") then "Area_road" else nil) -- stage 1 is lived on the forest road
 	if not key then key, m = Moods.pick(d.phase, place, progress()) end
+	if stage and m then -- at the cart: the very same evening, only the mist thinner by as much as the wood is larger
+		m = table.clone(m)
+		m.density, m.haze = (m.density or 0) * stage.row.air, (m.haze or 0) * stage.row.air
+		return go(key, m, 0)
+	end
 	go(key, if room and string.sub(key, 1, 5) ~= "Area_" then Moods.indoors(m) else m, seconds) -- the key stays the hour's own: whoever listens for it hears nothing new
 end
 
