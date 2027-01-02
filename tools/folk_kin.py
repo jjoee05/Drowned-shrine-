@@ -253,6 +253,7 @@ def swap(who,donor,wide=1,long=1,nose=0,chin=0,keep=(),tash=None,hair=None,brow=
         if c: b.paint(s,c,.9)
     b.save(who)
 def osric(): swap('osric','rafe',1.07,.97,-.01,.0,hair='#5a4030',brow='#4a3426')
+def silas(): swap('silas','hugh',.92,1.07,.022,.006,hair='#4a3a2c',brow='#3c2e22') # the ratcatcher: thin and wary; before, ears like jug handles on a squeezed face
 def percy(): swap('percy','tobias',.97,1.03,.02,.008,tash=True,hair='#6e4a2e',brow='#5a3c26')
 def moll(): swap('moll','fenella',1.12,.96,.012,-.004,hair='#c9ab74',brow='#a08256')
 def collector(): # comes by private coach and wants only what is rare: plum velvet, a top hat, a white pointed beard, a gold eyeglass on a chain
