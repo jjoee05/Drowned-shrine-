@@ -228,6 +228,17 @@ return function(Kit, NAME, STEP)
 	require("./town").real(kit, Kit, { props = true }) -- the carts' brass, tyres, cloth, paper and wax in real materials (surfaces chat)
 	Set.ringWall(kit, O, 0, 0, 112, 112, -10, 60, 20)
 	Set.walk(kit, land, at, 0.1, 0.9, "forest road")
+	-- ───────── the road read as a road (nights, 2 Jan, for the PM: away from the cart it was only dark). Somebody hangs a small lantern at each bend, dimmer than ours, so that you see where people come from and where they go; and the water in the ruts holds the last of the sky ─────────
+	for i, q in { { -66, 1 }, { -36, -1 }, { 40, -1 }, { 69, 1 } } do
+		local x, z = along(q[1], 5.6 * q[2])
+		local tx, tz = along(q[1], 0)
+		Set.lanternPole(kit, land.at(x, z, math.deg(math.atan2(tx - x, tz - z)) - 90), { h = 7, brightness = if i == 2 or i == 3 then 1.7 else 1.9, range = 25, color = "#ffae62" })
+	end
+	for _, p in kit.model:GetDescendants() do
+		if p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "^floor_road.*__Puddle$") then
+			p.Material, p.Color, p.Transparency, p.Reflectance = Kit.roblox.Enum.Material.SmoothPlastic, Kit.hex("#2b3246"), 0.12, 0.2
+		end
+	end
 	Shop.finish(kit, { Fabric = "jute", Wood = "beam" }) -- ropes and wedges
 	return Set.finish(kit, NAME)
 end
