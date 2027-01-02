@@ -7,6 +7,21 @@ function L.medal(W) -- the card at the end of a night. Owner: nights
 		{ text = "Stopped its fire, or went through it", k = 1, n = "3" }, { text = "Fireballs sent back", k = 0.33, n = "1 of 3" }, { text = "In time with its heart", k = 0.62, n = "best run 8" }, { text = "Never thrown", k = 0.67, n = "thrown 1" } } })
 	W.step(3)
 end
+function L.nightlean(W) -- how one leans, on the very first ride, with the cast hint under it. Owner: nights
+	local Ui = W.require("src/client/Missions/_ui")
+	Ui.lean().at(-0.7)
+	Ui.hint({ action = "Cast", text = "Blast it!" })
+	W.step(1.5)
+end
+function L.nighthint(W) -- the three discs a night points at
+	local Ui = W.require("src/client/Missions/_ui")
+	for i, q in { { "Jump", "Look behind you" }, { "Move", "Up on a stone!" }, { "Dodge", "Get out from under it!" } } do
+		Ui.hint({ action = q[1], text = q[2] })
+		local g = W.playerGui:FindFirstChild("MissionGui")
+		for _, c in g:GetDescendants() do if c.Name == "Instrument" and not c:GetAttribute("Put") then c:SetAttribute("Put", true) c.Position -= W.env.UDim2.fromOffset(0, (i - 1) * 90) end end
+	end
+	W.step(1.5)
+end
 function L.medalgold(W)
 	W.require("src/client/Missions/_ui").medal({ grade = "gold", prize = { name = "Yew", n = 2 }, red = true, rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
 	W.step(3)
