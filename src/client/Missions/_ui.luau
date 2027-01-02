@@ -37,6 +37,28 @@ local function holder(w, h, up, style)
 		Theme.close(f, style or "rise", function() f:Destroy() end, true)
 	end
 end
+-- a ring in the world round the thing that is meant, the same as on the bench (client/UI/Lesson) → { at(position | nil), destroy }
+function Ui.mark(size)
+	local part, mark = Instance.new("Part"), Instance.new("BillboardGui")
+	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency, part.Size = "Mark", true, false, false, false, 1, Vector3.new(0.1, 0.1, 0.1)
+	mark.Name, mark.LightInfluence, mark.AlwaysOnTop, mark.MaxDistance, mark.Size, mark.Enabled = "Mark", 0, true, 160, UDim2.new(size or 1.7, 16, size or 1.7, 16), false
+	local hoop, edge, round = Instance.new("Frame"), Instance.new("UIStroke"), Instance.new("UICorner")
+	hoop.AnchorPoint, hoop.Position, hoop.Size, hoop.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.8), 1
+	edge.Color, edge.Thickness, round.CornerRadius = Color3.fromHex("#ffe2a8"), 3.5, UDim.new(0.5, 0)
+	edge.Parent, round.Parent, hoop.Parent = hoop, hoop, mark
+	mark.Parent, part.Parent = part, workspace
+	return {
+		at = function(pos)
+			mark.Enabled = pos ~= nil
+			if not pos then return end
+			part.CFrame = CFrame.new(pos)
+			local t = os.clock() * 4.2
+			local k = 0.72 + 0.16 * math.sin(t)
+			hoop.Size, edge.Transparency = UDim2.fromScale(k, k), 0.1 + 0.3 * (0.5 + 0.5 * math.sin(t))
+		end,
+		destroy = function() part:Destroy() end,
+	}
+end
 -- the button that is meant, as it looks on the thing in your hands. A phone had none at all (2 Jan): "Behind you" and no word of which button. Now it is the same disc, the same colour and the same word as under the thumb
 local function button(wood, action, x, y)
 	local dev = Theme.device()
