@@ -344,12 +344,28 @@ if process.env.TEST then
 			for _, x in S.workspace.Actors:GetChildren() do if x.Name == "mate_oswin" then o = x end end
 			if r and o then root.CFrame = r.CFrame W.require("src/client/Camera").face(o.Position + R.Vector3.new(0, 2.6, 0) - (r.Position + R.Vector3.new(0, 1.6, 0))) end
 		end
-		local function hold(k, secs) return function() for _ = 1, 1 do aim() W.key(k) local t = 0 while t < secs do S.run(0.05) sync() W.step(0.05, 1 / 60) post() aim() for kk, v in first.player:GetAttributes() do if lp:GetAttribute(kk) ~= v then lp:SetAttribute(kk, v) end end t += 0.05 end W.key(k, false) end end end
+		local DISC = { ButtonR2 = "Cast", ButtonL2 = "Ward", ButtonB = "Dodge" }
+		local function hold(k, secs) return function()
+			aim()
+			local finger
+			if DEVICE == "touch" then -- a thumb on the disc itself
+				local d
+				for _, g in W.playerGui._ch do d = d or g:FindFirstChild(DISC[k], true) end
+				if not d or not d.Visible then table.insert(W.errors, "no disc " .. DISC[k]) return end
+				local a, z = d.AbsolutePosition, d.AbsoluteSize
+				finger = { UserInputType = R.Enum.UserInputType.Touch, KeyCode = {}, Position = R.Vector3.new(a.X + z.X / 2, a.Y + z.Y / 2, 0), Delta = R.Vector3.new() }
+				sv.UserInputService.InputBegan:Fire(finger, false)
+			else W.key(k) end
+			local t = 0
+			while t < secs do S.run(0.05) sync() W.step(0.05, 1 / 60) post() aim() for kk, v in first.player:GetAttributes() do if lp:GetAttribute(kk) ~= v then lp:SetAttribute(kk, v) end end t += 0.05 end
+			if finger then sv.UserInputService.InputEnded:Fire(finger, false) else W.key(k, false) end
+		end end
 		local function taps(n) return function() for _ = 1, n do hold("ButtonR2", 0.05)() for _ = 1, 9 do S.run(0.05) sync() W.step(0.05, 1 / 60) post() aim() end end end end
 		WALK = { { "in", function() end, 20 } }
 		for i = 1, 5 do table.insert(WALK, { "n" .. i, card("next"), 4 }) end
 		table.insert(WALK, { "step", use("A friendly duel"), 24 })
-		for i = 1, 3 do
+		if process.env.FIGHT == "ward" then for i = 1, 4 do table.insert(WALK, { "holdward" .. i, hold("ButtonL2", 3), 1 }) end end
+		for i = 1, if process.env.FIGHT == "ward" then 0 else 3 do
 			table.insert(WALK, { "light" .. i, taps(6), 1 })
 			table.insert(WALK, { "heavy" .. i, hold("ButtonR2", 1.25), 1 })
 			table.insert(WALK, { "ward" .. i, hold("ButtonL2", 1.2), 1 })

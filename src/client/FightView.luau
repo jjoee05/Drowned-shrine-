@@ -53,9 +53,9 @@ local LESSONS = {
 	{ id = "heavy", first = true, action = "Cast", text = "Hold, then let go: a big one.", touch = "Hold Cast, then let go: a big one.", secs = 14 },
 	{ id = "ward", first = true, action = "Ward", text = "Hold it up when something comes at you.", touch = "Hold Ward when something comes at you.", secs = 14 },
 	{ id = "step", first = true, action = "Dodge", text = "Step aside. Pale blue cannot be blocked.", touch = "Tap Dodge to step aside. Pale blue cannot be blocked.", secs = 12 },
-	{ id = "beat", action = "Cast", text = "Tap as the ring closes. The third in time is the big one.", secs = 11 },
-	{ id = "perfect", action = "Cast", text = "Hold. Let go in the white flash.", secs = 12 },
-	{ id = "parry", action = "Ward", text = "Raise it as the glint turns white, and it goes back at them.", secs = 12 },
+	{ id = "beat", action = "Cast", text = "Tap as the ring closes. The third in time is the big one.", touch = "Tap Cast as the ring closes, three times.", secs = 11 },
+	{ id = "perfect", action = "Cast", text = "Hold. Let go in the white flash.", touch = "Hold Cast. Let go in the white flash.", secs = 12 },
+	{ id = "parry", action = "Ward", text = "Raise it as the glint turns white, and it goes back at them.", touch = "Raise Ward as the glint turns white.", secs = 12 },
 }
 local FIRST = { { id = "first", action = "Cast", text = "Look at a lantern, and press.", touch = "Look at a lantern, then tap Cast.", secs = 40 } } -- the first spell of all: four lanterns, nobody to fight
 local function due(l): boolean -- is it time for this one? He who has been out there for days is not told how one shoots
