@@ -36,5 +36,15 @@ for _, q in { { "cart2", {} }, { "cart3", { cart2 = true } } } do
 	ok(g and g.id == q[1] and g.cost == takes, `{q[1]}: the goal says {g and g.cost}, the till takes {takes}`)
 	ok(g and not g.afford and Goal.next({ stage = 1, coins = takes, upgrades = q[2], flags = {} }).afford and not Goal.next({ stage = 1, coins = takes - 1, upgrades = q[2], flags = {} }).afford, q[1] .. ": enough is enough")
 end
+-- after a move the next thing is saved for again; while it is being built nothing is
+local town = { stage = 2, coins = 500, upgrades = { cart2 = true, cart3 = true }, flags = {}, building = 3 }
+ok(Goal.next(town) == nil, "the next shop is ordered: nothing to save for")
+town.building = 2
+ok(Goal.next(town) ~= nil, "we are in town, the building is done, and nothing says what the money is for")
+local Cert = require("../../src/shared/Story/Certificate")
+local function rngOf(i) local x = i * 7919 return function() x = (x * 16807) % 2147483647 return x / 2147483647 end end
+local function there(stats) for i = 1, 60 do for _, a in Cert.pickAwards(rngOf(i), stats, 4) do if a.id == "there" then return true end end end return false end
+ok(not there({ Jo = { idle = 5 } }), "alone, and told that somebody had to be there")
+ok(there({ Jo = { idle = 5 }, Dudley = { idle = 9 } }), "two of them: the joke is allowed")
 print(if bad == 0 then `hands_first: all good, {n} checks` else `hands_first: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)
