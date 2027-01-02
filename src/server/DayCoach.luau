@@ -13,7 +13,7 @@ local n = 0
 local function now() return workspace:GetServerTimeNow() end
 function Coach.points(): { Vector3 }?
 	local s = State.data.stage
-	if s == 2 then return { Vector3.new(-100, 0, -18), Vector3.new(-55, 0, -18.5), Vector3.new(-20, 0, -19), Vector3.new(20, 0, -19.5), Vector3.new(60, 0, -19.5), Vector3.new(110, 0, -19.5) } elseif s ~= 1 then return nil end
+	if s == 2 then return { Vector3.new(-100, 0, -17), Vector3.new(-55, 0, -17.6), Vector3.new(-20, 0, -19), Vector3.new(16, 0, -19), Vector3.new(30, 0, -17.2), Vector3.new(43, 0, -15.3), Vector3.new(61, 0, -15.3), Vector3.new(110, 0, -17) } --[[ between the lamp and the jam stall, not through the jam (2 Jan) ]] elseif s ~= 1 then return nil end
 	local l = {}
 	for _, m in { "WalkA1", "WalkA2", "WalkA3", "Door", "WalkA4", "WalkA5", "WalkA6" } do
 		if not Cast.has(m) then return nil end -- no such mark here (Cast.spot would give one and the same place for all of them: a road without a direction). He comes on foot
