@@ -527,6 +527,8 @@ function Night.run()
 	task.wait(0.4)
 	local module = mission(if id == "commission" then "forage" else id)
 	local def = { id = id, module = module, area = if id == "forage" or id == "commission" then job.area else (module and module.area or job.area), title = job.title, minutes = Balance.jobs.minutes[id] or (module and module.minutes), want = job.want }
+	local Luck = require(Shared.Luck)
+	local had = Luck.had(D)
 	local r = Night.play(def)
 	if id == "commission" and not r.wiped then
 		local n = 0
@@ -548,7 +550,7 @@ function Night.run()
 	if r.got and #r.got > 0 then -- by itself, in front of the cart, before the morning says anything: it is what the night was for
 		table.sort(r.got, function(a, b) return if a.n ~= b.n then a.n > b.n else a.id < b.id end)
 		Cast.goal("night_home", {}, "")
-		Net.all("MissionCue", "haul", { list = r.got, first = D.day <= 1, half = r.wiped or nil })
+		Net.all("MissionCue", "haul", { list = r.got, first = D.day <= 1, half = r.wiped or nil, good = Luck.brought(had, D) or nil }) -- good: what it does for tomorrow's wands, on the same card
 		task.wait(if D.day <= 1 then 6.5 else 2.5)
 	end
 	if id == "dragon" and module and r.success then Cast.flag("dragonDone", D.day) end

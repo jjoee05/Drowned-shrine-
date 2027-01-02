@@ -6,7 +6,7 @@ local Items = require("./Items")
 local Growth = require("./ShopGrowth")
 local Goal = {}
 local SAY = { cart2 = "Buy the market cart", cart3 = "Buy the wagon", [2] = "Move to town", [3] = "Buy the shop on the Lane", [4] = "Knock through: a second room", [5] = "Build a second floor", [6] = "Open the grand emporium" }
-local SHORT = { cart2 = "Market cart", cart3 = "The wagon" }
+local SHORT = { cart2 = "Your next cart", cart3 = "The wagon" }
 function Goal.next(D: any): any
 	local coins, up = D.coins or 0, D.upgrades or {}
 	if (D.stage or 1) == 1 then
@@ -34,6 +34,7 @@ function Goal.treat(D: any, costs: (string) -> number): any
 	return best and { id = best.id, say = if best.repeatable then "Hang lanterns over the Lane" else best.name .. ", yours tonight", name = best.name, cost = cost }
 end
 Goal.spot = {
+	first_coins = "Stock3",
 	tut_come = "Till", tut_make = "Bench", tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", sold_out_day = "Till", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
 	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", grow_first = "Bell", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
 }

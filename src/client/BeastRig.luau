@@ -105,14 +105,20 @@ function Beast:showGroup(group, value) -- pieces <group>-<value>_Kind: only the 
 end
 function Beast:apply(root)
 	self:solve(root)
-	local w = self.world
-	local base = root * HALF
-	self.base.CFrame = base
-	for _, q in self.bones do
-		local want = w[q.name]
-		if want then
-			local up = if q.parent then w[q.parent] else base
-			q.b.Transform = (up * q.rest):Inverse() * want
+	self.base.CFrame = root * HALF
+	for _, q in self.bones do -- as in SkinRig: a fixed half and the pose, and only what has moved (front, 2 Jan)
+		local k = q.k
+		if not k then
+			local d = self.d.bones[q.name]
+			if not d then continue end
+			local off = if self.scale ~= 1 then CFrame.new(d.off.Position * self.scale) else d.off
+			k = (if q.parent then q.rest else HALF * q.rest):Inverse() * off
+			q.k = k
+		end
+		local p = self.pose[q.name] or CFrame.identity
+		if p ~= q.p then
+			q.p = p
+			q.b.Transform = k * p
 		end
 	end
 end

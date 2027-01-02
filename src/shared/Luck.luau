@@ -45,9 +45,37 @@ function Luck.cupboard(data): number
 	local x = 1
 	for id, n in data.materials or {} do
 		local m = M[id]
-		if m and (m.kind == "wood" or m.kind == "core") and id ~= "twig" and id ~= "none" and n > 0 then x += m.tier * (0.03 + 0.004 * math.min(n - 1, 10)) end
+		if m and (m.kind == "wood" or m.kind == "core") and id ~= "twig" and id ~= "none" and n > 0 then x += m.tier * (0.03 + 0.004 * math.min(n - 1, 10))
+		elseif m and id ~= "twig" and id ~= "none" and n > 0 then x += 0.01 end -- a bit of brass from a crow, a lump of resin: people give them as thanks, so they are good for something
 	end
 	return x
+end
+-- what a night brought home is good for, in one line, or nil when it changed next to nothing. had = Luck.had(data) before the night
+function Luck.had(data)
+	local cores = {}
+	for _, q in Luck.TASK.core do cores[q[1]] = ((data.materials or {})[q[1]] or 0) > 0 or q[2] <= Luck.level(data) end
+	return { luck = Luck.cupboard(data), cores = cores }
+end
+function Luck.brought(had, data): string?
+	local n = math.floor((Luck.cupboard(data) / had.luck - 1) * 100 + 0.5)
+	local new = nil
+	for _, q in Luck.TASK.core do if not had.cores[q[1]] and ((data.materials or {})[q[1]] or 0) > 0 then new = M[q[1]].name end end -- on the bench before its time
+	if n < 1 and not new then return nil end
+	local say = if n >= 1 then `{n}% more luck in every wand from now on.` else ""
+	if new then say = `New at the bench: {string.lower((string.gsub(new, " %(.-%)", "")))}. ` .. say end
+	return say
+end
+-- what buying n of this would do, in the catalogue's words; nil = it is no wood and no core
+function Luck.worth(data, id: string, n: number): string?
+	local m = M[id]
+	if not m or (m.kind ~= "wood" and m.kind ~= "core") or id == "twig" or id == "none" then return nil end
+	local have = (data.materials or {})[id] or 0
+	local with = table.clone(data.materials or {})
+	with[id] = have + n
+	local up = (Luck.cupboard({ materials = with }) / Luck.cupboard({ materials = data.materials }) - 1) * 100
+	if up < 0.05 then return "We have plenty. More of it brings no more luck." end
+	if have > 0 then return "We have some already. A very little more luck." end
+	return `New to us: {math.max(1, math.floor(up + 0.5))}% more luck in every wand, for good.`
 end
 local function round(x) return if x >= 20 then math.floor(x + 0.5) elseif x >= 3 then math.floor(x * 10 + 0.5) / 10 else math.floor(x * 100 + 0.5) / 100 end
 function Luck.of(data)

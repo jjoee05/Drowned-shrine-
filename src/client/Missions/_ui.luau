@@ -284,7 +284,8 @@ function Ui.haul(o)
 	local list = o.list or {}
 	local n = math.min(#list, 6)
 	local cell = 176
-	local w, h = math.max(620, n * cell + 60), if o.first then 324 else 272
+	local foot = o.good or if o.first then "It is all in the cart now. Make tomorrow's wands out of it" else nil
+	local w, h = math.max(620, n * cell + 60), if foot then 344 else 272
 	local f = Theme.box(stage(), UDim.new(0.5, 0), UDim.new(0, 118), w, h, { anchor = { 0.5, 0 }, name = "Haul" })
 	f.BackgroundTransparency = 1
 	local pane = Theme.glass(f, 0, 0, w, h, { clear = 0.12 })
@@ -306,7 +307,7 @@ function Ui.haul(o)
 			if t.Parent then Theme.pop(t, 1.35, 0.2) end
 		end)
 	end
-	if o.first then Theme.text(pane, "It is all in the cart now. Make tomorrow's wands out of it", 30, 262, w - 60, 46, { font = F.italic, size = 28, color = C.gilt, align = "c", v = "m", scaled = true, min = 20, z = 6 }) end
+	if foot then Theme.text(pane, foot, 30, 256, w - 60, 72, { font = F.italic, size = 28, color = C.gilt, align = "c", v = "m", scaled = true, min = 20, z = 6 }) end
 	Theme.open(f, "pop", true)
 	local gone = false
 	local function destroy()
@@ -314,7 +315,7 @@ function Ui.haul(o)
 		gone = true
 		Theme.close(f, "pop", function() f:Destroy() end, true)
 	end
-	task.delay(if o.first then 8 else 5.5, destroy)
+	task.delay(if foot then 8 else 5.5, destroy)
 	return { destroy = destroy }
 end
 Ui.Theme, Ui.stage = Theme, stage
