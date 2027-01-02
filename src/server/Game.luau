@@ -623,7 +623,11 @@ local function dawn()
 		n = Crafting.assistant()
 	end
 	if D.stage >= 5 then
-		if n > 0 then Cast.toast("assistant", { n = n }, "The assistant has made {n} wands and swept up most of them.", "good", "wand") end
+		if n > 0 then
+			local told = D.flags.assistTold -- the joke once; after that, what we need to know
+			D.flags.assistTold = true
+			Cast.toast(if told then "assistant_more" else "assistant", { n = n }, "The assistant has made {n} wands and swept up most of them.", "good", "wand")
+		end
 		if Cast.has("Bench4") and not Game.assistant then
 			Game.assistant = Cast.spawnExtra("assistant", Cast.spot("Bench4"), "work")
 		end
@@ -674,6 +678,7 @@ local function dawn()
 		Cast.say(who, Game.morningNews[2], { mood = "worried" })
 		Cast.leave(who)
 	end
+	if Game.finaleDue() then Cast.event("LastDawn") end
 	Cast.event("Dawn")
 	dawnGoal()
 	if D.dayKind == "rush" or D.dayKind == "collector" then
@@ -930,8 +935,11 @@ local function closing()
 			Economy.coins(fee)
 			Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
 		else Cast.toast("seven_still", { n = n }, "Cores for the Inspector: {n} of 7", "info", "star") end
+		local looked = D.flags.stillAt -- { how many lay there, how many evenings in a row }
+		local before = if not core and looked and looked.n == n then looked.k else 0
+		if not core then D.flags.stillAt = { n = n, k = before + 1 } State.patch({ flags = D.flags }) end
 		if here and him.Parent then
-			Cast.say(who, if core then DaySeven.word(core, n) elseif opening then DaySeven.TOMORROW else DaySeven.still(n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
+			Cast.say(who, if core then DaySeven.word(core, n) elseif opening then DaySeven.TOMORROW else DaySeven.still(n, before), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
 			task.spawn(function()
 				task.wait(DaySeven.LONG - DaySeven.SHOWN)
 				if not him.Parent or him:GetAttribute("Anim") ~= "sevened" then return end
