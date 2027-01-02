@@ -617,6 +617,7 @@ return function(ui, job)
 			if Theme.device() == "gamepad" then game:GetService("GuiService").SelectedObject = nil end
 		end
 		function p.leave()
+			if over and p.waiting then return ui.close() end -- his part is handed in and a friend is still at his: he may go and do something else, the wand is shown to him all the same when it is done
 			if over then return end
 			if p.asking then return stay() end
 			if next(p.scores) == nil and not (V and running and V.progress() > 0.02) then return go() end
