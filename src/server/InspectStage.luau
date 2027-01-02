@@ -11,8 +11,10 @@
 local ServerStorage = game:GetService("ServerStorage")
 local Maps = require("./Maps")
 local Meshes = require("./Meshes")
+local State = require("./State")
 local InspectStage = {}
-InspectStage.stages = { "Inspect", "Forge", "Bench", "Workroom" } -- the threading desk (CoreBench) is not brought in any more: the long bench has its own
+local WorkPlace = require(game:GetService("ReplicatedStorage").Shared.WorkPlace)
+InspectStage.stages = { "Inspect", "Forge", "Bench" } -- the threading desk (CoreBench) is not brought in any more: the long bench has its own
 InspectStage.always = { Inspect = true } :: { [string]: boolean }
 InspectStage.linger = 60 -- seconds the crafting stages stay after the last job, so a second wand straight away does not wait for them
 local holds, last, up = 0, 0, false
@@ -26,13 +28,22 @@ local function bring(name: string)
 end
 function InspectStage.want()
 	last = os.clock()
-	if up then return end
+	local place = WorkPlace.of(State.data) -- where they make it: at the cart or in the shop
+	if up and place == InspectStage.place then return end
+	if up and holds > 1 then return end -- somebody is at work in the other one: it stays until he has done
+	InspectStage.place = place
+	for _, n in WorkPlace.ALL do if n ~= place then Maps.unload(n) end end
+	if up then
+		task.spawn(bring, place)
+		return
+	end
 	up = true
 	task.spawn(function()
 		Meshes.wait(20) -- a map copied before the mesh packs are here keeps its placeholder blocks for good
 		for _, name in InspectStage.stages do
 			if up and not InspectStage.always[name] then bring(name) end
 		end
+		if up then bring(InspectStage.place) end
 	end)
 end
 function InspectStage.hold()
@@ -50,6 +61,7 @@ function InspectStage.sweep() -- put the crafting stages away if nobody has need
 	for _, name in InspectStage.stages do
 		if not InspectStage.always[name] then Maps.unload(name) end
 	end
+	for _, name in WorkPlace.ALL do Maps.unload(name) end
 	return true
 end
 function InspectStage.start()

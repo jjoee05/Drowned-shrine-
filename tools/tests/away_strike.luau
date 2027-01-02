@@ -96,5 +96,31 @@ for _, core in { "none", "feather", "whisker", "unicorn_given", "unicorn_taken",
 	ok(G.last("Ward")[2] == false and not X.reticle.warding, core .. ": and down")
 	for _, e in W.errors do ok(false, core .. ": " .. string.sub(tostring(e), 1, 220)) end
 end
+do -- a friend's spell: out of the tip of the wand he is seen to hold, and no further than the one he duels with
+	local G = world("phoenix")
+	local W = G.W
+	local tip = CF(1, 4, -2)
+	local rr = { Position = V3(0, 3, -24) }
+	local foe2 = { UserId = 72, Character = { FindFirstChild = function() return rr end } }
+	local fr = { UserId = 71, GetAttribute = function(_, k) return if k == "Rival" then 72 else nil end }
+	W.services.Players.GetPlayerByUserId = function(_, id) return if id == 71 then fr elseif id == 72 then foe2 else nil end
+	W.mods["src/client/ActorRenderer"].rigOf = function(p) return if p == fr then { boneCF = function() return tip end } else nil end
+	local seen = {}
+	local D = W.mods["src/client/Missions/_draw"]
+	local old = D.bolt
+	D.bolt = function(...) local b = old(...) local mv = b.move b.move = function(at, d) table.insert(seen, at) mv(at, d) end return b end
+	local n0, f0 = G.bolts(), G.count(G.fx, "castHit")
+	W.fire("MissionCue", "bolt", { from = V3(0, 5, 0), dir = V3(0, 0, -1), speed = 40, color = "#ff8a30", charge = 0, who = 71 })
+	W.step(1.6, 1 / 60)
+	ok(#seen > 5, "his spell is seen: " .. #seen)
+	if #seen > 5 then
+		ok(seen[1].X > 0.4 and seen[1].Y < 4.6, `it starts at the wand: {seen[1]}`)
+		local far = 0
+		for _, p in seen do far = math.min(far, p.Z) end
+		ok(far > -27 and far < -18 and G.count(G.fx, "castHit") == f0 + 1, `it ends at the other one: {far}`)
+	end
+	ok(G.bolts() == n0, "and is gone")
+	for _, e in W.errors do ok(false, "friend: " .. string.sub(tostring(e), 1, 220)) end
+end
 print(if bad == 0 then `away_strike: all good ({n} checks)` else `away_strike: {bad} FAILED of {n}`)
 process.exit(if bad == 0 then 0 else 1)

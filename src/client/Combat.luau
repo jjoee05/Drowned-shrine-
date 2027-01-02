@@ -345,7 +345,24 @@ local function stepOthers(now)
 		else
 			local age = now - o.t0
 			local p = o.from + o.dir * o.speed * age - V3(0, o.drop * age * age / 2, 0)
-			if age > o.life then
+			local struck = nil
+			if o.rival and age > 0 then
+				local c = o.rival.Character
+				local r = c and c:FindFirstChild("HumanoidRootPart")
+				if r then
+					local was = o.was or o.from
+					local u = math.clamp((r.Position - was):Dot(o.dir), 0, math.max(0, (p - was):Dot(o.dir)))
+					local q = was + o.dir * u
+					if (q - r.Position - V3(0, math.clamp(q.Y - r.Position.Y, -2.5, 2.5), 0)).Magnitude < 1.7 then struck = q end
+				end
+				o.was = p
+			end
+			if o.tip and not struck then p += (o.tip - o.from) * (1 - math.clamp(o.speed * math.max(age, 0) / 14, 0, 1)) ^ 2 end
+			if struck then
+				impact(struck, -o.dir, o.color, 0.6, false)
+				o.bolt.stop()
+				others[id] = nil
+			elseif age > o.life then
 				o.bolt.stop()
 				others[id] = nil
 			elseif age >= 0 then
@@ -510,7 +527,14 @@ function cues.slam(d)
 end
 function cues.bolt(d)
 	seq += 1
-	others["f" .. seq] = { from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = 1.8, drop = 0, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
+	-- it leaves the tip of the wand he is seen to hold, not his eyes (the server only knows his eyes), and it ends at the one he duels with
+	local who = d.who and Players:GetPlayerByUserId(d.who)
+	local rig = who and Renderer.rigOf(who)
+	local grip = rig and rig.boneCF and rig:boneCF("GripR")
+	local tip = grip and (grip * CFrame.new(0, 0, -2)).Position
+	if tip and (tip - d.from).Magnitude > 9 then tip = nil end
+	local rival = who and who:GetAttribute("Rival")
+	others["f" .. seq] = { tip = tip, rival = rival and Players:GetPlayerByUserId(rival) or nil, from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = 1.8, drop = 0, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
 end
 function cues.ebolt(d)
 	others[d.id] = { from = d.from, dir = d.dir, speed = d.speed, t0 = d.t0, life = d.life, drop = d.drop or 0, enemy = true, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + d.r * 0.45) }

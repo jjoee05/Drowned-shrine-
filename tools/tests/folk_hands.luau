@@ -12,7 +12,7 @@ local bad, n, worst = 0, 0, {}
 local function fail(k, what)
 	bad += 1
 	worst[k] = worst[k] or { 0, what, {} }
-	worst[k][1] += 1
+	worst[k][1] += 1 if process.env.ALL then print(k, what) end
 	local a = string.match(what, "^%w+ (%S+ ?%a*)")
 	worst[k][3][a] = (worst[k][3][a] or 0) + 1
 end
@@ -86,7 +86,13 @@ local function run(who, act, o)
 	end
 end
 local list = if args[1] and Pose.load then { args[1] } else Pose.people
+table.sort(list, function(a, b) -- the players' bodies last: whoever joins the list must not change the others' dice
+	local x, y = string.find(a, "^mate%d") ~= nil, string.find(b, "^mate%d") ~= nil
+	if x ~= y then return y end
+	return a < b
+end)
 for i, who in list do
+	if process.env.ONLY and not string.find(who, process.env.ONLY) then continue end
 	for j, act in ACTS do
 		run(who, act, { seed = i * 7 + j, dt = 1 / 30, voice = if j % 2 == 0 then 3 else nil, tone = ({ "happy", "cross", "shy", "sad", "sly", "plain" })[(i + j) % 6 + 1], wand = act == "take" or act == "flick" or act == "lift" or act == "hug" or act == "cheer" or act == "hop" or act == "kiss" or act == "pocket" or act == "doff" or act == "weigh" or (i + j) % 9 == 0 })
 		if (i + j) % 4 == 0 then run(who, act, { seed = i + j * 3, dt = 1 / 16, from = ACTS[(i * 5 + j * 3) % 22 + 1], voice = 2 }) end

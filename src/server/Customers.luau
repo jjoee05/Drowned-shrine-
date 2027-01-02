@@ -846,7 +846,7 @@ local function serveAmbrose(e)
 	while not arrived(e) and t < 24 do t += task.wait(0.1) end
 	Cast.actors.ambrose = e.actor
 	if Cast.event("first_customer") == 0 then
-		Cast.say("ambrose", "Good morning! I should like your worst wand, please. Somebody ought to.", { mood = "jolly" })
+		Cast.say("ambrose", "Good evening! I should like your worst wand, please. Somebody ought to.", { mood = "jolly" })
 	end
 	s.stage = "talking"
 	shutTill()

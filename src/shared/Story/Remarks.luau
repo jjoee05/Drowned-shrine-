@@ -89,7 +89,9 @@ Remarks.joy = { "Oh, look at that FACE.", "I want to feel like that. Can I feel 
 Remarks.queue = { "Is it moving? It moved. No, that was somebody leaning.", "I was behind him. I'm still behind him. I've got to know the back of that hat very well.", "Stand in the light, love, there's room.", "Careful, there's a puddle there. No, there. That's it. You've found it.", "I only came out for a candle.", "I don't mind waiting. It's warm on this side." }
 
 local function fresh(rng: any, list: { string }, used: any): string
-	local l = {}
+	local l, said = {}, {}
+	for _, s in list do if type(s) == "string" then table.insert(said, s) end end -- Remarks.made keeps a number beside its lines (upto): until 2 Jan people said it, "38 Lovely. Thank you."
+	list = said
 	for _, s in list do if not (used and used[s]) then table.insert(l, s) end end
 	if #l == 0 then
 		for _, s in list do if used then used[s] = nil end end
