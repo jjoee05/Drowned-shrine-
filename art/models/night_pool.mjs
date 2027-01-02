@@ -2,7 +2,7 @@
 //   night_pool   76 by 58, y 0 = the water; breathed on by a wind you cannot feel (ripples a few hundredths high). The shore of the glade hides its rim.
 import {noise} from './_nature.mjs';
 export default k=>{const{T,V,rng,lerp,ss,sin,cos,PI,min,max,abs}=k,R=rng(77),m=k.model('night_pool',{height:.3,pack:'night'});m.bone('Root',null,[0,0,0]);
- const NA=168,NR=26,A=38,B=29,TR=[];for(let i=0;i<46;i++)TR.push([i/46*2*PI+R.r(-.06,.06),R.r(.010,.026),R.r(.50,.74),R.r(.35,1),R.r(-.05,.05)]);
+ const NA=150,NR=26,A=38,B=29,TR=[];for(let i=0;i<46;i++)TR.push([i/46*2*PI+R.r(-.06,.06),R.r(.010,.026),R.r(.50,.74),R.r(.35,1),R.r(-.05,.05)]);
  const y=(x,z)=>.020*sin(x*.55+z*.31+1.7*noise(x*.07,z*.07,1))+.016*sin(z*.83-x*.22+1.4*noise(x*.09,z*.09,2))+.030*noise(x*.35,z*.5,3);
  const sky=[.030,.052,.112],dark=[.004,.008,.018],pale=[.115,.145,.205];
  const pt=[];for(let j=0;j<=NR;j++){const row=[],t=(j/NR)**.82;for(let i=0;i<NA;i++){const a=i/NA*2*PI,sq=(Math.abs(cos(a))**2.6+Math.abs(sin(a))**2.6)**(-1/2.6),x=cos(a)*A*t*sq,z=sin(a)*B*t*sq,s=Math.hypot(x/33,z/23.5);
