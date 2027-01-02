@@ -20,7 +20,7 @@ local function side(kind, grade, skill)
 	local a = Arts.of(w)
 	local L, H = a.light, a.heavy
 	local reach = math.min((L.fan and L.fan.r or L.reach or 60), 60)
-	return { kind = kind, a = a, st = a.stats, L = L, H = H, ward = a.ward, skill = skill, grade = grade, hp = 100, focus = 1, next = 0.3 + rnd() * 0.5, beat = 0, wardT = nil, wardOff = -9, broken = -9, mercy = -9, dodgeT = -9, outT = -9, want = if reach < 20 then reach * 0.7 elseif L.lob then 17 else 15, pools = {}, plant = nil, charge = nil }
+	return { kind = kind, a = a, st = a.stats, L = L, H = H, ward = a.ward, skill = skill, grade = grade, hp = 100, focus = 1, next = 0.3 + rnd() * 0.5, beat = 0, wardT = nil, wardOff = -9, broken = -9, mercy = -9, dodgeT = -9, outT = -9, want = if reach < 20 then reach * 0.7 elseif L.lob then 17 elseif L.volley and L.volley.cross then 20 elseif L.volley then 10 else 15, pools = {}, plant = nil, charge = nil }
 end
 local function round(A, B)
 	local S, air, dist, t = { A, B }, {}, 20, 0
@@ -28,7 +28,8 @@ local function round(A, B)
 		t += DT
 		-- each goes where his wand is good; they pull at the distance between them
 		local pull = 0
-		for i, s in S do pull += math.clamp(s.want - dist, -1, 1) * (if s.wardT then 0.5 elseif s.charge then 0.7 else 1) * (0.6 + 0.6 * s.skill) end
+		for i, s in S do pull += math.clamp(s.want - dist, -1, 1) * (if s.want < 11 then 2.3 else 1) * -- who must come close, comes: the ring is ten paces to its edge and nobody runs backwards as fast as forwards
+			 (if t < (s.still or -9) then 0 elseif t < (s.slow or -9) then 0.45 elseif s.wardT then 0.5 elseif s.charge then 0.7 else 1) * (0.6 + 0.6 * s.skill) end
 		dist = math.clamp(dist + pull * 7 * DT * 0.5 + (rnd() - 0.5) * 0.5, 4, 30)
 		for i, s in S do
 			local o = S[3 - i]
@@ -52,9 +53,9 @@ local function round(A, B)
 			if near and not near.seen and near.at - t < 0.34 then
 				near.seen = true
 				local long = near.fly -- a slow thing is easy to step out of
-				if t - s.dodgeT > T.dodgeGap + 0.6 and rnd() < s.skill * math.clamp((long - 0.3) * 0.75, 0, 0.8) then
+				if t - s.dodgeT > T.dodgeGap + 0.6 and t > (s.still or -9) and rnd() < s.skill * math.clamp((long - 0.3) * 0.75, 0, 0.8) then
 					s.dodgeT, near.miss = near.at - 0.1, true
-				elseif not s.wardT and not s.ward.plant and not near.sound and s.focus > 0.12 and t - s.broken > T.breakTime and rnd() < 0.25 + 0.5 * s.skill then
+				elseif not s.wardT and not s.ward.plant and not near.sound and not (t < (s.still or -9)) and s.focus > 0.12 and t - s.broken > T.breakTime and rnd() < 0.25 + 0.5 * s.skill then
 					local early = rnd() * (0.34 - 0.16 * s.skill) -- how much too soon it goes up
 					s.wardT, s.wardUntil = near.at - early, near.at + 0.12 + rnd() * 0.3
 				end
@@ -71,13 +72,21 @@ local function round(A, B)
 			end
 			-- what do I do?
 			local function shoot(how, charge, perfect, beat)
+				if how.root then s.still = t + how.root end
+				if charge > 0 and how.spent then s.spentT = t + how.spent end
 				if how.fan and dist > how.fan.r + 1.5 or how.reach and dist > how.reach then return end
 				local fly = if how.fan then 0.1 else dist / (st.speed * how.speed * (1 + 0.25 * charge) * Arts.RING)
 				if how.lob then fly *= 1.12 end
 				local aim = math.clamp((0.72 + 0.24 * s.skill) + 0.05 * (how.size - 1) - math.max(0, fly - 0.35) * 0.3 - (if how.fan then 0 else dist * 0.003), 0.2, 0.97)
 				if how.fan then aim = 0.95 end
-				local n = how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1) * (9 + 2 * s.grade / 100)
-				table.insert(air, { to = o, from = s, at = t + fly, fly = fly, n = math.min(T.maxHit, n), miss = rnd() > aim, sound = how.sound, how = how, charge = charge, out = t < s.outT })
+				local n = how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1) * (9 + 2 * s.grade / 100) * (if charge == 0 and t < (s.spentT or -9) then Arts.SPENT else 1)
+				if how.curl then aim *= 0.9 fly *= 1.05 end -- nobody helps him aim
+				local q = how.volley
+				for i = 1, (if q then q.n else 1) do
+				local miss = rnd() > aim
+				if q and q.wide and i > 1 then miss = miss or rnd() > math.clamp(1.9 / (dist * math.tan(math.rad(q.wide))), 0, 1) elseif q and q.cross then miss = miss or math.abs(q.apart * math.sin(math.pi * dist / q.cross)) > 1.9 end
+				table.insert(air, { again = i > 1, to = o, from = s, at = t + fly, fly = fly, n = math.min(T.maxHit, n), miss = miss, sound = how.sound or how.under or how.round, how = how, charge = charge, out = t < s.outT })
+				end
 			end
 			if s.charge then
 				if t >= s.charge.done then
@@ -111,22 +120,35 @@ local function round(A, B)
 				table.remove(air, k)
 				local s, st = b.to, b.to.st
 				local landed = not b.miss
-				if landed and not (t < s.mercy) then
-					local n, res = b.n, "hit"
+				if landed and (b.again or not (t < s.mercy)) then
+					local n, res = b.n * s.a.soft * (if t < (s.litT or -9) then 1.15 else 1), "hit"
+					if b.how.sign then b.from.signed = math.min(3, (b.from.signed or 0) + 1) elseif b.how.collect then
+						if (b.from.signed or 0) >= 3 then n *= b.how.collect end
+						b.from.signed = 0
+					end
 					if b.sound then
 					elseif s.plant then s.plant.hp -= n res = "ward"
 					elseif s.wardT then
 						if b.at - s.wardT <= 0.054 + st.parry * 0.98 and b.at >= s.wardT then
 							res = "parry"
+							if s.ward.ricochet then b.from.hp -= 4 end
+							if s.ward.catch then b.from.next = math.max(b.from.next, t + s.ward.catch) dist = math.max(5, dist - 8) end
 							s.focus = math.min(1, s.focus + 0.35)
 							b.from.focus = math.max(0, b.from.focus - (if s.ward.scream then 0.45 else 0.3))
 						else
 							s.focus -= n / st.ward * st.drain
+							if s.ward.change and s.focus > 0 then s.focus = math.min(1, s.focus + s.ward.change) end
+							if s.ward.dazzle then b.from.litT = t + s.ward.dazzle end
+							if s.ward.spare and s.focus <= 0 and t > (s.spareT or -99) + s.ward.spare then s.focus, s.spareT = 0.3, t end
+							if s.ward.clause then s.signed = math.min(3, (s.signed or 0) + 1) end
+							if s.ward.dust then b.from.slow = t + s.ward.dust[2] end
 							if s.focus > 0 then res = "ward" else s.focus, s.wardT, s.broken, n = 0, nil, t, n * 0.5 end
 						end
 					end
 					if res == "hit" then
 						s.hp -= n
+						if b.how.mark then s.litT = t + b.how.mark * 0.6 end
+						if b.how.hook then dist = math.max(5, dist - 9) s.focus = math.min(1, s.focus + 0.2) end
 						s.mercy = t + T.mercy
 						s.charge = if s.charge and rnd() < 0.25 then nil else s.charge
 						if b.how.fan and b.how.fan.push then dist = math.min(30, dist + b.how.fan.push * 0.2) end

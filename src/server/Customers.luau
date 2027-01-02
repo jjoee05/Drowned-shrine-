@@ -413,6 +413,7 @@ local function sell(s, wand, price, m, player)
 	L.happyN += 1
 	if not L.happiest or happy > (L.happiestV or 0) then L.happiest, L.happiestV = { name = c.name, text = thanks }, happy end
 	Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
+	if wand.pattern == "twig" then Economy.rep(0.5) end -- a street twig sold: word goes round that we have something for everybody
 	State.patch({ flags = D.flags })
 	if m > 0.55 then D.flags.eyes = (D.flags.eyes or 0) + 1 end
 	if s.early and m > 0.55 then -- nobody had said a word about what it was for
@@ -797,6 +798,18 @@ local function serve(e)
 		end
 		local fresh = c.special ~= nil or next(s.tested) == nil -- somebody who has tried all we have does not stand there until the patience runs out (day chat, 30 Dec)
 		for id, w in D.wands do if not s.tested[id] and not w.keep then fresh = true end end
+		if s.patience <= 0 and D.flags.fetched ~= D.day and not c.special then -- THE GOOSE CROOK: once a day, somebody who is walking off is fetched back
+			for _, p in Players.list() do
+				local held = Players.wandOf(p)
+				if held and held.pattern == "crook" then
+					D.flags.fetched = D.day
+					s.patience = 0.7
+					Cast.toast("crook_fetches", {}, "The crook has him by the collar. Well, he says. Since I'm here.", "good", "wand")
+					show(s)
+					break
+				end
+			end
+		end
 		if s.patience <= 0 or not fresh and not Crafting.busy() then
 			outcome = "left"
 			s.none = not fresh
