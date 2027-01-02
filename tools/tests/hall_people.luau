@@ -23,14 +23,14 @@ for i = 1, 5 do
 	w.on(ps[i], function(name, a, b)
 		if name == "Duel" then if type(a) == "table" and a.ask then ask[i] = a.ask else view[i] = a end end
 		if name == "Person" then page[i] = a end
-		if name == "Ask" then slips[i] = if a.gone then nil else a end
+		if name == "Slip" then slips[i] = if a.gone then nil else a end
 		if name == "MissionCue" and a == "combat" then on[i] = b.on end
 	end)
 end
 w.run(14)
 local People, Hall, Table = w.require("src/server/HallPeople.luau"), w.require("src/server/Hall.luau"), w.require("src/server/TradeTable.luau")
 local function press(i, j, what) w.send(ps[i], "Person", tostring(j), what) w.run(0.7) end
-local function answer(i, yes) local a = slips[i] slips[i] = nil w.send(ps[i], "Ask", a.id, yes) w.run(0.7) end
+local function answer(i, yes) local a = slips[i] slips[i] = nil w.send(ps[i], "Slip", a.id, yes) w.run(0.7) end
 local pr = Players.root(ps[2]):FindFirstChild("Person")
 ok(pr and pr.ObjectText == "P2", "one can say hello to him")
 pr.Triggered:Fire(ps[1]) w.run(0.2)
@@ -43,7 +43,7 @@ press(1, 1, "trade") press(1, 77, "duel") w.send(ps[1], "Person", {}, 5) w.run(0
 press(1, 2, "trade") ok(slips[2] and string.find(slips[2].title, "P1 wants to trade"), "he is asked")
 press(3, 2, "trade") ok(string.find(slips[2].title, "P1"), "one question at a time")
 ok(Table.seated("1") == nil and Table.seated("2") == nil, "nobody sits before he has said yes")
-w.send(ps[3], "Ask", slips[2].id, true) w.run(0.3) ok(Table.seated("2") == nil, "nobody answers for him")
+w.send(ps[3], "Slip", slips[2].id, true) w.run(0.3) ok(Table.seated("2") == nil, "nobody answers for him")
 answer(2, false) press(1, 2, "trade") ok(slips[2] == nil, "no is no, for a while")
 press(1, 3, "trade") answer(3, true) ok(Table.seated("1") == 1 and Table.seated("3") == 1, "yes: both sit at the first free table")
 press(2, 1, "look") ok(not page[2].can.trade and not page[2].can.duel, "who sits at the table is busy")
@@ -60,6 +60,16 @@ Hall.leave(ps[1]) w.run(1)
 -- time, and going home
 press(2, 3, "join") ok(slips[3] ~= nil, "asked") w.run(20) ok(slips[3] == nil and not Hall.party(ps[2]), "no answer is a no, and the slip goes away")
 press(2, 4, "trade") w.leave(ps[2]) w.run(1) ok(slips[4] == nil, "he who asked has gone home: so has the question")
+-- gestures
+local function anim(i) return ps[i]:GetAttribute("Anim") end
+w.send(ps[1], "Greet", "bow") w.run(0.3) ok(anim(1) == "bow", "he bows") w.send(ps[1], "Greet", "wave") w.run(0.2) ok(anim(1) == "bow", "one after the other") w.run(2.5) ok(anim(1) == "idle", "and stands again")
+w.send(ps[3], "Greet", "present") w.run(0.3) ok(anim(3) == "present" and type(ps[3]:GetAttribute("Holding")) == "string", "his wand is in his hand") w.run(4) ok(anim(3) == "idle" and ps[3]:GetAttribute("Holding") == nil, "and away again")
+w.send(ps[5], "Greet", "present") w.run(0.3) ok(anim(5) == "idle", "nobody shows a wand he has not got")
+for _, r in { "down", "work", 7, {} } do w.send(ps[1], "Greet", r) w.run(0.1) end ok(anim(1) == "idle", "only these four")
+do -- two messages of one name would answer each other's questions (2 Jan: "Ask" was there twice)
+	local seen = {}
+	for nm in string.gmatch(require("@lune/fs").readFile("src/shared/Net.luau"), '\n\t"(%w+)",') do ok(not seen[nm], "Net has two of the name " .. nm) seen[nm] = true end
+end
 -- a duel
 press(3, 4, "duel") ok(ask[4] and ask[4].name == "P3", "a duel is asked the same way") w.send(ps[4], "Duel", "yes") w.run(0.5) ok(view[1] and view[1].state == "count", "and fought")
 for _, x in w.problems do if not string.find(x, "Link]") then ok(false, "warned: " .. x) end end
