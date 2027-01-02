@@ -628,6 +628,17 @@ local function unveil(film, p, name, after)
 	end
 	local from = os.clock()
 	while run == film and not workspace:FindFirstChild(name) and os.clock() - from < 7 do task.wait(0.1) end
+	-- and all of it, not its first part: on a phone a place comes in bursts, and a cart lit with half its boards still on the way is what Jamie called glitchy (2 Jan). Nothing new for half a second, and as many pieces as the server says there are (Maps.load), or six seconds and no more
+	do
+		local m, n, still = workspace:FindFirstChild(name), -1, 0
+		while m and run == film and os.clock() - from < 13 do
+			local now = #m:GetDescendants()
+			if now == n then still += 0.1 else n, still = now, 0 end
+			local due = m:GetAttribute("Pieces")
+			if still >= 0.5 and (type(due) ~= "number" or now >= due or still >= 3) then break end
+			task.wait(0.1)
+		end
+	end
 	task.wait(math.max(0.2, after - (os.clock() - from)))
 	if run ~= film then return end
 	if not ready() then return Story.stop(true) end

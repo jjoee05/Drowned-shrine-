@@ -13,18 +13,18 @@ local lastTab = "Controls"
 local ONLY = { padSens = "gamepad", mouseSens = "keyboard", touchSens = "touch", stickSwap = "gamepad", vibration = "gamepad" } -- a phone has no sticks to swap
 local HELP = { -- action, what it does here
 	{ "Interact", "Use, talk, pick up" }, { "Cast", "Tap: light. Hold: heavy. At the bench: the tool" }, { "Ward", "Block; in the last moment it goes back" }, { "Dodge", "Step aside" },
-	{ "Sprint", "Run" }, { "Next", "Next wand" }, { "Journal", "Open the journal" }, { "Flick", "Toss your wand. Press again on the catch" }, { "Inspect", "Hold your wand up and turn it" },
+	{ "Sprint", "Run" }, { "Next", "Next wand" }, { "Journal", "Open the journal" }, { "Map", "Open the map" }, { "Flick", "Toss your wand. Press again on the catch" }, { "Inspect", "Hold your wand up and turn it" },
 }
 -- the pad itself, cut in gold (tools/place_look.mjs models it and prints these spots): where each button is on it, and where its words stand. side -1 left, 1 right, 0 over the top
 local PAD = {
-	{ "Ward", 0.239, 0.175, -1, 1 }, { "Sprint", 0.241, 0.245, -1, 2 }, { "Stick", 0.223, 0.413, -1, 3 }, { "Flick", 0.396, 0.554, -1, 4 },
+	{ "Ward", 0.239, 0.175, -1, 1 }, { "Sprint", 0.241, 0.245, -1, 2 }, { "Stick", 0.223, 0.413, -1, 3 }, { "Map", 0.352, 0.500, -1, 4 }, { "Flick", 0.396, 0.554, -1, 5 },
 	{ "Interact", 0.704, 0.412, 0 },
 	{ "Cast", 0.761, 0.175, 1, 1 }, { "Next", 0.759, 0.245, 1, 2 }, { "Journal", 0.773, 0.344, 1, 3 }, { "Dodge", 0.841, 0.412, 1, 4 }, { "Inspect", 0.648, 0.557, 1, 5 },
 }
 -- where each one's words stand round the drawn phone: "l"/"r" a side and the height in the drawing, "t" over the top, "b" under it
 local PHONE = {
 	{ "Pause", "r", 40, "Stop here, settings" }, { "Journal", "r", 182, "Open the journal" }, { "Jump", "r", 316, "Jump" }, { "Cast", "r", 462, "Tap: light. Hold: heavy. At the bench: the tool" },
-	{ "Flick", "l", 268, "Toss your wand, again to catch" }, { "Next", "t", -1, "Next wand" }, { "Inspect", "t", 1, "Look at your wand" }, { "Dodge", "b", -1, "Step aside" }, { "Ward", "b", 1, "Raise a ward" },
+	{ "Flick", "l", 268, "Toss your wand, again to catch" }, { "Map", "l", 182, "Open the map" }, { "Next", "t", -1, "Next wand" }, { "Inspect", "t", 1, "Look at your wand" }, { "Dodge", "b", -1, "Step aside" }, { "Ward", "b", 1, "Raise a ward" },
 }
 return function(ui, d)
 	d = d or {}

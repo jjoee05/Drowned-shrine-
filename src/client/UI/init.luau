@@ -1,7 +1,7 @@
 --!nonstrict
 -- Opens, closes and feeds the panels. Owner: panels.
 --   UI.open(name, data) · UI.close(name?) · UI.isOpen(name?) → bool · UI.current → name | nil · UI.busy() → true while a panel or a story scene holds the controls
---   UI.changed:Connect(fn(name|nil))   names: Title Customer Workbench Bench Reveal Certificate Catalogue Jobs Newspaper Journal Pause Ending   ("Craft" = Workbench, "Papers" = Customer on its papers)
+--   UI.changed:Connect(fn(name|nil))   names: Title Customer Workbench Bench Reveal Certificate Catalogue Jobs Newspaper Journal Map Pause Ending   ("Craft" = Workbench, "Papers" = Customer on its papers)
 --   UI.assist (0 | 1) "steady hands": easier bench games · UI.setAssist(on)
 -- A panel module is function(ui, data) → { root = Frame, first = button?, style?, context = "ui"|"craft", full = bool (hides the world's Hud), dim = 0..1,
 --   update(patch)?, action(name)?, back()? → true if it dealt with B itself, closing(done)? , destroy()? }
@@ -18,7 +18,7 @@ local new = Theme.new
 local UI = { current = nil, assist = 0, changed = Signal.new(), canvas = nil }
 local modules = {
 	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Split = "Split", Melt = "Melt", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
-	Newspaper = "Newspaper", Journal = "Journal", Pause = "Pause", Ending = "Ending",
+	Newspaper = "Newspaper", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending",
 }
 local alias = { Craft = "Workbench", Papers = "Customer", JobBoard = "Jobs", Settings = "Pause" }
 -- phases in which a panel may stay up; nil = any but Title and Ending
@@ -248,6 +248,8 @@ function UI.init()
 				if curName == "Pause" then UI.close("Pause") elseif curName ~= "Bench" and curName ~= "Title" and not UI.sceneUp then UI.open("Pause") end
 			elseif a == "Journal" then
 				if curName == "Journal" then UI.close("Journal") elseif not cur and not UI.sceneUp then UI.open("Journal") end
+			elseif a == "Map" then
+				if curName == "Map" then UI.close("Map") elseif not cur and not UI.sceneUp then UI.open("Map") end
 			elseif cur then
 				local p = cur
 				if a == "Back" then
