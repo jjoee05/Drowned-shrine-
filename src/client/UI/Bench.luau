@@ -44,7 +44,7 @@ return function(ui, job)
 	-- how much is shown: 2 = the very first wand, words and a hand of light; 1 = the other wands of the first day, only the ring, and the words if he is stuck; 0 = he knows
 	local led = if job.tutorial then 2 elseif ui.data.day == 1 and ui.data.phase ~= "Demo" and not ui.data.demo then 1 else 0
 	root.Size = UDim2.fromOffset(cw, chh)
-	Theme.desk(root, -40, -40, cw + 80, chh + 80, { z = 1, planks = 6 })
+	Theme.desk(root, -240, -40, cw + 480, chh + 80, { z = 1, planks = 6 })
 	local stage = Theme.stage(root, 1880, 1050, { z = 3, pad = 0 })
 	local design = job.design or {}
 	local wood, core = Draw.mat(job.wood), Draw.mat(job.core)
@@ -56,12 +56,12 @@ return function(ui, job)
 	local steps = {}
 	for _, s in order do if table.find(job.steps or order, s) then table.insert(steps, s) end end
 	-- header: what is on the bench
-	local plate = Theme.brass(stage, 940, 8, 700, 84, { anchor = { 0.5, 0 }, z = 5 })
-	local head = text(plate, "", 50, 0, 600, 82, { font = F.head, size = 48, align = "c", v = "m", scaled = true, z = 5, })
+	local plate = Theme.brass(stage, if Theme.device() == "touch" then 1110 else 940, 8, if Theme.device() == "touch" then 620 else 700, 84, { anchor = { 0.5, 0 }, z = 5 })
+	local head = text(plate, "", 50, 0, if Theme.device() == "touch" then 520 else 600, 82, { font = F.head, size = 48, align = "c", v = "m", scaled = true, z = 5, })
 	local medals = {}
 	local walking = Walk.open(ui, root, job, design)
 	for i, id in order do
-		local x = 1500 + (i - 1) * 104 -- to the right of the title: on the left lie Roblox's own buttons, on a phone and on a computer, and Leave
+		local x = 1520 + (i - 1) * 104 -- to the right of the title: on the left lie Roblox's own buttons, on a phone and on a computer, and Leave
 		local m = box(stage, x, 50, 84, 84, { grad = { C.glass, C.glassLow }, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 2.5, strokeColor = C.gilt, z = 5 })
 		local face = box(m, 9, 9, 66, 66, { color = C.gilt, trans = 0.9, corner = 0.5 })
 		stepIcon(face, id, 33, 33, 46, C.honey)
@@ -593,11 +593,7 @@ return function(ui, job)
 	-- LEAVE: top left on every screen, from the first moment to the last; B on a pad, Esc on keys. Nothing cut yet: gone at once. Otherwise it is asked once, and the work stands still meanwhile (Jamie, 2 Jan 16:29)
 	do
 		local touch = Theme.device() == "touch"
-		local free = touch and (function() local okB, r = pcall(function() return (game:GetService("GuiService") :: any).TopbarInset end) return okB and typeof(r) == "Rect" and r.Height or 58 end)() or 0
-		local k = ui.canvas.AbsoluteSize.Y / math.max(1, chh)
-		local lv = Theme.brassButton(root, 24, if touch then free / math.max(k, 0.01) + 10 else 116, 230, if touch then 100 else 80, { name = "Leave", text = "Leave", size = if touch then 46 else 38, z = 60, sound = "back", on = function() p.leave() end })
-		lv.Selectable = false
-		if not touch then Theme.glyph(lv, "Back", 226, 76, 40, { z = 12 }) end
+		local lv = Theme.leave(root, ui.canvas, function() p.leave() end)
 		function p.onLeave(at)
 			if not touch and Theme.device() ~= "keyboard" then return false end
 			local a, s = lv.AbsolutePosition, lv.AbsoluteSize

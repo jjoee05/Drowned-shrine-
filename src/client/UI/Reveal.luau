@@ -39,7 +39,7 @@ return function(ui, d)
 		-- the edges of the screen take its colour
 		local edges = {}
 		local rim = box(ui.canvas, 0, 0, 0, 0, { z = 0, name = "Rim" })
-		rim.Size = UDim2.fromScale(1, 1)
+		rim.Position, rim.Size = UDim2.fromScale(-0.15, 0), UDim2.fromScale(1.3, 1) -- over the notch as well: its edge stood in the picture
 		p.rim = rim
 		for _, e in { { 0, 0, 0.28, 1, 0 }, { 0.72, 0, 0.28, 1, 180 }, { 0, 0, 1, 0.3, 90 }, { 0, 0.7, 1, 0.3, 270 } } do
 			local f = box(rim, 0, 0, 0, 0, { color = Theme.hex(colors[1]), trans = 1 })

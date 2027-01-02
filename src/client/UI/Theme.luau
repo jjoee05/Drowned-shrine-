@@ -940,6 +940,28 @@ function Theme.closeButton(parent, cx, cy, on)
 	Theme.glyph(b, "Back", d * 0.9, d * 0.88, 36, { z = 12 })
 	return b
 end
+-- ROBLOX'S OWN BUTTONS on glass: they have the top left, and a tap there is theirs whatever one draws. right, height = where they end, in the units of a canvas that fills the screen less the notch; 0, 0 otherwise
+function Theme.pills(canvas)
+	if Theme.device() ~= "touch" then return 0, 0 end
+	local okB, r = pcall(function() return (game:GetService("GuiService") :: any).TopbarInset end)
+	local k = canvas.AbsoluteSize.Y / math.max(1, canvas.Size.Y.Offset)
+	if k <= 0 then return 0, 0 end
+	if not (okB and typeof(r) == "Rect" and r.Height > 0) then return 210 / k, 58 / k end
+	return math.max(0, r.Min.X - canvas.AbsolutePosition.X) / k, r.Height / k
+end
+-- LEAVE: a clear word at the top left, the same place on every screen (Jamie, 2 Jan 16:29: "no option to cancel"); on glass it stands in the free strip right beside Roblox's buttons
+function Theme.leaveAt(canvas) -- x, y, w, h in the canvas's own units
+	local right, bar = Theme.pills(canvas)
+	if bar == 0 then return 24, 116, 230, 80 end
+	return right + 22, bar * 0.13, 230, bar * 0.74
+end
+function Theme.leave(parent, canvas, on)
+	local x, y, w, h = Theme.leaveAt(canvas)
+	local b = Theme.brassButton(parent, x, y, w, h, { name = "Leave", text = "Leave", size = if h > 90 then 46 else 38, z = 60, sound = "back", on = on })
+	b.Selectable = false
+	if Theme.device() ~= "touch" then Theme.glyph(b, "Back", 226, 76, 40, { z = 12 }) end
+	return b
+end
 -- a meter in a brass tube. returns set(0..1, instant?)
 function Theme.meter(parent, x, y, w, h, o) -- a slim dark groove that fills with light
 	o = o or {}
