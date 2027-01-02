@@ -692,6 +692,18 @@ films.ShopUpgrade = { phases = { Closing = true, Dawn = true, Night = true }, se
 	if p.from == 1 and p.to == 2 and toTown(film, p) then return true end
 	film.length = 3
 	black(true, 0.75)
+	task.spawn(function() -- dark until the last wall is here, not until the clock says so (2 Jan)
+		local t0, name = os.clock(), "Shop" .. tostring(p.to)
+		task.wait(0.3)
+		while run == film and os.clock() - t0 < 10 and not (call("ShopBuild", "whole", name) == true and os.clock() - t0 > 2.2) do
+			film.length = os.clock() - t0 + 1.2
+			task.wait(0.2)
+		end
+		if run == film then
+			local was = workspace:FindFirstChild("Shop" .. (tonumber(p.to) or 3) - 1)
+			for _, d in if was then was:GetDescendants() else {} do if d:IsA("BasePart") then d.Transparency = 1 elseif d:IsA("Light") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") then d.Enabled = false end end
+		end
+	end)
 	film:after(0.7, function()
 		text(card, if type(p.name) == "string" then p.name else "Up in the world", 0, 90, 1200, 110, { font = F.title, size = 88, color = C.brassLight, align = "c", v = "m", scaled = true, min = 40 })
 		Theme.rule(card, 400, 214, 400, C.brass)
