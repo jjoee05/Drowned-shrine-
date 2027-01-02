@@ -108,6 +108,11 @@ local function finish(j)
 	local r = Luck.roll(luck, Cast.rng)
 	if tutorial then r = math.max(r, 2) end -- nobody's first wand is a disappointment
 	local d = Luck.wand(r, Cast.rng, State.data)
+	if tutorial and j.design then -- the very first one is what they put into it: a feather in willow does not come out as a whisker in oak. Luck begins with the second
+		local q = j.design
+		d.wood, d.core, d.rune = q.wood, q.core, q.rune
+		if not Items.holds(d.wood, d.pattern) then d.pattern = "twig" end
+	end
 	f.wandsMade = (f.wandsMade or 0) + 1
 	f.found = f.found or {}
 	local key = d.wood .. "|" .. d.core
