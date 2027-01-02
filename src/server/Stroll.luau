@@ -198,7 +198,7 @@ local function posts()
 		end
 		local q = part and part:FindFirstChild("Signpost")
 		if q then q.Enabled = WM.free(D) and WM.count(D) > (if (D.stage or 1) >= 2 then 2 else 1) end -- as soon as there is one place to go to
-		if q and q.Enabled and D.flags and not D.flags.mapTold and #Players.list() > 0 then -- once: there is a map, and a road
+		if q and q.Enabled and D.flags and not D.flags.mapTold and D.day >= 2 and D.phase == "Dawn" and #Players.list() > 0 then -- once: there is a map, and a road
 			D.flags.mapTold = true
 			State.patch({ flags = D.flags })
 			task.delay(6, function() Cast.toast("map_told", {}, "We have drawn a map. Open it (M, the up arrow, or Map), or read the signpost and take a walk.", "good", "book") end)

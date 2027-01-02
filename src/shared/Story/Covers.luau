@@ -8,7 +8,7 @@
 local Covers = {}
 Covers.list = {
 	{ id = "baker", chapter = 1, trade = "Baker", wants = { "candles", "mending", "scare" }, look = { outfit = "apron", hat = "cap" }, purpose = "Oven lighting",
-		greeting = { "Morning. Excuse the flour, it's structural.", "Don't mind the smell of yeast. I've stopped noticing; my wife hasn't." },
+		greeting = { "Evening. Excuse the flour, it's structural.", "Don't mind the smell of yeast. I've stopped noticing; my wife hasn't." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "{town}. My feet have opinions about it.", "From {town}, and I'd like to be back before the second batch." } },
 			{ id = "hours", text = "When does a baker start work?", honest = { "Four. You learn to hate larks.", "Half past three, with the fire. The bread waits for nobody." } },
@@ -26,7 +26,7 @@ Covers.list = {
 			{ id = "fee", text = "What do you charge?", honest = { "A shilling, or a hen, or a promise. I've a lot of hens.", "What they have. It's never much. It's always something." } },
 		} },
 	{ id = "shepherd", chapter = 1, trade = "Shepherd", town = "High Tarn", wants = { "finding", "weather", "scare" }, look = { outfit = "traveller", hat = "wide", extra = "staff" }, purpose = "Finding strays",
-		greeting = { "Don't mind the smell. That's lanolin. Mostly.", "Afternoon. Is that door always that low?" },
+		greeting = { "Don't mind the smell. That's lanolin. Mostly.", "Evening. Is that door always that low?", "I'm not used to people. You'll have to go slowly." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "High Tarn. A day and a half, and my knees counted every step.", "Down from High Tarn. First time off the hill since the spring." } },
 			{ id = "shear", text = "When do you shear?", honest = { "June. Any earlier and they catch their death.", "Midsummer, with every cousin I've got and a barrel." } },
@@ -35,7 +35,7 @@ Covers.list = {
 			{ id = "dog", text = "Good dog?", honest = { "Better than me. She'd run the flock herself if she could count.", "Old Fly. Deaf now. Still knows before I do." } },
 		} },
 	{ id = "fishwife", chapter = 1, trade = "Fishwife", town = "Saltmarrow", wants = { "mending", "weather", "luck" }, look = { outfit = "apron", hat = "bonnet", extra = "basket" }, purpose = "Keeping the catch fresh",
-		greeting = { "Mind the basket. It bites, some of it.", "You'll want the window open after I've gone. No offence taken." },
+		greeting = { "Mind the basket. It bites, some of it.", "You'll want the window open after I've gone. No offence taken.", "You'll want to stand upwind. No offence taken." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "Saltmarrow, on the Tuesday coach, next to a man with a goose.", "Saltmarrow. You can tell by the gulls following me." } },
 			{ id = "tide", text = "When do the boats go out?", honest = { "Morning tide, or not at all. The harbour's mud by noon.", "First light, on the flood. Miss it and you've a day to mend nets." } },
@@ -44,7 +44,7 @@ Covers.list = {
 			{ id = "home", text = "What's Saltmarrow like?", honest = { "Wind. Salt in your tea. Not a tree taller than my husband.", "Grey, loud and honest. I miss it already." } },
 		} },
 	{ id = "lamplighter", chapter = 1, trade = "Lamplighter", town = "Crookwick", wants = { "candles", "douse", "steady" }, look = { outfit = "coat", hat = "top", extra = "staff" }, purpose = "Lighting the Lane",
-		greeting = { "Evening. Or it will be, once I've done my round.", "I know your stool. I light the one above it." },
+		greeting = { "Evening. Or it will be, once I've done my round.", "I saw yours from the hill. Who does your wick? It's very even." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "Crookwick. Bridge end. I can see my own lamps from bed.", "Here. Never been further than the last lamp, and never wanted to." } },
 			{ id = "lamps", text = "How many lamps on the Lane?", honest = { "Thirty-one. Thirty, when number twelve's sulking.", "Thirty-one, and I know each by her cough." } },
@@ -80,7 +80,7 @@ Covers.list = {
 			{ id = "fare", text = "What's the fare?", honest = { "Sixpence inside, threepence on top, nothing if you're sick.", "Sixpence, and you hold your own hat." } },
 		} },
 	{ id = "clerk", chapter = 2, trade = "Registry clerk", town = "Crookwick", wants = { "steady", "mending", "locks" }, look = { outfit = "coat", hat = "none", extra = "glasses" }, purpose = "Sealing documents",
-		greeting = { "Good morning. I shall need a receipt.", "Is there a form for this? There ought to be a form." },
+		greeting = { "Good evening. I shall need a receipt.", "Is there a form for this? There ought to be a form." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "Crookwick. I can see the registry from my lodgings, which is a mixed blessing.", "Here. I have never seen the point of elsewhere." } },
 			{ id = "who", text = "Who's registrar now?", honest = { "Miss Quill. Since 310. Before her, Mr Plumb, who could not spell.", "Hester Quill. I sharpen her pens. She notices." } },
@@ -115,7 +115,7 @@ Covers.list = {
 			{ id = "worst", text = "Worst job you've had?", honest = { "The Guild Hall cellar, the year after it shut. They'd eaten the minutes.", "Under the bridge. I don't work under the bridge now. He was polite about it." } },
 		} },
 	{ id = "bargee", chapter = 3, trade = "Bargee", wants = { "weather", "douse", "luck" }, look = { outfit = "coat", hat = "cap", extra = "scarf" }, purpose = "Easing lock gates",
-		greeting = { "I'll stand. I roll if I sit.", "Is the floor moving? No. That's me. Carry on." },
+		greeting = { "I'll stand. I roll if I sit.", "Is the ground moving? No. That's me. Carry on." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "{town}, when I'm tied up. The cut, otherwise.", "{town}'s where the boat's registered. I'm registered wherever she is." } },
 			{ id = "cargo", text = "What are you carrying?", honest = { "Slate down, coal up. One's dirty and the other's heavy.", "Salt, this trip. Don't lick the boat." } },
@@ -160,7 +160,7 @@ local more: { [string]: any } = {
 	fishwife = { greeting = { "I'm cold to the elbow, dear, don't shake. Forty years in a bucket of ice." }, honest = { from = "Saltmarrow. Sniff. There. Nobody'd forge that.", knife = "I could do you in four seconds. A herring, I mean. I meant a herring." }, },
 	lamplighter = { greeting = { "I counted thirty-two coming up here. I don't like that. There's thirty-one." }, honest = { from = "Crookwick. I talk to them, you know. The lamps. They're better listeners than some.", hour = "When it's time. I don't have a watch. I get a feeling in this tooth." }, },
 	schoolmaster = { greeting = { "Don't slouch. Oh, I am sorry. I can't turn it off." }, honest = { from = "{town}. Is that right? Yes. It's been a long term.", pupils = "Thirty-one on the register. Thirty in the room. One I've never seen, but the work comes in." }, },
-	charcoal = { greeting = { "I'll stand by the door. I smoulder." }, honest = { from = "Oakhanger. I've not been in a room since Easter. How do you stand it, with the lid on?", wood = "You can hear which is which when they burn. Oak complains. Birch laughs. I'm on my own a lot.", cough = "It stopped in the night once. I lay there waiting for it. Worst hour of my life." }, },
+	charcoal = { greeting = { "I'll stand by the door. I smoulder.", "I'll stand back a bit. I smoulder." }, honest = { from = "Oakhanger. I've not been in a room since Easter. I don't know how people stand it, with the lid on.", wood = "You can hear which is which when they burn. Oak complains. Birch laughs. I'm on my own a lot.", cough = "It stopped in the night once. I lay there waiting for it. Worst hour of my life." }, },
 	coachman = { greeting = { "Don't stand behind me. Sorry. That's for horses." }, honest = { from = "Saltmarrow. I think. I've been asleep since the milestone. The horses brought me.", team = "Four. There were five this morning, when I counted in the fog. I didn't harness five.", fare = "Sixpence. A gentleman gave me a gold piece on Friday. It burnt my hand, it was so cold. I threw it off the bridge." }, },
 	clerk = { greeting = { "I have brought my own pen. One hears things." }, honest = { from = "Crookwick. I wrote it down before I came out, in case anybody asked. You are the first.", seal = "Six. I dreamed there were seven. I woke up and went and counted. At the office. In my nightshirt." }, },
 	apothecary = { greeting = { "Your left eye's bigger. Has it always been? Good. I'll stop looking." }, honest = { from = "{town}. Forgive me if I sway. I test everything myself.", remedy = "For yours or for the one behind you? My mistake. That's a coat.", garden = "Everything. I sing to the nightshade. It's coming on beautifully, and the cat won't go near me." }, },
@@ -181,4 +181,11 @@ for _, c: any in Covers.list do
 end
 Covers.byId = {} :: { [string]: any }
 for _, c in Covers.list do Covers.byId[c.id] = c end
+-- true only where there is a door and a window (from the first real shop on). Nobody says at a handcart what is not there (Jamie, 2 Jan: "glitchy stuff like that")
+Covers.INDOORS = { ["Evening. Is that door always that low?"] = true, ["You'll want the window open after I've gone. No offence taken."] = true, ["I'll stand by the door. I smoulder."] = true }
+function Covers.hello(list: { string }, stage: number): { string }
+	local l = {}
+	for _, s in list do if stage >= 3 or not Covers.INDOORS[s] then table.insert(l, s) end end
+	return if #l > 0 then l else list
+end
 return Covers

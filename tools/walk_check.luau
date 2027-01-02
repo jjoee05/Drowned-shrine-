@@ -5,7 +5,7 @@ local cache = {}
 local function load(n) if not cache[n] then cache[n] = luau.load(fs.readFile("src/shared/" .. n .. ".luau"), { debugName = n, environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Vector2 = R.Vector2, require = function(s) return load((string.gsub(s, "^%./", ""))) end } })() end return cache[n] end
 local Walk, Play = load("CraftWalk"), load("CraftPlay")
 local m = {}
-for _, k in serde.decode("json", fs.readFile("build/maps/Workroom.json")).markers do m[k.name] = R.CFrame.new(table.unpack(k.cf)) end
+for _, k in serde.decode("json", fs.readFile("build/maps/" .. (require("@lune/process").env.PLACE or "Workroom") .. ".json")).markers do m[k.name] = R.CFrame.new(table.unpack(k.cf)) end
 local w = Walk.new(m.Origin, m.WandRest, 4)
 local names = { "carve", "core", "bind", "flick" }
 print("HOLD", Play.HOLD.carve, Play.HOLD.core, Play.HOLD.bind, Play.HOLD.flick, "LENGTH", Walk.LENGTH)
