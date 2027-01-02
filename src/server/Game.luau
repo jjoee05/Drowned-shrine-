@@ -1207,8 +1207,7 @@ end
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
 local function owner(p: Player): boolean
-	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
-	return ok and yes == true
+	return (require(game:GetService("ReplicatedStorage").Shared.Testers) :: any).is(p) -- the maker of the game, or a name Jamie has given (Shared/Testers)
 end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
@@ -1265,7 +1264,11 @@ function Game.start()
 	Cast.start()
 	Net.on("Tour", function(p, to) Game.tour(p, to) end)
 	local PS = game:GetService("Players")
-	local function mark(p: Player) if owner(p) then p:SetAttribute("TourOK", true) end end
+	local function mark(p: Player)
+		local yes = owner(p)
+		pcall(function() print(`[Tour] {p.Name} {p.UserId}: made by {tostring(game.CreatorType)} {game.CreatorId}: test things {if yes then "ON" else "off"}`) end) -- so the log says why somebody has no LEVELS tab
+		if yes then p:SetAttribute("TourOK", true) end
+	end
 	for _, p in PS:GetPlayers() do mark(p) end
 	PS.PlayerAdded:Connect(mark)
 	task.spawn(function()
