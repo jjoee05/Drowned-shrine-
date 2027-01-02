@@ -35,10 +35,12 @@ do
 	for _, what in { "shields", "apprentice", "master", "rank", "orders", "bag", "case", "shields", "nonsense" } do act.HallTest(p, what) w.run(0.5) end
 	ok(p:GetAttribute("Rank") == 5, "ranks tried on show on his lapel")
 	local root = Players.root(p)
+	local c, h = w.require("src/server/Maps.luau").marker("Clerk", "Area_hall").Position, w.require("src/server/Maps.luau").marker("Hearth", "Area_hall").Position
+	local mid = { X = (c.X + h.X) / 2, Z = (c.Z + h.Z) / 2 } -- wherever the hall stands in the world
 	for i = 1, #T.ROUND do -- round the hall: he stands on the floor in front of each thing, never in it
 		act.HallTest(p, "next") w.run(0.3)
 		local at = root and root.Position
-		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X) < 60 and at.Z > 0 and at.Z < 100, T.ROUND[i][1] .. ": where does he stand?")
+		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X - mid.X) < 60 and math.abs(at.Z - mid.Z) < 60, T.ROUND[i][1] .. ": where does he stand?")
 	end
 	w.run(130) -- two rounds of the hall's own writing
 	Room.away({ p }) w.run(2)

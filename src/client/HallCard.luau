@@ -6,64 +6,62 @@ local GuiService = game:GetService("GuiService")
 local Me = game:GetService("Players").LocalPlayer
 local Net = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Net)
 local Card = {}
-Card.ROWS = {
-	{ "bag", "Fill my bag" }, { "orders", "New orders" }, { "rank", "Rank up" }, { "case", "Empty my case" }, { "apprentice", "Be an Apprentice" }, { "master", "Be a Master" },
-	{ "shields", "Light the shields" }, { "next", "Show me the next" }, { "home", "My game (go home)" },
+Card.ROWS = { -- what it does, its words, where it stands: column, row, how many columns wide (of two)
+	{ "next", "Show me the next thing", 1, 1, 2, "green" },
+	{ "bag", "Fill my bag", 1, 2 }, { "orders", "New orders", 2, 2 },
+	{ "rank", "Rank up", 1, 3 }, { "case", "Empty my case", 2, 3 },
+	{ "apprentice", "Be an Apprentice", 1, 4 }, { "master", "Be a Master", 2, 4 },
+	{ "shields", "Light the shields", 1, 5, 2 },
+	{ "home", "Go home to my game", 1, 6, 2, "red" },
 }
-function Card.at(i) -- where the i-th button stands
-	if i == #Card.ROWS then return { x = 8, y = 66 + math.ceil((i - 1) / 2) * 49, w = 354 } end
-	return { x = 8 + (i - 1) % 2 * 180, y = 66 + math.floor((i - 1) / 2) * 49, w = 174 }
+Card.W, Card.H = 720, 860
+local BW, BH, GAP = 326, 98, 14
+function Card.at(i) -- where the i-th button stands on the card
+	local q = Card.ROWS[i]
+	local wide = q[5] or 1
+	return { x = 27 + (q[3] - 1) * (BW + GAP), y = 168 + (q[4] - 1) * (BH + GAP), w = BW * wide + GAP * (wide - 1), h = BH }
 end
 function Card.start()
 	if workspace:GetAttribute("HallTest") ~= true then return end
+	local Theme = require("./UI/Theme")
+	local C, F = Theme.C, Theme.F
 	local function build()
 		if Card.gui or not Me:GetAttribute("TourOK") then return end
-		local gui = Instance.new("ScreenGui")
-		gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "HallTest", false, 50
+		local gui = Theme.new("ScreenGui", { Name = "HallTest", ResetOnSpawn = false, DisplayOrder = 50, IgnoreGuiInset = true })
 		Card.gui = gui
-		local function round(f, r) local c = Instance.new("UICorner") c.CornerRadius, c.Parent = UDim.new(0, r), f end
-		local function button(parent, text, x, y, w, h, color)
-			local b = Instance.new("TextButton")
-			b.Position, b.Size, b.BackgroundColor3, b.BackgroundTransparency = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h), color, 0.08
-			b.TextColor3, b.Font, b.TextSize, b.Text = Color3.fromRGB(245, 230, 200), Enum.Font.GothamMedium, 18, text
-			round(b, 8)
-			b.Parent = parent
-			return b
-		end
-		local tab = button(gui, "T\nE\nS\nT", 0, 0, 34, 120, Color3.fromRGB(38, 28, 20))
-		tab.Name, tab.AnchorPoint, tab.Position = "Tab", Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0)
-		local list = Instance.new("ScrollingFrame") -- all of it at once on a phone: two columns, the way home across the foot
-		list.Name, list.AnchorPoint, list.Position, list.Size = "List", Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0), UDim2.fromOffset(372, 310)
-		list.CanvasSize, list.ScrollBarThickness, list.BorderSizePixel, list.ScrollingDirection = UDim2.fromOffset(0, Card.at(#Card.ROWS).y + 50), 6, 0, Enum.ScrollingDirection.Y
-		list.BackgroundColor3, list.BackgroundTransparency, list.Visible = Color3.fromRGB(20, 14, 10), 0.2, false
-		round(list, 10)
-		local said = Instance.new("TextLabel")
-		said.Name, said.Position, said.Size, said.BackgroundTransparency = "Said", UDim2.fromOffset(12, 6), UDim2.new(1, -24, 0, 54), 1
-		said.TextColor3, said.Font, said.TextSize, said.TextWrapped = Color3.fromRGB(220, 190, 130), Enum.Font.GothamBold, 15, true
-		said.TextXAlignment, said.Text = Enum.TextXAlignment.Left, "The test hall. Only you are here, and nothing you do here is kept."
-		said.Parent = list
-		local first, open = nil, false
+		gui.Parent = Me:WaitForChild("PlayerGui")
+		local canvas = Theme.canvas(gui, "HallCard")
+		local box = Theme.box(canvas, 0, 0, Card.W, Card.H, { name = "List", z = 20 })
+		box.AnchorPoint, box.Position, box.Visible = Vector2.new(0, 0.5), UDim2.new(0, 132, 0.5, 0), false
+		local slate = Theme.slate(box, 0, 0, Card.W, Card.H, { seed = 9, z = 1 })
+		Theme.text(slate, "The test hall", 36, 18, Card.W - 72, 62, { font = F.title, size = 52, color = C.brassLight, v = "m", z = 5 })
+		local said = Theme.text(slate, "Only you are here, and nothing you do here is kept.", 36, 80, Card.W - 72, 78, { font = F.body, size = 29, color = C.cream, v = "m", wrap = true, scaled = true, min = 20, z = 5 })
+		said.Name = "Said"
+		local first, open, tab = nil, false, nil
 		local function show(on)
+			if on == open and box.Visible == on then return end
 			open = on
-			list.Visible = on
-			tab.Text = if on then "<" else "T\nE\nS\nT"
+			if on then Theme.open(box, "pop") else Theme.close(box, "pop", function() if not open then box.Visible = false end end) end
+			tab.Name = if on then "TabShut" else "Tab"
 			local pad = string.find(UIS:GetLastInputType().Name, "Gamepad") ~= nil
 			if on and pad then GuiService.SelectedObject = first elseif not on and GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then GuiService.SelectedObject = nil end
 		end
 		for i, row in Card.ROWS do
-			local b = button(list, row[2], Card.at(i).x, Card.at(i).y, Card.at(i).w, 44, if row[1] == "home" then Color3.fromRGB(34, 60, 40) else Color3.fromRGB(38, 28, 20))
-			b.Name = row[1]
-			b.Activated:Connect(function() Net.send("HallTest", row[1]) if row[1] == "home" or row[1] == "next" then show(false) end end) -- on a phone it lies over the thumb that walks
+			local a = Card.at(i)
+			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], text = row[2], size = 34, color = row[6], z = 6, on = function()
+				Net.send("HallTest", row[1])
+				if row[1] == "home" or row[1] == "next" then show(false) end -- on a phone it lies over the thumb that walks
+			end })
 			first = first or b
 		end
-		tab.Activated:Connect(function() show(not open) end)
+		tab = Theme.brassButton(canvas, 0, 0, 104, 104, { name = "Tab", text = "Test", size = 32, z = 21, on = function() show(not open) end })
+		tab.AnchorPoint, tab.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.42, 0)
+		local key = Theme.text(tab, "D-pad left", -20, 104, 144, 34, { font = F.body, size = 24, color = C.cream, align = "c", v = "m", stroke = 2, strokeColor = C.shadow })
+		key.Visible = Theme.device() == "gamepad"
 		UIS.InputBegan:Connect(function(input)
 			if input.KeyCode == Enum.KeyCode.DPadLeft or input.KeyCode == Enum.KeyCode.F8 then show(not open) elseif open and input.KeyCode == Enum.KeyCode.ButtonB then show(false) end
 		end)
 		Net.on("HallTest", function(d) if type(d) == "table" and type(d.say) == "string" then said.Text = d.say end end)
-		list.Parent = gui
-		gui.Parent = Me:WaitForChild("PlayerGui")
-		show(false) -- the hall is what he came to see
 	end
 	build()
 	Me:GetAttributeChangedSignal("TourOK"):Connect(build)

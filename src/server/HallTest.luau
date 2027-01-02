@@ -137,7 +137,7 @@ end
 -- "Show me the next thing": round the hall, one place after another, and what to try there. { the mark, where to stand from it (studs), what is said }
 T.ROUND = {
 	{ "Clerk", Vector3.new(-5, 0, 0), "The Clerk. Press Talk: he says something about what you have done." },
-	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, and who needs a hand in his shop. You have a wand for each order in your bag." },
+	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, with a wand for each in your bag. Rowan's shop hangs there too: ask to come along." },
 	{ "Case", Vector3.new(0, 0, 0), "Your own glass case. Look closer, and choose which wand everybody sees." },
 	{ "Table1", Vector3.new(0, 0, -6), "A trading table. Sit down, lay a wand or coins on it, press the seal." },
 	{ "Ring", Vector3.new(0, 0, -7), "The ring. Step in for a friendly duel; nobody loses anything." },
@@ -197,6 +197,16 @@ function T.start(Saves, Room)
 	if not T.owner then return end
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
 	if Desk then (require(Desk) :: any).tour = true end
+	require("./HallTestBoard").start(require("./HallBoard"), T.is, function(p) -- a shop on the Board: the carriage comes, and as there is no shop at the other end it goes round the square and back
+		local Gate = require("./LoadGate")
+		Net.fire(p, "Board", false)
+		Gate.cover("Rowan's shop", "Here you would step out at his door.", { p })
+		task.wait(5)
+		if p.Parent then
+			Gate.lift({ p })
+			require("./Cast").toast("hall_say", {}, "That was the ride. Rowan is a stand-in, so the carriage brought you back to the hall.", "info", "bell", { p })
+		end
+	end)
 	task.delay(6, function() -- the first time, by itself: what this place is, and where to begin
 		for _, p in Players.list() do if T.is(p) then require("./Cast").toast("hall_say", {}, "This is the hall to try things in. TEST on the left has everything; begin with Show me the next.", "info", "bell", { p }) end end
 	end)
