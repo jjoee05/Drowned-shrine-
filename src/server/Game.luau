@@ -742,6 +742,7 @@ local function day()
 		for _, w in D.wands do table.insert(shelf, w) end
 		DayFit.open(rng, Customers.today or {}, shelf, D.chapter, { match = WandMath.match, wants = Wants.list, give = DayMix.give, regular = function(c) local q = c.regular and Regulars.byId[c.regular] return q and q.wants end })
 		D.flags.pairBy, D.flags.pairThing = DayFit.alike(shelf)
+		D.flags.pairWood = nil -- what the first of the two bought at the LAST wedding is nobody's wish today
 	end
 	if kindRats then DayRats.start() elseif kindWant then DayChores.start(kindWant) end
 	Customers.runDay()

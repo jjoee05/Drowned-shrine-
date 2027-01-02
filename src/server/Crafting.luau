@@ -60,8 +60,13 @@ end
 -- and has two alike for a wedding. Not for the very rare: there is never a second of those. How many in a morning: TWINS
 Crafting.TWIN = 0.7
 Crafting.TWINS = { 0, 1, 2, 3, 3, 4 } -- so many in a morning, by shop: more people come to a big one, and the morning is to stay as long as it was
+local named = { day = 0, set = {} } -- the names given today: a wand that is sold this morning is still talked of this evening
 local function number(w) -- "No. 14 by Jimponio" (Shared/GuildMark); only for a wand that holds
 	local f = State.data.flags
+	if named.day ~= State.data.day then named = { day = State.data.day, set = {} } end
+	local taken = table.clone(named.set)
+	for _, o in State.data.wands do if o.id ~= w.id then taken[o.name] = true end end
+	named.set[WandMath.christen(w, taken)] = true
 	w.no, w.day = Mark.next(f, w.maker, State.data.wands), State.data.day
 	State.patch({ flags = f })
 end
