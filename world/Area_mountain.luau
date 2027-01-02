@@ -25,7 +25,7 @@ return function(Kit)
 		if z > 150 then py = 0 elseif z < -74 then py = FLOOR end
 		local y = py + 0.9 * fbm(x, z, 22, 1)
 		local wall = z < -60 and 46 or z > 124 and 26 or 34
-		if e > 0 then y += wall * ss(0, 13, e) * (1 + 0.28 * Land.n(x, z, 24, 5)) + 6 * ss(12, 30, e) end
+		if e > 0 then y += wall * ss(0, 13, e) * (1 + 0.28 * Land.n(x, z, 24, 5)) + 6 * ss(12, 30, e) + (if z > 6 and z < 132 then 9 * ss(9, 24, e) * Land.n(x, z, 15, 8) else 0) end -- over the pass the crest is broken
 		return y
 	end
 	require("./lib/ground").real(kit, O, function(x, z) return (near(x, z)) end) -- photographed ground, real plants, rocks and trees
@@ -46,6 +46,7 @@ return function(Kit)
 					up2 += 10 / math.sqrt(100 + gx * gx + gz * gz) / 6
 				end
 				local bare = Land.ss(0.8, 0.46, up2 * 0.85 + up * 0.15)
+				bare = math.max(bare, Land.ss(0.1, 0.34, Land.fbm(x, z + y * 0.9, 13, 9) + 0.5 * (0.9 - up2)) * Land.ss(5, 11, near(x, z))) -- and bands of it where the wind has stripped the slope
 				return if bare > 0.8 then "Slate" else "Snow", Land.mix("#9fafc6", "#8c9cb4", 0.5 + n):Lerp(Kit.hex("#4c5464"), bare)
 			elseif z > -66 then return "Slate", Land.mix("#565c72", "#6b6f86", 0.5 + n) end
 			if up < 0.7 then return "Basalt", Land.mix("#4d4a50", "#6a6260", 0.5 + n) end
@@ -117,6 +118,18 @@ return function(Kit)
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return if fbm(x, z, 18, 3) > 0.1 then "mud" else "moss" end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	-- nothing green lives up here: in the pass the cushions on the stones are caps of snow, in the burnt bowl there are none
+	for _, p in kit.model:GetDescendants() do
+		local moss = p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "__moss$")
+		if p:IsA("BasePart") and (moss or p:GetAttribute("Skin") == "leaves") then
+			local z = p.CFrame.Position.Z - O.Z
+			if z < -60 then p:Destroy() elseif moss and z > 6 and z < 132 then
+				p:SetAttribute("Skin", "snow")
+				p.Material = Kit.roblox.Enum.Material.Snow
+				p.Color = Kit.hex("#dbe2ee")
+			end
+		end
+	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
 	return Set.finish(kit, "Area_mountain")
 end
