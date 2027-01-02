@@ -449,6 +449,7 @@ local function person(k) return function(W)
 	W.step(1.2)
 end end
 L.person, L.personnew = person(), person("new")
+L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

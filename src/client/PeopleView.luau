@@ -15,17 +15,33 @@ local function pump(UI)
 			table.remove(View.queue, 1)
 			View.now = q.id
 			UI.open("Ask", { title = q.title, text = q.text, yes = q.yes, no = q.no, seconds = q.till - os.clock(), on = function(yes)
-				if View.now == q.id then View.now = nil Net.send("Ask", q.id, yes) end
+				if View.now == q.id then View.now = nil Net.send("Slip", q.id, yes) end
 			end })
 		end
 		task.wait(0.25)
 	end
 	View.pumping = false
 end
+local OWN = { -- what I notice of it myself
+	bow = function() local C = opt("Camera") if C then C.push(Vector3.new(0, -7, -2)) C.kick(-5, 0, 0) end end,
+	present = function() local V = opt("Viewmodel") if V and V.inspect then V.inspect(true) task.delay(2.6, V.inspect, false) end end,
+	wave = function() local V = opt("Viewmodel") if V and V.flick then V.flick() end end,
+	beckon = function() local V = opt("Viewmodel") if V and V.flick then V.flick() end end,
+}
+function View.greet(what)
+	Net.send("Greet", what)
+	if OWN[what] then pcall(OWN[what]) end
+end
 function View.start()
+	pcall(function() require(script.Parent.Anim.hands_gestures) end)
+	local Controls = opt("Controls")
+	if Controls then Controls.pressed:Connect(function(a)
+		local UI = opt("UI")
+		if a == "Greet" and workspace:GetAttribute("Hall") == true and Controls.context == "play" and UI and not UI.busy() then UI.open("Greet", { on = View.greet }) end
+	end) end
 	local UI = opt("UI")
 	if not UI then return end
-	Net.on("Ask", function(a)
+	Net.on("Slip", function(a)
 		if a.gone then
 			for i = #View.queue, 1, -1 do if View.queue[i].id == a.id then table.remove(View.queue, i) end end
 			if View.now == a.id then View.now = nil UI.close("Ask") end

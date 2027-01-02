@@ -18,7 +18,7 @@ local new = Theme.new
 local UI = { current = nil, assist = 0, changed = Signal.new(), canvas = nil }
 local modules = {
 	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Split = "Split", Melt = "Melt", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
-	Newspaper = "Newspaper", GuildLetter = "GuildLetter", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", RankUp = "RankUp", Ask = "Ask", Person = "Person", Commissions = "Commissions",
+	Newspaper = "Newspaper", GuildLetter = "GuildLetter", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", RankUp = "RankUp", Ask = "Ask", Person = "Person", Greet = "Greet", Commissions = "Commissions",
 }
 local alias = { Craft = "Workbench", Papers = "Customer", JobBoard = "Jobs", Settings = "Pause" }
 -- phases in which a panel may stay up; nil = any but Title and Ending

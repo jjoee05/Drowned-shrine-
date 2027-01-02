@@ -54,7 +54,7 @@ local MAP: { [string]: { [string]: Bind } } = {
 		Cast = every({ K.ButtonR2 }, { MB.MouseButton1 }), Ward = every({ K.ButtonL2 }, { MB.MouseButton2 }), Dodge = every({ K.ButtonB }, { K.Q, K.LeftAlt }),
 		Interact = every({ K.ButtonX }, { K.E }), Jump = every({ K.ButtonA }, { K.Space }), Journal = every({ K.ButtonY }, { K.J, K.Tab }),
 		Sprint = every({ K.ButtonL1, K.ButtonL3 }, { K.LeftShift }), Next = every({ K.ButtonR1 }, { K.R }), Pause = every({ K.ButtonStart, K.ButtonSelect }, { K.P }),
-		Map = every({ K.DPadUp }, { K.M }), Flick = every({ K.DPadRight }, { K.G }), Inspect = every({ K.ButtonR3 }, { K.V }), -- your wand: a trick, and up to the eye (client/Viewmodel)
+		Map = every({ K.DPadUp }, { K.M }), Flick = every({ K.DPadRight }, { K.G }), Inspect = every({ K.ButtonR3 }, { K.V }), Greet = every({ K.DPadDown }, { K.T }), -- your wand: a trick, and up to the eye (client/Viewmodel)
 	},
 	ui = {
 		Confirm = every({ K.ButtonA }, { K.Return, K.KeypadEnter, K.Space }), Back = every({ K.ButtonB }, { K.Q, K.Backspace }), Next = every({ K.ButtonR1 }, { K.E }), Prev = every({ K.ButtonL1 }, { K.Z }),
@@ -428,6 +428,7 @@ local function buttons(): { string }
 	if customButtons then return customButtons end
 	local p = ClientState.data.phase
 	local list = { "Jump", "Journal", "Map", "Pause", "Flick", "Inspect" }
+	if workspace:GetAttribute("Hall") == true then table.insert(list, "Greet") end -- bow, show your wand, wave, beckon (client/PeopleView)
 	if p == "Night" or p == "Finale" then
 		local me = Me.info()
 		if me and me.wandId then
