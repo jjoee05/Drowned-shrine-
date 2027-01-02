@@ -406,10 +406,21 @@ local function board(k) return function(W)
 	local mine = nil
 	if k == "lead" then mine = { uid = "1", name = "Jo", lead = true, may = false, wait = 14, folk = { { uid = "1", name = "Jo", lead = true, ready = true }, { uid = "6", name = "Bo", ready = true, rank = "Maker" }, { uid = "7", name = "Fenella", ready = false, rank = "Apprentice" } }, asks = { { uid = "8", name = "Ambrose", rank = "Journeyman" } } } end
 	if k == "ride" then mine = { uid = "6", name = "Bo", lead = false, may = false, wait = 9, ready = false, folk = { { uid = "6", name = "Bo", lead = true, ready = true }, { uid = "1", name = "Jo", ready = false } }, asks = {} } end
-	W.fire("Board", { seats = 4, shops = if k == "empty" then {} else shops, mine = mine })
+	W.fire("Board", { seats = 4, orders = true, shops = if k == "empty" then {} else shops, mine = mine })
 	W.step(1.2)
 end end
 L.board, L.boardlead, L.boardride, L.boardempty = board(), board("lead"), board("ride"), board("empty")
+local function orders(day) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	local C, WM = W.require("src/shared/Commissions"), W.require("src/shared/WandMath")
+	local wands = {}
+	for i, q in { { "willow", "feather", 0.9 }, { "oak", "whisker", 0.7 }, { "yew", "none", 0.8 }, { "ash", "phoenix", 0.95 }, { "birch", "feather", 0.5 } } do pcall(function() local w = WM.make({ id = "w" .. i, pattern = "fern", wood = q[1], core = q[2], rune = "none", scores = { carve = q[3], core = q[3], bind = q[3], flick = q[3] }, maker = "Jo", roll = i * 0.2 }) wands[w.id] = w end) end
+	local cv = C.view(C.board(day), { coins = 200, stage = 4, day = 12, wands = wands, guild = { rank = 20, orders = {} } }, day * 86400 + 40000, function() return "Marlow" end)
+	cv.open = true
+	W.fire("Commission", cv)
+	W.step(1.4)
+end end
+L.orders, L.orders2 = orders(20820), orders(20823)
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

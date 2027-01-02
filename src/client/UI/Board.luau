@@ -14,8 +14,9 @@ return function(ui, d)
 	local function send(a, q) ui.send("Board", a, q) end
 	local wood = Theme.wood(root, 0, 0, 1210, 1000, { tone = "walnut", seed = 8, z = 1 })
 	text(wood, "Who needs a hand tonight?", 40, 18, 1130, 76, { font = F.title, size = 58, color = C.cream, align = "c", v = "m", z = 6, stroke = 2, strokeColor = hex("#1a0e06") })
-	local list = Theme.scroll(wood, 20, 104, 1174, 876, { z = 5 })
+	local list = Theme.scroll(wood, 20, 104, 1174, 762, { z = 5 })
 	list.Name = "Notices"
+	if d.orders then Theme.brassButton(wood, 305, 880, 600, 98, { name = "Orders", text = "The Guild's orders", size = 38, color = "dark", z = 7, on = function() send("orders") end }) end
 	local page = Theme.slate(root, 1230, 0, 610, 1000, { tone = "cream", seed = 31, mug = false, stain = false, z = 2, name = "Carriage" })
 	local right = box(page, 0, 0, 610, 1000, { z = 3, name = "Mine" })
 	local sigs = {} :: { [string]: string }

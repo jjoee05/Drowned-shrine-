@@ -50,6 +50,19 @@ w.run(8)
 ok(Saves.saveOf("1").coins == 350 and next(Saves.saveOf("1").wands) == nil and Saves.saveOf("2").coins == 250, "a wand for fifty coins: " .. tostring(Saves.saveOf("1").coins))
 ok(wall["1"] and wall["1"].wand == nil, "and the maker's glass is empty")
 ok(S.shop_1.data.coins == 350 and S.shop_2.data.coins == 250 and S.shop_1.lock, "written down")
+-- an order
+do
+	local C, got = w.require("src/shared/Commissions.luau"), nil
+	local f2 = Net.fire
+	Net.fire = function(p, name, a, ...) if name == "Commission" and p == ps[7] then got = a end return f2(p, name, a, ...) end
+	act.Board(ps[7], "orders") w.run(0.5)
+	ok(got and got.open, "the Clerk's cards open from the board")
+	local o = C.orders(C.day(w.require("src/server/CommissionDesk.luau").time()))[1]
+	Saves.change("7", function(s) s.wands.fit = wand("fit", 99, "P7") s.wands.fit.wood, s.wands.fit.core = o.wood, o.core or "feather" end)
+	local was = Saves.saveOf("7").coins
+	w.spawn(function() act.Commission(ps[7], { order = o.id, wand = "fit" }) end) w.run(4)
+	ok(got and got.paid and Saves.saveOf("7").coins > was and not Saves.saveOf("7").wands.fit and S.shop_7.data.coins == Saves.saveOf("7").coins, "and one is filled, paid and written down")
+end
 -- the Board: one calls, a stranger asks, he is let in, and nobody is driven off before he has said that he is ready
 local B, Hall = w.require("src/server/HallBoard.luau"), w.require("src/server/Hall.luau")
 local function press(i, a, d) act.Board(ps[i], a, d) w.run(0.4) end

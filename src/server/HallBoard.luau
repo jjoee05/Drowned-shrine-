@@ -10,7 +10,7 @@ local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
 local Maps = require("./Maps")
 local Players = require("./Players")
-local Board: any = { saveOf = nil, rank = nil, WAIT = 30 }
+local Board: any = { saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
 local Hall: any = nil
 local looks: { [Player]: string } = {} -- who stands at it → what he was last told
 local ready: { [Player]: boolean } = {}
@@ -35,7 +35,7 @@ local function mayGo(q): boolean
 	return true
 end
 function Board.view(p: Player): any
-	local v: any = { shops = {}, seats = Hall.PARTY }
+	local v: any = { shops = {}, seats = Hall.PARTY, orders = Board.orders ~= nil }
 	local q = Hall.party(p)
 	if q then
 		local m = { uid = Players.uid(q.leader), name = q.leader.DisplayName, lead = q.leader == p, going = q.going == true, ready = ready[p] == true, may = mayGo(q), wait = if mayGo(q) then nil else held(q), folk = {}, asks = {} }
@@ -83,6 +83,7 @@ function Board.step() -- twice a second: whoever stands at it sees what has chan
 end
 local function who(uid): Player? return type(uid) == "string" and #uid < 24 and Players.byUid(uid) or nil end
 local act: { [string]: (Player, any) -> () } = {
+	orders = function(p) if Board.orders then Board.orders(p) end end, -- the Clerk's three cards (server/CommissionDesk)
 	look = function(p, on) if on == false then looks[p] = nil end end,
 	call = function(p) if not Hall.party(p) then ready[p] = nil Hall.press(p) end end,
 	ask = function(p, uid) local l = who(uid) if l then ready[p] = nil Hall.ask(p, l) end end,

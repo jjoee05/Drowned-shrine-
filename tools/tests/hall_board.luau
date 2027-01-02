@@ -13,12 +13,13 @@ for _, d in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "keyboard", 13
 	local function find(name) return W.panel() and W.panel().root:FindFirstChild(name, true) end
 	local function last() local q = W.sent[#W.sent] return if q and q[1] == "Board" then q else {} end
 	local function tap(name) local b = find(name) check(b ~= nil, m .. ": no " .. name) if b then W.ev(b, "Activated"):Fire() end W.step(0.2) end
-	local v = { seats = 4, shops = copy(SHOPS) }
+	local v = { seats = 4, orders = true, shops = copy(SHOPS) }
 	W.fire("Board", v) W.step(0.8)
 	check(W.UI.current == "Board", m .. ": opens")
 	tap("Ask_2") check(last()[2] == "ask" and last()[3] == "2", m .. ": a friend gets in")
 	local k = #W.sent tap("Ask_4") check(#W.sent == k, m .. ": a full one is shut")
 	tap("Ask_5") check(last()[3] == "5", m .. ": a stranger asks")
+	tap("Orders") check(last()[2] == "orders", m .. ": the orders")
 	tap("Call") check(last()[2] == "call", m .. ": call")
 	local mine = { uid = "1", name = "Jo", lead = true, may = false, wait = 20, folk = { { uid = "1", name = "Jo", lead = true, ready = true }, { uid = "6", name = "Bo", ready = false } }, asks = { { uid = "8", name = "Ambrose" }, { uid = "9", name = "Wren" }, { uid = "10", name = "Kit" } } }
 	v = copy(v) v.mine = copy(mine) W.fire("Board", v) W.step(0.3)

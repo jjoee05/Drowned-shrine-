@@ -59,6 +59,7 @@ function Room.start()
 		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then Cases.refresh() end return ok end
 		d.blocked = Saves.isBusy
 		d.init()
+		Board.orders = d.show
 		task.spawn(function() while true do task.wait(1) d.step() end end)
 	end
 	Players.joined:Connect(function(p) task.spawn(enter, p) end)
