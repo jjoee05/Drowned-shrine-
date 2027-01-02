@@ -19,6 +19,7 @@ Net.names = {
 	"Teleported", -- (areaKey) client fades back in, sets atmosphere
 	"Loading", -- ({on|need|keys|go, id}) the loading screen: server/LoadGate ↔ client/Loading
 	"Haggle", -- ({offer, patience, beat, max})
+	"Board", -- the noticeboard in the Guild Hall, both ways, see server/HallBoard
 	"Case", -- the Wand Wall, both ways, see server/WallCases
 	"Trade", -- the Guild Hall's trading table, both ways. server → (view | false), see server/TradeTable; client → (action, {..}), see Shared/TradeRules
 	"Open", -- (panel, data?) a world prompt asks this player's client to open a panel: "Craft" | "Catalogue" | "Jobs" | "Newspaper" | "Papers" | "Customer" | "Journal"
@@ -36,6 +37,7 @@ Net.names = {
 	"CraftStart", -- ({pattern, wood, core, rune, coop})
 	"Morning", -- ({job}) ask for a morning job; ({job, id, q}) hand it in, q 0..1 (server/Morning)
 	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1
+	"Commission", -- the Guild's orders, both ways. client → ({look=true} | {order, wand}); server → (Commissions.view + paid | refused), see server/CommissionDesk
 	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
 	"ChooseJob", -- (jobId)
 	"Stroll", -- (placeId | "home") take the road to a place we have been (server/Stroll)

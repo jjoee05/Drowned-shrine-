@@ -1,7 +1,8 @@
 --!nonstrict
 -- THE WAND WALL on this screen: a wand turning slowly in every glass case, its brass plate, and the step up to one of them. Owner: hands. Server: server/WallCases, page: UI/Case.
--- The marks are parts with the tag "WandCase" and the attribute Case = its number (server/WallCases.place); they look OUT of the glass. Scale = how large the wand hangs there.
--- A part with the tag "CasePlate" and the same number gets the maker's name and the wand's on its front.
+-- In a case (world/Hall: a museum case with velvet under curved glass) the wand LIES. Step up to it: it rises out of the glass, stands before your eyes and turns; step back: it lies down again.
+-- On the three plinths the best ones always stand and turn.
+-- The marks are parts with the tag "WandCase" and the attribute Case = its number (server/WallCases.place); they look OUT of the glass. Above 100 = a plinth. A brass plate with the maker's name is hung on the front of every case here.
 -- Far cases hang still, and wands beyond 90 studs are not there at all: twelve wands must cost a phone nothing.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,14 +13,23 @@ local Rig = require(Shared.Rig)
 local Mark = require(Shared.GuildMark)
 local Case: any = { wall = {}, open = nil }
 local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
-local NEAR, FAR, SPIN, TILT = 45, 90, 0.42, math.rad(24)
+local NEAR, FAR, SPIN, TILT, RISE = 60, 90, 0.42, math.rad(24), 0.9
+local LIE, UP = V3(0, 0, -0.05), 2.75 -- from the mark: where the velvet is; how far it rises
+local PLATE = CF(0, -1.52, -1.24)
 local hung: { [string]: any } = {} -- number → { id, rig, mid, axis }
 local folder, meshes, Camera, UI
 local function opt(n) local m = script.Parent:FindFirstChild(n) local ok, r = pcall(function() return m and require(m) end) return ok and r or nil end
 local function marks(tag) local r = {} for _, p in CollectionService:GetTagged(tag) do local i = p:GetAttribute("Case") if i then r[tostring(i)] = p end end return r end
--- where it hangs at this moment: its middle in the middle of the glass, leaning, tip up, turning about its own length: one always sees all of it
-function Case.pose(mark: CFrame, h, t: number): CFrame
-	return mark * A(0, 0, TILT) * A(0, t * SPIN + h.seed, 0) * h.stand * CF(-h.mid)
+-- where it is at this moment. up 0 = on the velvet, tip to the right of whoever looks; 1 = risen, leaning, tip up, turning about its own length: one always sees all of it
+local function ease(x) return x * x * (3 - 2 * x) end
+function Case.centre(mark: CFrame, h, up: number): CFrame
+	if h.best then return mark * CF(0, h.long / 2 + 0.3, 0) end
+	return mark * CF(V3(0, h.thick / 2 - 0.99, LIE.Z):Lerp(V3(0, UP, -0.5), ease(up)))
+end
+function Case.pose(mark: CFrame, h): CFrame
+	local k = ease(h.up)
+	local lean = if h.best then math.rad(9) else math.rad(88) + (TILT - math.rad(88)) * k
+	return Case.centre(mark, h, h.up) * A(0, 0, lean) * A(0, h.turn, 0) * h.stand * CF(-h.mid)
 end
 local function hang(i, w)
 	local Items = require(Shared.Items)
@@ -32,7 +42,7 @@ local function hang(i, w)
 	local colors = {}
 	local core = Items.materials[w.core]
 	if core and w.core ~= "none" then colors.core = core.color end
-	local rig = Rig.new(name, { colors = colors, scale = m:GetAttribute("Scale") or 2.6 }, folder, meshes)
+	local rig = Rig.new(name, { colors = colors, scale = m:GetAttribute("Scale") or (if (tonumber(i) or 0) > 100 then 1.5 else 1.12) }, folder, meshes)
 	pcall(function() local F = require(Shared.ForgeMark) local b = F.look(w) if b then F.dress(rig, b) end end)
 	rig:solve(CF())
 	-- its own box, so that every pattern stands in the middle whatever its shape
@@ -46,11 +56,22 @@ local function hang(i, w)
 	-- the long way of the model is stood upright, tip at the top
 	local up = if tip then tip.Position - mid else V3(0, 0, -1)
 	local stand = if size.Z >= size.X and size.Z >= size.Y then A(if up.Z < 0 then math.pi / 2 else -math.pi / 2, 0, 0) elseif size.X >= size.Y then A(0, 0, if up.X > 0 then math.pi / 2 else -math.pi / 2) else A(if up.Y < 0 then math.pi else 0, 0, 0)
-	return { id = w.id, grade = w.grade, rig = rig, mid = mid, stand = stand, seed = (tonumber(i) or 0) * 1.7, long = math.max(size.X, size.Y, size.Z), mark = m, far = nil }
+	return { id = w.id, grade = w.grade, rig = rig, mid = mid, stand = stand, best = (tonumber(i) or 0) > 100, up = 0, turn = 0, thick = math.abs((stand * size).X), long = math.max(size.X, size.Y, size.Z), mark = m, far = nil }
 end
-local function plate(i, e)
-	local p = marks("CasePlate")[i]
-	if not p then return end
+local plates: { [string]: any } = {}
+local function plate(i, e, mark)
+	if (tonumber(i) or 0) > 100 then return end
+	local p = plates[i]
+	if not p then
+		if not e then return end
+		p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "CasePlate", true, false, false, false, false
+		p.Size, p.Color, p.Material = V3(2.3, 0.46, 0.05), Color3.fromHex("#b08a45"), Enum.Material.Metal
+		p.CFrame = mark.CFrame * PLATE
+		p.Parent = folder
+		plates[i] = p
+	end
+	p.Transparency = if e then 0 else 1
 	local g = p:FindFirstChild("Name")
 	if not g then
 		g = Instance.new("SurfaceGui")
@@ -70,15 +91,20 @@ local function plate(i, e)
 end
 local function drop(i) local h = hung[i] if h then h.rig:destroy() hung[i] = nil end end
 function Case._hung() return hung end -- tests
-local function step()
+local function step(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
-	local at, t = cam.CFrame.Position, os.clock()
+	local at = cam.CFrame.Position
 	for i, h in hung do
-		local d = (h.mark.CFrame.Position - at).Magnitude
-		if d < NEAR or not h.done then
+		local want = if Case.open == i then 1 else 0
+		local moves = h.up ~= want or want == 1
+		if h.best then moves = (h.mark.CFrame.Position - at).Magnitude < NEAR end
+		if moves or not h.done then
 			h.done = true
-			h.rig:apply(Case.pose(h.mark.CFrame, h, t))
+			h.up = if want == 1 then math.min(1, h.up + dt / RISE) else math.max(0, h.up - dt / RISE)
+			h.turn = if h.best or want == 1 then h.turn + dt * SPIN else ((h.turn + math.pi) % (2 * math.pi) - math.pi) * math.exp(-dt * 6) -- lying down it shows its good side again
+			if h.up == 0 and not h.best then h.turn = 0 end
+			h.rig:apply(Case.pose(h.mark.CFrame, h))
 		end
 	end
 end
@@ -98,7 +124,7 @@ local function look()
 			local ok, h = pcall(hang, i, e.wand)
 			if ok and h then hung[i], made = h, true elseif not ok then warn("[HallCase] " .. tostring(h)) Case.wall[i] = { uid = e.uid, name = e.name } end
 		end
-		if p then plate(i, e) end
+		plate(i, e, p)
 	end
 end
 -- the eye in front of the glass. The page lies on the right, so the wand has to stand left of the middle
@@ -119,7 +145,7 @@ function Case.step(d) -- { i, mine, own } from the server: he has walked up to i
 	if Camera then
 		local cam = workspace.CurrentCamera
 		local v = cam and cam.ViewportSize or Vector2.new(16, 9)
-		local cf, fov = Case.eye(m.CFrame, hung[i] and hung[i].long or 3.4, v.X / math.max(1, v.Y))
+		local cf, fov = Case.eye(if hung[i] then Case.centre(m.CFrame, hung[i], 1) else m.CFrame * CF(0, UP, -0.5), hung[i] and hung[i].long or 3.4, v.X / math.max(1, v.Y))
 		Camera.setUIMode(true, "case")
 		Camera.lock(cf, 0.8, fov)
 		if not Case.lamp then -- a lamp held up to the glass, from the side: the grain and the carving show
@@ -131,7 +157,7 @@ function Case.step(d) -- { i, mine, own } from the server: he has walked up to i
 			a.Parent = folder
 			Case.lamp = { part = a, light = l }
 		end
-		Case.lamp.part.CFrame = m.CFrame * CF(2.6, 1.6, -3.2)
+		Case.lamp.part.CFrame = (if hung[i] then Case.centre(m.CFrame, hung[i], 1) else m.CFrame) * CF(2.6, 1.6, -3.2)
 		Case.lamp.light.Enabled = true
 	end
 end
