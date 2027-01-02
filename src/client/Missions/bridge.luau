@@ -744,15 +744,7 @@ return function(C)
 
 	-- ── THE END: down, in, and home over the moon ──
 	do -- a sky with stars in it, and the moon standing over the far bank all night
-		local ids = Ids.images
-		if ids and ids.sky_ft and ids.sky_up then
-			local s = Instance.new("Sky")
-			local function uri(n) return "rbxassetid://" .. string.format("%.0f", ids[n]) end
-			s.Name, s.SkyboxFt, s.SkyboxLf, s.SkyboxBk, s.SkyboxRt, s.SkyboxUp, s.SkyboxDn = "TrollSky", uri("sky_ft"), uri("sky_lf"), uri("sky_bk"), uri("sky_rt"), uri("sky_up"), uri("sky_dn")
-			s.CelestialBodiesShown, s.StarCount = false, 1800
-			s.Parent = Lighting
-			C:keep(s)
-		end
+		require("./_heaven")(C)
 	end
 	local moon = nil
 	C:frame(function()

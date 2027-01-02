@@ -20,6 +20,7 @@ local function sib(name)
 	return ok and type(m) == "table" and m or nil
 end
 return function(C)
+	require("./_nightsky")(C, { moon = Vector3.new(0.34, 0.5, 1), size = 17, clouds = 5, tint = "#2b3a42", lit = "#b4c8cc" }) -- she stands ahead of you, over the firs, the whole way to the hut
 	local Camera, Controls, Viewmodel = sib("Camera"), sib("Controls"), sib("Viewmodel")
 	local Draw = C.Draw
 	local meshes = RS:FindFirstChild("Meshes")

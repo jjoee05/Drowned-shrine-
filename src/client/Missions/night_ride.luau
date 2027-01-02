@@ -224,15 +224,7 @@ return function(C, plan, own)
 			Atmosphere.set("Area_ride", 4)
 			C:keep(function() Atmosphere.set(nil, 1.5) end)
 		end
-		local ids = Ids.images
-		if ids and ids.sky_ft and ids.sky_up then
-			local s = Instance.new("Sky")
-			local function uri(n) return "rbxassetid://" .. string.format("%.0f", ids[n]) end
-			s.Name, s.SkyboxFt, s.SkyboxLf, s.SkyboxBk, s.SkyboxRt, s.SkyboxUp, s.SkyboxDn = "RideSky", uri("sky_ft"), uri("sky_lf"), uri("sky_bk"), uri("sky_rt"), uri("sky_up"), uri("sky_dn")
-			s.CelestialBodiesShown, s.StarCount = false, 1800
-			s.Parent = Lighting
-			C:keep(s)
-		end
+		require("./_heaven")(C)
 	end
 	moon = Moon(C)
 	local moonDir = (V3(math.sin(plan.a0 + 0.16), 0.17, -math.cos(plan.a0 + 0.16))).Unit
