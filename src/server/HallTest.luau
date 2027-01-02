@@ -73,6 +73,7 @@ end
 -- ── the store that forgets ──
 function T.store(Saves)
 	if not T.owner then return end
+	Saves.test = true
 	Saves._store(function(real)
 		local mem = {}
 		local key = "shop_" .. T.owner
@@ -139,8 +140,9 @@ T.ROUND = {
 	{ "Clerk", Vector3.new(-5, 0, 0), "The Clerk. Press Talk: he says something about what you have done." },
 	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, with a wand for each in your bag. Rowan's shop hangs there too: ask to come along." },
 	{ "Case", Vector3.new(0, 0, 0), "Your own glass case. Look closer, and choose which wand everybody sees." },
-	{ "Table1", Vector3.new(0, 0, -6), "A trading table. Sit down, lay a wand or coins on it, press the seal." },
-	{ "Ring", Vector3.new(0, 0, -7), "The ring. Step in for a friendly duel; nobody loses anything." },
+	{ "Table2", Vector3.new(0, 0, -6), "Wren wants to trade. Sit down opposite: he lays a wand, you lay coins or a wand. He takes a fair price and no other. Then press the seal." },
+	{ "Ring", Vector3.new(0, 0, -7), "Oswin waits in the ring. Step in opposite him for a friendly duel, best of three. Ward, step aside, hit back; nobody loses anything." },
+	{ "View5", Vector3.new(4, 0, 0), "Tilda walks the hall. Say hello to her, bow to her, ask her to duel or trade; her shop is on the Board: ask for a seat, then press Ready." },
 	{ "Hearth", Vector3.new(0, 0, -7), "The fire. Press Light the shields, then stand here for ten seconds and look up." },
 	{ "Carriage", Vector3.new(3.6, 0, 0), "The carriage to a shop. It takes you home to yours, like My game." },
 }
@@ -197,16 +199,7 @@ function T.start(Saves, Room)
 	if not T.owner then return end
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
 	if Desk then (require(Desk) :: any).tour = true end
-	require("./HallTestBoard").start(require("./HallBoard"), T.is, function(p) -- a shop on the Board: the carriage comes, and as there is no shop at the other end it goes round the square and back
-		local Gate = require("./LoadGate")
-		Net.fire(p, "Board", false)
-		Gate.cover("Rowan's shop", "Here you would step out at his door.", { p })
-		task.wait(5)
-		if p.Parent then
-			Gate.lift({ p })
-			require("./Cast").toast("hall_say", {}, "That was the ride. Rowan is a stand-in, so the carriage brought you back to the hall.", "info", "bell", { p })
-		end
-	end)
+	require("./HallTestBoard").start(require("./HallBoard"), T.is) -- when he calls his own carriage somebody asks to come along
 	task.delay(6, function() -- the first time, by itself: what this place is, and where to begin
 		for _, p in Players.list() do if T.is(p) then require("./Cast").toast("hall_say", {}, "This is the hall to try things in. TEST on the left has everything; begin with Show me the next.", "info", "bell", { p }) end end
 	end)
@@ -214,6 +207,10 @@ function T.start(Saves, Room)
 		if T.is(p) then p:SetAttribute("TourOK", true) else p:Kick("This hall is only for trying things out.") end
 	end
 	for _, p in Players.list() do came(p) end
+	task.delay(2, function() -- the three who stand in for other players (nights)
+		local ok, e = pcall(function() require("./HallMates").start() end)
+		if not ok then warn("[HallTest] mates: " .. tostring(e)) end
+	end)
 	Players.joined:Connect(came)
 	Net.on("HallTest", function(p, what)
 		if what == "home" then return T.home(p) end

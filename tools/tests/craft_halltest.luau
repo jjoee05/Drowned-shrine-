@@ -32,15 +32,17 @@ do
 	ok(State.data.phase == "Hall" and T.owner == "1" and s ~= nil, "the test hall stands, and his bag is open")
 	ok(s and s.coins >= 500 and s.wands.test6 and s.wands.order1 and s.wands.w1_1, "a purse, wands of every kind, and his own things")
 	ok((p:GetAttribute("Rank") or 0) >= 4 and p:GetAttribute("TourOK") == true, "a Master, with the card")
+
+	local k = 0 for _ in w.require("src/server/HallMates.luau").list do k += 1 end
+	ok(k == 3, "and three to play with: " .. k)
 	for _, what in { "shields", "apprentice", "master", "rank", "orders", "bag", "case", "shields", "nonsense" } do act.HallTest(p, what) w.run(0.5) end
 	ok(p:GetAttribute("Rank") == 5, "ranks tried on show on his lapel")
 	local root = Players.root(p)
-	local c, h = w.require("src/server/Maps.luau").marker("Clerk", "Area_hall").Position, w.require("src/server/Maps.luau").marker("Hearth", "Area_hall").Position
-	local mid = { X = (c.X + h.X) / 2, Z = (c.Z + h.Z) / 2 } -- wherever the hall stands in the world
+	local door = w.require("src/server/Maps.luau").marker("LaneDoor", "Area_hall").Position -- wherever the hall has been built
 	for i = 1, #T.ROUND do -- round the hall: he stands on the floor in front of each thing, never in it
 		act.HallTest(p, "next") w.run(0.3)
 		local at = root and root.Position
-		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X - mid.X) < 60 and math.abs(at.Z - mid.Z) < 60, T.ROUND[i][1] .. ": where does he stand?")
+		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X - door.X) < 60 and at.Z > door.Z - 2 and at.Z < door.Z + 100, T.ROUND[i][1] .. ": where does he stand? " .. tostring(at))
 	end
 	w.run(130) -- two rounds of the hall's own writing
 	Room.away({ p }) w.run(2)
@@ -67,6 +69,7 @@ do
 	w.run(3)
 	Room.start()
 	w.run(14)
+	ok(next(w.require("src/server/HallMates.luau").list) == nil, "a real hall: nobody stands in for anybody")
 	ok(T.owner == nil and act.HallTest == nil and p:GetAttribute("TourOK") == nil, "a real hall: no card")
 	local s = Saves.saveOf("1")
 	ok(s and s.coins == S.shop_1.data.coins and not s.wands.test1 and S.shop_1.lock ~= nil, "no gifts, and the real store under its lock")

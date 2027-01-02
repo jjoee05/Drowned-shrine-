@@ -34,6 +34,7 @@ local function mayGo(q): boolean
 	for _, p in q.members do if p ~= q.leader and not ready[p] then return held(q) <= 0 end end
 	return true
 end
+Board.may = mayGo
 function Board.view(p: Player): any
 	local v: any = { shops = {}, seats = Hall.PARTY, orders = Board.orders ~= nil }
 	local q = Hall.party(p)
