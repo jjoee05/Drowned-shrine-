@@ -2,13 +2,14 @@
 -- LOOKING AT SOMEBODY IN THE GUILD HALL: who he is, what he has made, and what you could do together. Owner: hands. The page is UI/Person, the yes-or-no slip UI/Ask (client/PeopleView).
 --   People.start(o)   o = { saveOf(uid), rank(uid) → n, name, sit(a, b) → bool two people to a free table, hall = server/Hall, duel = server/HallDuel, free(player) → bool }
 -- Everything two people do together is asked first and agreed to: nobody is ever sat down, driven off or fought without his own yes.
--- Net "Person" → client: a view { uid, name, rank, rankName, shop = { stage, day, n = wands made }?, wand?, can = { trade, duel, join }, join = "ask"|"invite"|"along" }      client → (uid, "look"|"trade"|"duel"|"join")
+-- Net "Person" → client: a view { uid, name, rank, rankName, shop = { stage, day, n = wands made }?, wand?, can = { trade, duel, join, teach }, bond = "apprentice"|"master"?, teach = "takes"|"learns"|"part"?, join = "ask"|"invite"|"along" }      client → (uid, "look"|"trade"|"duel"|"join"|"teach")
 -- Net "Slip" → client: { id, title, text, yes, no, seconds } | { id, gone = true }          client → (id, bool)
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
 local Players = require("./Players")
 local Cast = require("./Cast")
+local Teach = require(Shared.Teach)
 local People: any = { SECONDS = 18, NEAR = 16 }
 local O: any = nil
 local open: { [number]: any } = {} -- slip → { from, to, kind, till, yes, no }
@@ -45,11 +46,18 @@ function People.view(p: Player, q: Player): any
 	if his and not his.going and not mine and #his.members < hall.PARTY then join = if his.asks[p] then "asked" else "ask"
 	elseif not his and (not mine or (mine.leader == p and not mine.going and #mine.members < hall.PARTY)) then join = "invite" end
 	local free = O.free(p) and O.free(q)
+	local mySave, bond, teach = O.saveOf(Players.uid(p)), nil, nil
+	if mySave and s and O.rank then
+		local mine2 = O.rank(Players.uid(p))
+		local b = Teach.of(mySave, mine2)
+		if b and b.who == uid then bond, teach = b.as, "part" else teach = Teach.may(mine2, n) end
+	end
 	return {
+		bond = bond, teach = teach,
 		uid = uid, name = q.DisplayName, rank = n, rankName = name,
 		shop = if s then { stage = s.stage or 1, day = s.day or 1, n = s.flags and s.flags.wandsMade or 0 } else nil,
 		wand = O.shown and O.shown(uid) or nil,
-		can = { trade = free and s ~= nil and O.saveOf(Players.uid(p)) ~= nil, duel = free and not (O.duel and O.duel.busy(q)), join = join ~= nil and join ~= "asked" }, join = join,
+		can = { trade = free and s ~= nil and O.saveOf(Players.uid(p)) ~= nil, duel = free and not (O.duel and O.duel.busy(q)), join = join ~= nil and join ~= "asked", teach = teach ~= nil }, join = join,
 	}
 end
 local act: { [string]: (Player, Player) -> () } = {
@@ -60,6 +68,30 @@ local act: { [string]: (Player, Player) -> () } = {
 		say(p, `You asked {q.DisplayName} to trade.`)
 	end,
 	duel = function(p, q) O.duel.ask(p, q) end, -- it has a slip of its own
+	teach = function(p, q)
+		local v = People.view(p, q)
+		local function write(new)
+			serial += 1
+			if O.bind(p, q, new) then return true end
+			for _, x in { p, q } do say(x, "It could not be written down. Try again in a moment.", "bad") end
+			return false
+		end
+		if v.teach == "part" then -- nobody has to ask to be free again
+			if write("part") then
+				say(p, `You and {q.DisplayName} have parted as friends.`)
+				say(q, `{p.DisplayName} goes on alone from here. You part as friends.`)
+			end
+			return
+		end
+		local takes = v.teach == "takes"
+		slip(p, q, "teach", if takes then { `{p.DisplayName} would take you on as apprentice`, "Whoever works in the other's shop is paid a quarter more.", "I'd be glad to" } else { `{q.DisplayName}, will you teach {p.DisplayName}?`, "Whoever works in the other's shop is paid a quarter more.", "Come in, then" }, function()
+			if write("bind") then
+				local m, a = if takes then p else q, if takes then q else p
+				Cast.toast("hall_say", {}, `{m.DisplayName} has taken {a.DisplayName} on as apprentice.`, "good", "bell")
+			end
+		end)
+		say(p, if takes then `You asked {q.DisplayName} to learn from you.` else `You asked {q.DisplayName} to teach you.`)
+	end,
 	join = function(p, q)
 		local hall = O.hall
 		local his = hall.party(q)

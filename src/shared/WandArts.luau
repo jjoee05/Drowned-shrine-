@@ -65,6 +65,7 @@ function Arts.of(wand: any): any
 	return out
 end
 -- THE RHYTHM. A light falls in time when the button goes down just as the wand is ready again: from EARLY before to LATE after. Three in time: the third is the big one
+Arts.RING = 0.42 -- how fast a spell flies in the ring of the Guild Hall, beside the night: at sixteen paces one must be able to see it coming, and raise a ward or step aside
 Arts.EARLY, Arts.LATE, Arts.THIRD = 0.07, 0.19, 1.7
 function Arts.inTime(gap: number, rate: number, slack: number?): boolean
 	local s = slack or 0

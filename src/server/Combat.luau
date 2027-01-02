@@ -100,7 +100,10 @@ function Combat.setActive(on: boolean, playersFn: any?)
 	Combat.serial += 1
 	Combat.active = on
 	allowed = if on then playersFn else nil
-	for _, s in shooters do s.shots, s.turns, s.ward = {}, {}, false end
+	for p, s in shooters do
+		s.shots, s.turns, s.ward = {}, {}, false
+		if not on then s.shown = nil if p.Parent then p:SetAttribute("Guard", nil) end end
+	end
 	if not on then
 		for id, b in bolts do
 			bolts[id] = nil
@@ -109,6 +112,20 @@ function Combat.setActive(on: boolean, playersFn: any?)
 	end
 	Net.all("MissionCue", "combat", { on = on })
 end
+-- what the others see of him: the arm that casts, the blow that lands (Anim of client/Anim; a body stands in guard as long as the attribute Guard is there, so that goes when the fight is over)
+local posing: { [any]: number } = {}
+local function pose(player, name: string, seconds: number)
+	local was = player:GetAttribute("Anim")
+	if was ~= "idle" and was ~= "cast" and was ~= "hurt" then return end -- he is down, or at work
+	local n = (posing[player] or 0) + 1
+	posing[player] = n
+	player:SetAttribute("AnimT0", workspace:GetServerTimeNow())
+	player:SetAttribute("Anim", name)
+	task.delay(seconds, function()
+		if posing[player] ~= n then return end
+		if player.Parent and player:GetAttribute("Anim") == name then player:SetAttribute("Anim", "idle") end
+	end)
+end
 -- A FRIENDLY DUEL (server/HallDuel): only those in the ring may fight, and only with each other. Everybody else in the place sees it and has no fight of his own.
 --   Combat.arena(player, rival | nil, hit?)   hit(n, by, how) gets what a blow would have taken, instead of his health: nobody is ever knocked down
 local arena: { [any]: any } = {}
@@ -116,7 +133,7 @@ function Combat.arena(player, rival, hit)
 	arena[player] = if rival then { rival = rival, hit = hit } else nil
 	shooters[player] = nil
 	player:SetAttribute("WardUp", nil)
-	player:SetAttribute("Guard", 1)
+	player:SetAttribute("Guard", if rival then 1 else nil)
 	player:SetAttribute("Rival", if rival then rival.UserId else nil)
 	Combat.active = next(arena) ~= nil
 	allowed = if Combat.active then function() local l = {} for p in arena do table.insert(l, p) end return l end else nil
@@ -309,6 +326,7 @@ function Combat.hurt(player, n, from, o): string
 		n = math.min(T.maxHit, n)
 		if n >= 1 then s.mercy = t + 0.3 end
 		arena[player].hit(n, o.by, o.how)
+		pose(player, "hurt", 0.45)
 		return "hit"
 	end
 	n = math.min(T.maxHit, n * (if o.tick then 1 else Combat.scale().dmg))
@@ -455,12 +473,13 @@ local function onCast(player, p)
 	local dir = p.dir.Unit
 	local seq = if type(p.seq) == "number" then p.seq else 0
 	for k, sh in s.shots do if t - sh.t > 3.5 then s.shots[k] = nil end end
-	local speed = st.speed * how.speed * (1 + 0.25 * charge)
+	local speed = st.speed * how.speed * (1 + 0.25 * charge) * (if arena[player] then Arts.RING else 1)
 	local dmg = st.dmg * how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1)
 	s.shots[seq] = { t = t, origin = p.origin, dir = dir, charge = charge, dmg = dmg, speed = speed, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif beat == 3 then 2 else 1, hit = {}, how = how, heavy = heavy, beat = beat, perfect = perfect, st = st, element = art.element }
 	if beat == 3 and how.mend then Combat.warm(player, how.mend, 0) end
 	if heavy and perfect and st.perfectMend > 0 then Combat.warm(player, st.perfectMend, 0) end
 	if heavy and how.near then Combat.warm(player, how.mend * (0.5 + 0.5 * charge), how.near) end
+	pose(player, "cast", if heavy then 0.8 else 0.5)
 	others(player, "bolt", { from = p.origin, dir = dir, speed = speed, color = st.color, charge = charge, who = player.UserId })
 	Combat.onCast:Fire(player, p.origin, dir, charge)
 end
@@ -655,7 +674,7 @@ function Combat.init()
 	Net.on("Cast", onCast)
 	Net.on("Ward", onWard)
 	Net.on("MissionInput", onMissionInput)
-	PlayerService.PlayerRemoving:Connect(function(p) shooters[p] = nil end)
+	PlayerService.PlayerRemoving:Connect(function(p) shooters[p], posing[p] = nil, nil end)
 	task.spawn(function()
 		while true do
 			local dt = task.wait(1 / 20)

@@ -62,7 +62,7 @@ Crafting.TWIN = 0.7
 Crafting.TWINS = { 0, 1, 2, 3, 3, 4 } -- so many in a morning, by shop: more people come to a big one, and the morning is to stay as long as it was
 local function number(w) -- "No. 14 by Jimponio" (Shared/GuildMark); only for a wand that holds
 	local f = State.data.flags
-	w.no = Mark.next(f, w.maker, State.data.wands)
+	w.no, w.day = Mark.next(f, w.maker, State.data.wands), State.data.day
 	State.patch({ flags = f })
 end
 local twins = { day = 0, n = 0 }
