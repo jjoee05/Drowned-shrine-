@@ -4,7 +4,7 @@
 --   Controls.value(action) → 0..1 (how far a trigger is pulled; 1 for keys and touch)     Controls.axis("Move" | "Look") → Vector2 (x right, y up/forward, -1..1; Look is per device and raw in ui/craft)
 --   Controls.device ("gamepad" | "keyboard" | "touch") · Controls.deviceChanged:Connect(fn(device)) · Controls.glyph(action) → short text or nil on touch (draw it with Theme.glyph)
 --   Controls.setContext("play" | "ui" | "craft" | "cutscene")   what the buttons mean now; everything held is released on a change
---       play: Cast Ward Dodge Interact Jump Journal Sprint Next Pause Flick Inspect, moving and looking      ui: Confirm Back Next Prev Alt Extra Journal Pause
+--       play: Cast Ward Dodge Interact Jump Journal Map Sprint Next Pause Flick Inspect, moving and looking      ui: Confirm Back Next Prev Alt Extra Journal Pause
 --       craft: Cast Ward Interact Confirm Back Next Prev Alt Extra Pause + both axes (on touch a finger anywhere = Cast)      cutscene: Confirm Back
 --   Controls.freeze(on, key?)      stop walking (not looking) for a reason of your own           Controls.speed(key, factor or nil)  carry something heavy: 0.6
 --   Controls.setButtons(list or nil)  touch buttons to show in play (nil = the usual set for the phase)
@@ -54,11 +54,11 @@ local MAP: { [string]: { [string]: Bind } } = {
 		Cast = every({ K.ButtonR2 }, { MB.MouseButton1 }), Ward = every({ K.ButtonL2 }, { MB.MouseButton2 }), Dodge = every({ K.ButtonB }, { K.Q, K.LeftAlt }),
 		Interact = every({ K.ButtonX }, { K.E }), Jump = every({ K.ButtonA }, { K.Space }), Journal = every({ K.ButtonY }, { K.J, K.Tab }),
 		Sprint = every({ K.ButtonL1, K.ButtonL3 }, { K.LeftShift }), Next = every({ K.ButtonR1 }, { K.R }), Pause = every({ K.ButtonStart, K.ButtonSelect }, { K.P }),
-		Flick = every({ K.DPadRight }, { K.G }), Inspect = every({ K.ButtonR3 }, { K.V }), -- your wand: a trick, and up to the eye (client/Viewmodel)
+		Map = every({ K.DPadUp }, { K.M }), Flick = every({ K.DPadRight }, { K.G }), Inspect = every({ K.ButtonR3 }, { K.V }), -- your wand: a trick, and up to the eye (client/Viewmodel)
 	},
 	ui = {
 		Confirm = every({ K.ButtonA }, { K.Return, K.KeypadEnter, K.Space }), Back = every({ K.ButtonB }, { K.Q, K.Backspace }), Next = every({ K.ButtonR1 }, { K.E }), Prev = every({ K.ButtonL1 }, { K.Z }),
-		Alt = every({ K.ButtonX }, { K.F }), Extra = every({ K.ButtonY }, { K.R }), Journal = every({}, { K.J, K.Tab }), Pause = every({ K.ButtonStart, K.ButtonSelect }, { K.P }),
+		Alt = every({ K.ButtonX }, { K.F }), Extra = every({ K.ButtonY }, { K.R }), Map = every({}, { K.M }), Journal = every({}, { K.J, K.Tab }), Pause = every({ K.ButtonStart, K.ButtonSelect }, { K.P }),
 	},
 	craft = {
 		Cast = every({ K.ButtonR2 }, { MB.MouseButton1 }), Ward = every({ K.ButtonL2 }, { MB.MouseButton2 }), Interact = every({ K.ButtonX }, { K.E }),
@@ -427,7 +427,7 @@ end
 local function buttons(): { string }
 	if customButtons then return customButtons end
 	local p = ClientState.data.phase
-	local list = { "Jump", "Journal", "Pause", "Flick", "Inspect" }
+	local list = { "Jump", "Journal", "Map", "Pause", "Flick", "Inspect" }
 	if p == "Night" or p == "Finale" then
 		local me = Me.info()
 		if me and me.wandId then
