@@ -88,6 +88,15 @@ local function add(inst, getRoot, attrs)
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Holding"):Connect(function() carry(e) end))
 	carry(e)
 	live[inst] = e
+	if type(look) == "table" and look.person and part == "apprentice" and not rig.person then -- a friend who came in before his body did: he changes into it, or he would stay a puppet for the whole visit (front)
+		task.spawn(function()
+			local people = RS:WaitForChild("People", 60)
+			if people and people:WaitForChild(look.person, 120) and live[inst] == e then
+				remove(inst)
+				add(inst, getRoot, attrs)
+			end
+		end)
+	end
 	if BeastRig.made(model) and not rig.skin then -- its real body is still on the way: change into it when it comes
 		task.spawn(function()
 			local people = RS:WaitForChild("People", 60)
